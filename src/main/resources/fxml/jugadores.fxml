@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/11" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="co.fundacion.ajedrez.ui.jugadores.JugadoresController"
+      styleClass="pantalla" spacing="20">
+
+    <!-- Encabezado -->
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <VBox spacing="4">
+            <Label text="Jugadores" styleClass="titulo"/>
+            <Label fx:id="lblResumen" styleClass="subtitulo"/>
+        </VBox>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Importar CSV" disable="true" styleClass="boton-secundario">
+            <tooltip><Tooltip text="Disponible en un próximo sprint"/></tooltip>
+        </Button>
+        <Button text="+ Nuevo jugador" onAction="#onNuevo" styleClass="boton-primario"/>
+    </HBox>
+
+    <HBox spacing="20" VBox.vgrow="ALWAYS">
+
+        <!-- Lista -->
+        <VBox styleClass="tarjeta" spacing="14" HBox.hgrow="ALWAYS" minWidth="0" prefWidth="400">
+            <HBox spacing="10">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Buscar" styleClass="etiqueta-campo"/>
+                    <TextField fx:id="txtBuscar" promptText="Nombre, documento o club"/>
+                </VBox>
+                <VBox spacing="4">
+                    <Label text="Categoría" styleClass="etiqueta-campo"/>
+                    <ComboBox fx:id="cmbCategoria" prefWidth="150"/>
+                </VBox>
+                <VBox spacing="4">
+                    <Label text="Elo de" styleClass="etiqueta-campo"/>
+                    <ComboBox fx:id="cmbModalidad" prefWidth="130"/>
+                </VBox>
+            </HBox>
+            <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colNombre" text="NOMBRE" prefWidth="320"/>
+                    <TableColumn fx:id="colClub" text="CLUB" prefWidth="150"/>
+                    <TableColumn fx:id="colCategoria" text="CAT." prefWidth="80"/>
+                    <TableColumn fx:id="colElo" text="ELO" prefWidth="100" styleClass="col-numero"/>
+                </columns>
+                <placeholder>
+                    <Label text="No hay jugadores que coincidan. Crea uno con «+ Nuevo jugador»." styleClass="subtitulo"/>
+                </placeholder>
+            </TableView>
+        </VBox>
+
+        <!-- Ficha del jugador seleccionado -->
+        <VBox styleClass="tarjeta" prefWidth="380" minWidth="360" maxWidth="420">
+            <Label fx:id="lblFichaVacia" text="Selecciona un jugador para ver su ficha."
+                   styleClass="subtitulo" wrapText="true"/>
+            <VBox fx:id="fichaContenido" spacing="18">
+                <HBox spacing="12" alignment="TOP_LEFT">
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label fx:id="lblNombre" styleClass="ficha-nombre" wrapText="true"/>
+                        <Label fx:id="lblDetalle" styleClass="subtitulo" wrapText="true"/>
+                    </VBox>
+                    <Button text="Editar" onAction="#onEditar" styleClass="boton-secundario" minWidth="-Infinity"/>
+                </HBox>
+
+                <HBox spacing="10">
+                    <VBox fx:id="boxClasico" styleClass="caja-elo" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                        <Label text="Clásico" styleClass="caja-elo-titulo"/>
+                        <Label fx:id="lblClasico" styleClass="caja-elo-valor" minWidth="-Infinity"/>
+                    </VBox>
+                    <VBox fx:id="boxRapido" styleClass="caja-elo" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                        <Label text="Rápido" styleClass="caja-elo-titulo"/>
+                        <Label fx:id="lblRapido" styleClass="caja-elo-valor" minWidth="-Infinity"/>
+                    </VBox>
+                    <VBox fx:id="boxBlitz" styleClass="caja-elo" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                        <Label text="Blitz" styleClass="caja-elo-titulo"/>
+                        <Label fx:id="lblBlitz" styleClass="caja-elo-valor" minWidth="-Infinity"/>
+                    </VBox>
+                </HBox>
+
+                <GridPane hgap="12" vgap="8">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="140"/>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                    </columnConstraints>
+                    <Label text="Documento" styleClass="etiqueta-campo" GridPane.rowIndex="0"/>
+                    <Label fx:id="lblDocumento" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                    <Label text="Fecha de nacimiento" styleClass="etiqueta-campo" GridPane.rowIndex="1"/>
+                    <Label fx:id="lblNacimiento" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                    <Label text="Teléfono" styleClass="etiqueta-campo" GridPane.rowIndex="2"/>
+                    <Label fx:id="lblTelefono" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                    <Label text="ID FIDE" styleClass="etiqueta-campo" GridPane.rowIndex="3"/>
+                    <Label fx:id="lblFide" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                    <Label text="Partidas valederas" styleClass="etiqueta-campo" GridPane.rowIndex="4"/>
+                    <Label fx:id="lblPartidas" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                </GridPane>
+
+                <Label text="La evolución del Elo y los torneos del jugador aparecerán aquí cuando se cierren torneos (sprint 4)."
+                       styleClass="nota" wrapText="true"/>
+            </VBox>
+        </VBox>
+    </HBox>
+</VBox>

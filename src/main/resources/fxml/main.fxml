@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/11" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="co.fundacion.ajedrez.ui.MainController"
+            styleClass="raiz">
+    <left>
+        <VBox styleClass="menu-lateral" spacing="4" prefWidth="220" minWidth="200">
+            <Label text="Ajedrez Fundación" styleClass="menu-titulo" wrapText="true"/>
+            <ToggleButton fx:id="btnTorneos" text="Torneos" onAction="#irTorneos"
+                          styleClass="menu-item" maxWidth="Infinity"/>
+            <ToggleButton fx:id="btnJugadores" text="Jugadores" onAction="#irJugadores"
+                          styleClass="menu-item" maxWidth="Infinity"/>
+            <ToggleButton fx:id="btnRanking" text="Ranking Elo" onAction="#irRanking"
+                          styleClass="menu-item" maxWidth="Infinity"/>
+            <ToggleButton fx:id="btnConfiguracion" text="Configuración" onAction="#irConfiguracion"
+                          styleClass="menu-item" maxWidth="Infinity"/>
+            <Region VBox.vgrow="ALWAYS"/>
+            <Label fx:id="lblPie" styleClass="menu-pie" wrapText="true"/>
+        </VBox>
+    </left>
+    <center>
+        <StackPane fx:id="contenido"/>
+    </center>
+</BorderPane>

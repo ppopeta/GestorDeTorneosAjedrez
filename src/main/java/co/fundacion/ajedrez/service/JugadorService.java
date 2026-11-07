@@ -1,0 +1,183 @@
+package co.fundacion.ajedrez.service;
+
+import co.fundacion.ajedrez.domain.model.Jugador;
+import co.fundacion.ajedrez.domain.model.JugadorConRatings;
+import co.fundacion.ajedrez.domain.model.Modalidad;
+import co.fundacion.ajedrez.domain.model.Rating;
+import co.fundacion.ajedrez.repository.JugadorRepository;
+import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+
+/** Casos de uso de jugadores: listar, validar, detectar duplicados (RF-25) y guardar. */
+public class JugadorService {
+
+    public static final int ELO_MINIMO = 100;
+    public static final int ELO_MAXIMO = 3000;
+
+    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private final JugadorRepository repo;
+
+    public JugadorService(JugadorRepository repo) {
+        this.repo = repo;
+    }
+
+    public List<JugadorConRatings> listarActivos() {
+        return repo.listar(true);
+    }
+
+    public List<JugadorConRatings> listarTodos() {
+        return repo.listar(false);
+    }
+
+    /**
+     * Jugadores que podrían ser la misma persona:
+     * <ul>
+     *   <li>mismo documento → bloqueante</li>
+     *   <li>mismo nombre y apellidos (sin importar tildes ni mayúsculas) y misma fecha de nacimiento,
+     *       o alguna de las dos fechas vacía → advertencia</li>
+     * </ul>
+     */
+    public List<PosibleDuplicado> buscarDuplicados(Jugador nuevo) {
+        List<PosibleDuplicado> resultado = new ArrayList<>();
+        String doc = normalizarDocumento(nuevo.documento());
+        String nombre = normalizar(nuevo.nombres()) + "|" + normalizar(nuevo.apellidos());
+        for (JugadorConRatings jr : repo.listar(false)) {
+            Jugador e = jr.jugador();
+            if (nuevo.id() != null && nuevo.id().equals(e.id())) {
+                continue;
+            }
+            if (!doc.isEmpty() && doc.equals(normalizarDocumento(e.documento()))) {
+                resultado.add(new PosibleDuplicado(e, "Mismo documento (" + e.documento() + ")", true));
+            } else if (nombre.equals(normalizar(e.nombres()) + "|" + normalizar(e.apellidos()))) {
+                boolean mismaFecha = nuevo.fechaNacimiento() == null || e.fechaNacimiento() == null
+                        || nuevo.fechaNacimiento().equals(e.fechaNacimiento());
+                if (mismaFecha) {
+                    String detalle = e.fechaNacimiento() == null ? "" : ", nacimiento " + FECHA.format(e.fechaNacimiento());
+                    resultado.add(new PosibleDuplicado(e, "Mismo nombre" + detalle, false));
+                }
+            }
+        }
+        return resultado;
+    }
+
+    /**
+     * Crea un jugador. {@code elosIniciales} puede no traer una modalidad o traer null = sin rating.
+     *
+     * @param confirmarDuplicados true si el usuario ya vio las advertencias de duplicado y aceptó guardar
+     * @throws ValidacionException si hay datos inválidos o un duplicado bloqueante
+     */
+    public Jugador crear(Jugador j, Map<Modalidad, Integer> elosIniciales, boolean confirmarDuplicados) {
+        validar(j, elosIniciales);
+        verificarDuplicados(j, confirmarDuplicados);
+        return repo.insertar(limpiar(j), elosIniciales);
+    }
+
+    /**
+     * Actualiza datos personales y, solo en modalidades sin partidas valederas, el Elo inicial.
+     */
+    public void actualizar(Jugador j, Map<Modalidad, Integer> elos, boolean confirmarDuplicados) {
+        Objects.requireNonNull(j.id(), "El jugador no tiene id");
+        validar(j, elos);
+        verificarDuplicados(j, confirmarDuplicados);
+        JugadorConRatings actual = repo.buscarPorId(j.id())
+                .orElseThrow(() -> new ValidacionException(List.of("El jugador ya no existe")));
+        List<String> errores = new ArrayList<>();
+        for (Modalidad m : Modalidad.values()) {
+            Rating r = actual.rating(m);
+            Integer nuevo = elos.get(m);
+            if (!Objects.equals(r.elo(), nuevo) && r.partidasJugadas() > 0) {
+                errores.add("El Elo " + m.etiqueta().toLowerCase(Locale.ROOT)
+                        + " ya se calcula con torneos y no se puede editar a mano.");
+            }
+        }
+        if (!errores.isEmpty()) {
+            throw new ValidacionException(errores);
+        }
+        repo.actualizar(limpiar(j));
+        for (Modalidad m : Modalidad.values()) {
+            if (!Objects.equals(actual.elo(m), elos.get(m))) {
+                repo.fijarEloInicial(j.id(), m, elos.get(m));
+            }
+        }
+    }
+
+    private void verificarDuplicados(Jugador j, boolean confirmado) {
+        List<PosibleDuplicado> dups = buscarDuplicados(j);
+        List<String> bloqueantes = dups.stream()
+                .filter(PosibleDuplicado::bloqueante)
+                .map(d -> d.motivo() + ": " + d.existente().nombreCompleto())
+                .toList();
+        if (!bloqueantes.isEmpty()) {
+            throw new ValidacionException(bloqueantes);
+        }
+        if (!dups.isEmpty() && !confirmado) {
+            throw new ValidacionException(List.of("Hay posibles duplicados sin confirmar"));
+        }
+    }
+
+    static void validar(Jugador j, Map<Modalidad, Integer> elos) {
+        List<String> errores = new ArrayList<>();
+        if (j.nombres() == null || j.nombres().isBlank()) {
+            errores.add("Los nombres son obligatorios.");
+        }
+        if (j.apellidos() == null || j.apellidos().isBlank()) {
+            errores.add("Los apellidos son obligatorios.");
+        }
+        if (j.fechaNacimiento() != null) {
+            if (j.fechaNacimiento().isAfter(LocalDate.now())) {
+                errores.add("La fecha de nacimiento no puede ser futura.");
+            } else if (j.fechaNacimiento().isBefore(LocalDate.now().minusYears(110))) {
+                errores.add("La fecha de nacimiento no parece válida.");
+            }
+        }
+        for (Map.Entry<Modalidad, Integer> e : elos.entrySet()) {
+            Integer elo = e.getValue();
+            if (elo != null && (elo < ELO_MINIMO || elo > ELO_MAXIMO)) {
+                errores.add("El Elo " + e.getKey().etiqueta().toLowerCase(Locale.ROOT)
+                        + " debe estar entre " + ELO_MINIMO + " y " + ELO_MAXIMO + ".");
+            }
+        }
+        if (!errores.isEmpty()) {
+            throw new ValidacionException(errores);
+        }
+    }
+
+    private static Jugador limpiar(Jugador j) {
+        return new Jugador(j.id(), capitalizar(j.nombres()), capitalizar(j.apellidos()),
+                j.documento() == null ? null : j.documento().trim(), j.fechaNacimiento(), j.sexo(),
+                j.club() == null ? null : j.club().trim(), j.fideId(), j.telefono(), j.activo());
+    }
+
+    /** "  maría  JOSÉ " -> "María José" */
+    static String capitalizar(String s) {
+        String[] partes = s.trim().toLowerCase(Locale.ROOT).split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String p : partes) {
+            if (!sb.isEmpty()) {
+                sb.append(' ');
+            }
+            sb.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1));
+        }
+        return sb.toString();
+    }
+
+    /** Minúsculas, sin tildes y con espacios simples: "  José  MUÑOZ" -> "jose munoz". */
+    static String normalizar(String s) {
+        if (s == null) {
+            return "";
+        }
+        String sinTildes = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return sinTildes.toLowerCase(Locale.ROOT).trim().replaceAll("\\s+", " ");
+    }
+
+    private static String normalizarDocumento(String s) {
+        return s == null ? "" : s.replaceAll("[^0-9A-Za-z]", "").toUpperCase(Locale.ROOT);
+    }
+}

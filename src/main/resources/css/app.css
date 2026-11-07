@@ -1,0 +1,263 @@
+/* Estilo de la aplicación (igual a los prototipos): fondo claro, menú oscuro y verde como acento. */
+
+.root {
+    -fx-font-family: "Segoe UI", "Inter", "DejaVu Sans", sans-serif;
+    -fx-font-size: 14px;
+    -fx-accent: #2E6A4F;
+    -fx-focus-color: #2E6A4F;
+    -fx-faint-focus-color: #2E6A4F22;
+    -fx-selection-bar: #E3EFE8;
+    -fx-selection-bar-non-focused: #E3EFE8;
+    -fx-text-background-color: #1F2933;
+}
+
+.raiz {
+    -fx-background-color: #F4F5F2;
+}
+
+/* ---------- Menú lateral ---------- */
+.menu-lateral {
+    -fx-background-color: #1F2933;
+    -fx-padding: 24 16 16 16;
+}
+
+.menu-titulo {
+    -fx-text-fill: white;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 12 24 12;
+}
+
+.menu-item {
+    -fx-background-color: transparent;
+    -fx-text-fill: #C9D1D9;
+    -fx-alignment: center-left;
+    -fx-padding: 12;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+.menu-item:hover {
+    -fx-background-color: #2A3642;
+}
+
+.menu-item:selected {
+    -fx-background-color: #2E6A4F;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.menu-pie {
+    -fx-text-fill: #9AA5B1;
+    -fx-font-size: 12px;
+    -fx-padding: 12;
+}
+
+/* ---------- Pantallas ---------- */
+.pantalla {
+    -fx-padding: 32 40 32 40;
+    -fx-background-color: #F4F5F2;
+}
+
+.titulo {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1F2933;
+}
+
+.subtitulo {
+    -fx-text-fill: #5B6470;
+}
+
+.tarjeta {
+    -fx-background-color: white;
+    -fx-border-color: #E1E4DE;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 20;
+}
+
+.etiqueta-campo {
+    -fx-text-fill: #5B6470;
+    -fx-font-size: 12px;
+}
+
+.nota {
+    -fx-text-fill: #5B6470;
+    -fx-font-size: 12px;
+}
+
+.seccion {
+    -fx-font-weight: bold;
+    -fx-text-fill: #1F2933;
+}
+
+/* ---------- Botones ---------- */
+.boton-primario {
+    -fx-background-color: #2E6A4F;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-padding: 10 20;
+    -fx-cursor: hand;
+}
+
+.boton-primario:hover {
+    -fx-background-color: #25573F;
+}
+
+.boton-secundario {
+    -fx-background-color: white;
+    -fx-border-color: #CDD2CA;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #1F2933;
+    -fx-font-weight: bold;
+    -fx-padding: 9 18;
+    -fx-cursor: hand;
+}
+
+.boton-secundario:hover {
+    -fx-background-color: #F1F3EF;
+}
+
+/* ---------- Campos ---------- */
+.text-field, .combo-box, .date-picker {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+}
+
+.text-field {
+    -fx-padding: 8 10;
+}
+
+.combo-box, .date-picker {
+    -fx-background-color: white;
+    -fx-border-color: #CDD2CA;
+    -fx-background-insets: 0;
+    -fx-pref-height: 38px;
+}
+
+.date-picker .text-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+/* ---------- Tablas ---------- */
+.table-view {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: white;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent #E1E4DE transparent;
+    -fx-size: 36;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #5B6470;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-alignment: center-left;
+}
+
+.table-row-cell {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent #EEF0EB transparent;
+    -fx-cell-size: 40px;
+}
+
+.table-row-cell:hover {
+    -fx-background-color: #F6F8F5;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #E3EFE8;
+}
+
+.table-cell {
+    -fx-padding: 0 10 0 10;
+    -fx-alignment: center-left;
+    -fx-text-fill: #1F2933;
+}
+
+.celda-nombre {
+    -fx-font-weight: bold;
+}
+
+.col-numero,
+.table-view .column-header.col-numero .label {
+    -fx-alignment: center-right;
+}
+
+/* ---------- Ficha del jugador ---------- */
+.ficha-nombre {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1F2933;
+}
+
+.caja-elo {
+    -fx-background-color: white;
+    -fx-border-color: #E1E4DE;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 12;
+}
+
+.caja-elo-activa {
+    -fx-border-color: #2E6A4F;
+    -fx-border-width: 2;
+    -fx-padding: 11;
+}
+
+.caja-elo-titulo {
+    -fx-text-fill: #5B6470;
+    -fx-font-size: 12px;
+}
+
+.caja-elo-valor {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1F2933;
+}
+
+/* ---------- Formularios y avisos ---------- */
+.formulario {
+    -fx-padding: 24;
+    -fx-background-color: white;
+}
+
+.titulo-dialogo {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1F2933;
+}
+
+.errores {
+    -fx-text-fill: #8A1C12;
+    -fx-background-color: #FDECEA;
+    -fx-background-radius: 8;
+    -fx-padding: 10 14;
+}
+
+.aviso {
+    -fx-background-color: #FBF0DA;
+    -fx-background-radius: 8;
+    -fx-padding: 12 14;
+}
+
+.aviso .label {
+    -fx-text-fill: #5C3D00;
+}
+
+.aviso-titulo {
+    -fx-font-weight: bold;
+}

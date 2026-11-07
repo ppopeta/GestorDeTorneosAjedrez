@@ -1,0 +1,2 @@
+# Migraciones en orden. Agregar al final; nunca editar una ya publicada.
+V1__esquema_inicial.sql

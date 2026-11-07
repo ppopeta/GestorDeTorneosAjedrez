@@ -1,0 +1,19 @@
+# Maven
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+nbproject/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Datos locales (la BD real vive en %APPDATA%\AjedrezFundacion, pero por si acaso)
+*.db
+*.db-journal
