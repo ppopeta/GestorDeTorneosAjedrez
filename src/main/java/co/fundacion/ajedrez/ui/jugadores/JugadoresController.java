@@ -189,10 +189,8 @@ public class JugadoresController {
     }
 
     private void actualizarResumen() {
-        long sinRating = datos.stream().filter(jr -> jr.elo(modalidad()) == null).count();
         String filtro = filtrados.size() == datos.size() ? "" : " · mostrando " + filtrados.size();
-        lblResumen.setText(datos.size() + " activos · " + sinRating + " sin rating "
-                + modalidad().etiqueta().toLowerCase(Locale.ROOT) + filtro);
+        lblResumen.setText(datos.size() + " jugadores activos" + filtro);
     }
 
     private void mostrarFicha(JugadorConRatings jr) {

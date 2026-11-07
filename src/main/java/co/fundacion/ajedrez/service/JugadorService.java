@@ -1,5 +1,6 @@
 package co.fundacion.ajedrez.service;
 
+import co.fundacion.ajedrez.domain.elo.EloConfig;
 import co.fundacion.ajedrez.domain.model.Jugador;
 import co.fundacion.ajedrez.domain.model.JugadorConRatings;
 import co.fundacion.ajedrez.domain.model.Modalidad;
@@ -9,6 +10,7 @@ import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -23,9 +25,26 @@ public class JugadorService {
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final JugadorRepository repo;
+    private final EloConfig eloConfig;
 
-    public JugadorService(JugadorRepository repo) {
+    public JugadorService(JugadorRepository repo, EloConfig eloConfig) {
         this.repo = repo;
+        this.eloConfig = eloConfig;
+    }
+
+    /** Elo con el que empieza un jugador sin Elo FIDE (1600 por defecto). */
+    public int eloInicial() {
+        return eloConfig.eloInicial();
+    }
+
+    /** Modalidades sin Elo indicado reciben el Elo inicial de la fundación. */
+    private Map<Modalidad, Integer> completarElos(Map<Modalidad, Integer> elos) {
+        Map<Modalidad, Integer> completos = new EnumMap<>(Modalidad.class);
+        for (Modalidad m : Modalidad.values()) {
+            Integer elo = elos.get(m);
+            completos.put(m, elo == null ? eloConfig.eloInicial() : elo);
+        }
+        return completos;
     }
 
     public List<JugadorConRatings> listarActivos() {
@@ -68,7 +87,8 @@ public class JugadorService {
     }
 
     /**
-     * Crea un jugador. {@code elosIniciales} puede no traer una modalidad o traer null = sin rating.
+     * Crea un jugador. Si tiene Elo FIDE se indica en {@code elosIniciales}; las modalidades vacías (null)
+     * empiezan con el Elo inicial de la fundación.
      *
      * @param confirmarDuplicados true si el usuario ya vio las advertencias de duplicado y aceptó guardar
      * @throws ValidacionException si hay datos inválidos o un duplicado bloqueante
@@ -76,15 +96,16 @@ public class JugadorService {
     public Jugador crear(Jugador j, Map<Modalidad, Integer> elosIniciales, boolean confirmarDuplicados) {
         validar(j, elosIniciales);
         verificarDuplicados(j, confirmarDuplicados);
-        return repo.insertar(limpiar(j), elosIniciales);
+        return repo.insertar(limpiar(j), completarElos(elosIniciales));
     }
 
     /**
      * Actualiza datos personales y, solo en modalidades sin partidas valederas, el Elo inicial.
      */
-    public void actualizar(Jugador j, Map<Modalidad, Integer> elos, boolean confirmarDuplicados) {
+    public void actualizar(Jugador j, Map<Modalidad, Integer> elosIndicados, boolean confirmarDuplicados) {
         Objects.requireNonNull(j.id(), "El jugador no tiene id");
-        validar(j, elos);
+        validar(j, elosIndicados);
+        Map<Modalidad, Integer> elos = completarElos(elosIndicados);
         verificarDuplicados(j, confirmarDuplicados);
         JugadorConRatings actual = repo.buscarPorId(j.id())
                 .orElseThrow(() -> new ValidacionException(List.of("El jugador ya no existe")));

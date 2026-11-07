@@ -3,10 +3,10 @@ package co.fundacion.ajedrez.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import co.fundacion.ajedrez.domain.elo.EloConfig;
 import co.fundacion.ajedrez.domain.model.Jugador;
 import co.fundacion.ajedrez.domain.model.JugadorConRatings;
 import co.fundacion.ajedrez.domain.model.Modalidad;
@@ -35,7 +35,7 @@ class JugadorServiceTest {
         Database db = new Database(tmp.resolve("test.db"));
         db.migrar();
         db.migrar(); // aplicar dos veces no debe fallar
-        service = new JugadorService(new JugadorRepository(db));
+        service = new JugadorService(new JugadorRepository(db), EloConfig.porDefecto());
     }
 
     private static Jugador jugador(String nombres, String apellidos, String doc, LocalDate nac) {
@@ -51,7 +51,7 @@ class JugadorServiceTest {
     }
 
     @Test
-    void creaYListaConSusTresRatings() {
+    void sinEloFideEmpiezaCon1600() {
         Jugador j = service.crear(jugador("  valentina ", "MUÑOZ", "1061000111", LocalDate.of(2011, 4, 2)),
                 elos(1688, 1712, null), false);
         assertNotNull(j.id());
@@ -62,7 +62,7 @@ class JugadorServiceTest {
         assertEquals("Valentina Muñoz", jr.jugador().nombreCompleto());
         assertEquals(1688, jr.elo(Modalidad.CLASICO));
         assertEquals(1712, jr.elo(Modalidad.RAPIDO));
-        assertNull(jr.elo(Modalidad.BLITZ));
+        assertEquals(1600, jr.elo(Modalidad.BLITZ));
     }
 
     @Test

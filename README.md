@@ -67,7 +67,7 @@ Para cambiar el esquema:
 - [x] Base de datos SQLite con migraciones
 - [x] Jugadores: lista, búsqueda, filtros, ficha, crear y editar (RF-01, RF-02)
 - [x] Detección de duplicados por documento o nombre + fecha (RF-25)
-- [x] Cálculo de Elo FIDE, factor K, rating inicial y categorías, con pruebas
+- [x] Elo de la fundación: inicial 1600 (o el Elo FIDE), K = 40 / 20 / 10 según 1800 y 2000, regla de los 400; categorías por edad. Con pruebas
 - [ ] Sprint 2: torneos, inscripción y asistencia, round robin, resultados
 - [ ] Sprint 3: suizo / doble suizo, editor de emparejamientos, resultados especiales
 - [ ] Sprint 4: clasificación con desempates, cierre de torneo, Elo y ranking

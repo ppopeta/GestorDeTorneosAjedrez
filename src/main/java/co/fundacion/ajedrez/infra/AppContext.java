@@ -1,5 +1,6 @@
 package co.fundacion.ajedrez.infra;
 
+import co.fundacion.ajedrez.domain.elo.EloConfig;
 import co.fundacion.ajedrez.repository.JugadorRepository;
 import co.fundacion.ajedrez.service.JugadorService;
 
@@ -19,7 +20,7 @@ public final class AppContext {
         this.paths = paths;
         this.database = new Database(paths.baseDeDatos());
         this.database.migrar();
-        this.jugadorService = new JugadorService(new JugadorRepository(database));
+        this.jugadorService = new JugadorService(new JugadorRepository(database), EloConfig.porDefecto());
     }
 
     public static synchronized AppContext iniciar() {

@@ -1,7 +1,6 @@
 package co.fundacion.ajedrez.domain.elo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -29,7 +28,7 @@ class EloCalculatorTest {
 
     @Test
     void sinReglaDe400NoLimita() {
-        EloConfig sinRegla = new EloConfig(40, 20, 10, 30, 18, 2300, 2400, 600, 5, 2200, false);
+        EloConfig sinRegla = new EloConfig(1600, 40, 20, 10, 1800, 2000, 600, false);
         EloCalculator c = new EloCalculator(sinRegla);
         assertEquals(1.0 / (1.0 + Math.pow(10, 1.5)), c.esperado(1400, 2000), 1e-9);
     }
@@ -61,27 +60,5 @@ class EloCalculatorTest {
     @Test
     void nadieBajaDelPiso() {
         assertEquals(600, calc.nuevoElo(610, List.of(new PartidaElo(610, 0), new PartidaElo(610, 0)), 40));
-    }
-
-    @Test
-    void ratingInicialRequiereMinimoDePartidas() {
-        assertNull(calc.ratingInicial(List.of(
-                new PartidaElo(1400, 1), new PartidaElo(1400, 0), new PartidaElo(1400, 1), new PartidaElo(1400, 0))));
-    }
-
-    @Test
-    void ratingInicialConCincuentaPorCientoEsElPromedioDeRivales() {
-        List<PartidaElo> partidas = List.of(
-                new PartidaElo(1300, 1), new PartidaElo(1500, 0), new PartidaElo(1400, 0.5),
-                new PartidaElo(1450, 0.5), new PartidaElo(1350, 0.5), new PartidaElo(1400, 0.5));
-        assertEquals(1400, calc.ratingInicial(partidas));
-    }
-
-    @Test
-    void ratingInicialTieneTope() {
-        List<PartidaElo> todasGanadas = List.of(
-                new PartidaElo(2000, 1), new PartidaElo(2000, 1), new PartidaElo(2000, 1),
-                new PartidaElo(2000, 1), new PartidaElo(2000, 1));
-        assertEquals(2200, calc.ratingInicial(todasGanadas));
     }
 }

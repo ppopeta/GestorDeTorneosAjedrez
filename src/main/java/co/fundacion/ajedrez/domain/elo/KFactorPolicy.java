@@ -1,6 +1,9 @@
 package co.fundacion.ajedrez.domain.elo;
 
-/** Decide el factor K de un jugador según la configuración. */
+/**
+ * Factor K según el Elo del jugador al inicio del torneo:
+ * 40 por debajo de 1800, 20 de 1800 a 1999 y 10 desde 2000 (valores por defecto).
+ */
 public final class KFactorPolicy {
 
     private final EloConfig config;
@@ -9,24 +12,13 @@ public final class KFactorPolicy {
         this.config = config;
     }
 
-    /**
-     * @param eloActual       Elo al inicio del torneo
-     * @param eloMaximo       mejor Elo alcanzado (puede ser null: se toma el actual)
-     * @param partidasJugadas partidas valederas acumuladas antes del torneo
-     * @param edad            edad del jugador, o null si no se conoce (se trata como adulto)
-     */
-    public int k(int eloActual, Integer eloMaximo, int partidasJugadas, Integer edad) {
-        int maximo = eloMaximo == null ? eloActual : Math.max(eloMaximo, eloActual);
-        if (maximo >= config.umbralElite()) {
-            return config.kElite();
+    public int k(int eloAlInicioDelTorneo) {
+        if (eloAlInicioDelTorneo >= config.umbralAlto()) {
+            return config.kAlto();
         }
-        if (partidasJugadas < config.partidasNuevo()) {
-            return config.kNuevo();
+        if (eloAlInicioDelTorneo >= config.umbralMedio()) {
+            return config.kMedio();
         }
-        boolean juvenil = edad != null && edad < config.edadJuvenil();
-        if (juvenil && eloActual < config.eloTopeJuvenil()) {
-            return config.kNuevo();
-        }
-        return config.kGeneral();
+        return config.kBajo();
     }
 }

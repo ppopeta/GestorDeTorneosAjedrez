@@ -62,6 +62,8 @@ public class JugadorFormController {
     @FXML
     private TextField txtEloBlitz;
     @FXML
+    private Label lblNotaElo;
+    @FXML
     private Label lblErrores;
     @FXML
     private VBox boxDuplicados;
@@ -103,6 +105,12 @@ public class JugadorFormController {
     @FXML
     private void initialize() {
         cmbSexo.getItems().setAll(Sexo.values());
+        String inicial = String.valueOf(service.eloInicial());
+        for (TextField t : new TextField[] {txtEloClasico, txtEloRapido, txtEloBlitz}) {
+            t.setPromptText(inicial + " (inicial)");
+        }
+        lblNotaElo.setText("Si el jugador tiene Elo FIDE, escríbelo. Si lo dejas vacío, empieza con "
+                + inicial + ".");
         dpNacimiento.setConverter(new StringConverter<>() {
             @Override
             public String toString(LocalDate fecha) {
