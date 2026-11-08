@@ -1,0 +1,155 @@
+package co.fundacion.ajedrez.repository;
+
+import co.fundacion.ajedrez.domain.model.Partida;
+import co.fundacion.ajedrez.domain.model.Resultado;
+import co.fundacion.ajedrez.domain.model.Ronda;
+import co.fundacion.ajedrez.infra.Database;
+import co.fundacion.ajedrez.infra.DatosException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
+
+/** SQL de las tablas ronda y partida. */
+public class RondaRepository {
+
+    /** Una partida lista para guardar: ids de jugadores reales (no números de salida). */
+    public record PartidaNueva(int mesa, int juego, long blancasId, Long negrasId, Resultado resultado) {
+    }
+
+    /** Una ronda lista para guardar, con sus partidas. */
+    public record RondaNueva(int numero, List<PartidaNueva> partidas) {
+    }
+
+    private final Database db;
+
+    public RondaRepository(Database db) {
+        this.db = db;
+    }
+
+    /**
+     * Inicia el torneo en UNA sola transacción: guarda todas las rondas con sus partidas y pasa el
+     * torneo a EN_CURSO con su número de rondas. Si algo falla, no queda nada a medias.
+     */
+    public void guardarInicio(long torneoId, List<RondaNueva> rondas) {
+        String sqlRonda = "INSERT INTO ronda (torneo_id, numero) VALUES (?, ?) RETURNING id";
+        String sqlPartida = """
+                INSERT INTO partida (ronda_id, mesa, juego, blancas_id, negras_id, resultado)
+                VALUES (?, ?, ?, ?, ?, ?)""";
+        String sqlTorneo = "UPDATE torneo SET estado = 'EN_CURSO', rondas = ? WHERE id = ?";
+        try (Connection con = db.abrir()) {
+            con.setAutoCommit(false);
+            try (PreparedStatement psRonda = con.prepareStatement(sqlRonda);
+                 PreparedStatement psPartida = con.prepareStatement(sqlPartida);
+                 PreparedStatement psTorneo = con.prepareStatement(sqlTorneo)) {
+                for (RondaNueva r : rondas) {
+                    psRonda.setLong(1, torneoId);
+                    psRonda.setInt(2, r.numero());
+                    long rondaId;
+                    try (ResultSet rs = psRonda.executeQuery()) {
+                        rs.next();
+                        rondaId = rs.getLong(1);
+                    }
+                    for (PartidaNueva p : r.partidas()) {
+                        psPartida.setLong(1, rondaId);
+                        psPartida.setInt(2, p.mesa());
+                        psPartida.setInt(3, p.juego());
+                        psPartida.setLong(4, p.blancasId());
+                        if (p.negrasId() == null) {
+                            psPartida.setNull(5, Types.INTEGER);
+                        } else {
+                            psPartida.setLong(5, p.negrasId());
+                        }
+                        psPartida.setString(6, p.resultado() == null ? null : p.resultado().codigo());
+                        psPartida.addBatch();
+                    }
+                    psPartida.executeBatch();
+                }
+                psTorneo.setInt(1, rondas.size());
+                psTorneo.setLong(2, torneoId);
+                psTorneo.executeUpdate();
+                con.commit();
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo iniciar el torneo", e);
+        }
+    }
+
+    public List<Ronda> listarRondas(long torneoId) {
+        String sql = "SELECT * FROM ronda WHERE torneo_id = ? ORDER BY numero";
+        try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setLong(1, torneoId);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Ronda> lista = new ArrayList<>();
+                while (rs.next()) {
+                    lista.add(new Ronda(rs.getLong("id"), rs.getLong("torneo_id"),
+                            rs.getInt("numero"), rs.getString("estado")));
+                }
+                return lista;
+            }
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo listar las rondas", e);
+        }
+    }
+
+    /** Todas las partidas del torneo, ordenadas por ronda, mesa y juego. */
+    public List<Partida> listarPartidas(long torneoId) {
+        String sql = """
+                SELECT p.*, r.numero AS numero_ronda
+                FROM partida p
+                JOIN ronda r ON r.id = p.ronda_id
+                WHERE r.torneo_id = ?
+                ORDER BY r.numero, p.mesa, p.juego""";
+        try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setLong(1, torneoId);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Partida> lista = new ArrayList<>();
+                while (rs.next()) {
+                    long negras = rs.getLong("negras_id");
+                    Long negrasId = rs.wasNull() ? null : negras;
+                    lista.add(new Partida(
+                            rs.getLong("id"),
+                            rs.getLong("ronda_id"),
+                            rs.getInt("numero_ronda"),
+                            rs.getInt("mesa"),
+                            rs.getInt("juego"),
+                            rs.getLong("blancas_id"),
+                            negrasId,
+                            Resultado.desdeCodigo(rs.getString("resultado"))));
+                }
+                return lista;
+            }
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo listar las partidas", e);
+        }
+    }
+
+    /** Guarda (o borra, si es null) el resultado de una partida. */
+    public void actualizarResultado(long partidaId, Resultado resultado) {
+        String sql = "UPDATE partida SET resultado = ? WHERE id = ?";
+        try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, resultado == null ? null : resultado.codigo());
+            ps.setLong(2, partidaId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo guardar el resultado", e);
+        }
+    }
+
+    public void cambiarEstadoRonda(long rondaId, String estado) {
+        String sql = "UPDATE ronda SET estado = ? WHERE id = ?";
+        try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, estado);
+            ps.setLong(2, rondaId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo cambiar el estado de la ronda", e);
+        }
+    }
+}

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/11" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="co.fundacion.ajedrez.ui.torneos.TorneoFormController"
+      styleClass="formulario" spacing="16" prefWidth="760">
+
+    <Label fx:id="lblTitulo" styleClass="titulo-dialogo"/>
+
+    <HBox spacing="24">
+        <!-- Columna izquierda: datos y reglas -->
+        <GridPane hgap="14" vgap="12" HBox.hgrow="ALWAYS">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="50"/>
+                <ColumnConstraints percentWidth="50"/>
+            </columnConstraints>
+
+            <VBox spacing="4" GridPane.columnSpan="2" GridPane.rowIndex="0">
+                <Label text="Nombre del torneo *" styleClass="etiqueta-campo"/>
+                <TextField fx:id="txtNombre" promptText="Ej.: Abierto Juvenil Noviembre 2026"/>
+            </VBox>
+
+            <VBox spacing="4" GridPane.columnSpan="2" GridPane.rowIndex="1">
+                <Label text="Lugar" styleClass="etiqueta-campo"/>
+                <TextField fx:id="txtLugar" promptText="Sede de la fundación"/>
+            </VBox>
+
+            <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="2">
+                <Label text="Fecha de inicio *" styleClass="etiqueta-campo"/>
+                <DatePicker fx:id="dpInicio" maxWidth="Infinity"/>
+            </VBox>
+            <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="2">
+                <Label text="Fecha de fin" styleClass="etiqueta-campo"/>
+                <DatePicker fx:id="dpFin" maxWidth="Infinity"/>
+            </VBox>
+
+            <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="3">
+                <Label text="Sistema de juego *" styleClass="etiqueta-campo"/>
+                <ComboBox fx:id="cmbSistema" maxWidth="Infinity"/>
+            </VBox>
+            <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="3">
+                <Label text="Número de rondas" styleClass="etiqueta-campo"/>
+                <Spinner fx:id="spnRondas" maxWidth="Infinity"/>
+                <Label fx:id="lblRondasNota" styleClass="nota" wrapText="true"/>
+            </VBox>
+
+            <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="4">
+                <Label text="Modalidad *" styleClass="etiqueta-campo"/>
+                <ComboBox fx:id="cmbModalidad" maxWidth="Infinity"/>
+            </VBox>
+            <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="4">
+                <Label text="Ritmo de juego" styleClass="etiqueta-campo"/>
+                <TextField fx:id="txtRitmo" promptText="15+10"/>
+                <Label text="Minutos + segundos por jugada" styleClass="nota"/>
+            </VBox>
+
+            <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="5">
+                <Label text="Puntuación *" styleClass="etiqueta-campo"/>
+                <ComboBox fx:id="cmbPuntuacion" maxWidth="Infinity"/>
+            </VBox>
+            <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="5" alignment="BOTTOM_LEFT">
+                <CheckBox fx:id="chkValedero" text="Valedero para el Elo" selected="true"/>
+            </VBox>
+        </GridPane>
+
+        <!-- Columna derecha: desempates -->
+        <VBox spacing="8" prefWidth="260" minWidth="240">
+            <Label text="Desempates (en orden)" styleClass="seccion"/>
+            <Label text="Se aplican de arriba hacia abajo cuando hay empate en puntos."
+                   styleClass="nota" wrapText="true"/>
+            <ListView fx:id="lstDesempates" prefHeight="190"/>
+            <HBox spacing="6">
+                <Button text="↑" onAction="#onSubir" styleClass="boton-secundario" minWidth="-Infinity"/>
+                <Button text="↓" onAction="#onBajar" styleClass="boton-secundario" minWidth="-Infinity"/>
+                <Button text="Quitar" onAction="#onQuitar" styleClass="boton-secundario" minWidth="-Infinity"/>
+            </HBox>
+            <HBox spacing="6">
+                <ComboBox fx:id="cmbAgregar" promptText="Agregar…" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <Button text="+" onAction="#onAgregar" styleClass="boton-secundario" minWidth="-Infinity"/>
+            </HBox>
+        </VBox>
+    </HBox>
+
+    <Label fx:id="lblErrores" styleClass="errores" wrapText="true" maxWidth="Infinity"
+           visible="false" managed="false"/>
+
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Label fx:id="lblEstado" styleClass="nota"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Cancelar" cancelButton="true" onAction="#onCancelar" styleClass="boton-secundario"/>
+        <Button fx:id="btnGuardar" text="Guardar" defaultButton="true" onAction="#onGuardar"
+                styleClass="boton-primario"/>
+    </HBox>
+</VBox>
