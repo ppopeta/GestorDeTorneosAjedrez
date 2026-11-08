@@ -121,12 +121,55 @@ class RondaServiceTest {
     }
 
     @Test
-    void dobleRoundRobinGeneraLasDosVueltas() {
+    void dobleRoundRobinJuegaIdaYVueltaEnLaMismaRonda() {
         long t = torneo(SistemaJuego.DOBLE_ROUND_ROBIN);
         inscribir(t, 4, 4);
         service.iniciar(t);
-        assertEquals(6, service.listarRondas(t).size());
-        assertEquals(12, service.listarPartidas(t).size());
+
+        assertEquals(3, service.listarRondas(t).size());          // mismas rondas que el sencillo
+        List<Partida> partidas = service.listarPartidas(t);
+        assertEquals(12, partidas.size());                         // 3 rondas × 2 mesas × 2 juegos
+
+        Partida ida = partidas.get(0);
+        Partida vuelta = partidas.get(1);
+        assertEquals(1, ida.mesa());
+        assertEquals(1, vuelta.mesa());                            // misma mesa...
+        assertEquals(1, ida.juego());
+        assertEquals(2, vuelta.juego());
+        assertEquals(ida.blancasId(), vuelta.negrasId());          // ...con los colores invertidos
+        assertEquals(ida.negrasId(), vuelta.blancasId());
+    }
+
+    @Test
+    void enElDobleElByeValePorLasDosPartidas() {
+        long t = torneo(SistemaJuego.DOBLE_ROUND_ROBIN);
+        inscribir(t, 3, 3);
+        service.iniciar(t);
+
+        List<Partida> ronda1 = service.listarPartidas(t).stream().filter(p -> p.numeroRonda() == 1).toList();
+        assertEquals(4, ronda1.size()); // 1 mesa real × 2 + bye × 2
+        List<Partida> byes = ronda1.stream().filter(Partida::esBye).toList();
+        assertEquals(2, byes.size());
+        assertTrue(byes.stream().allMatch(p -> p.resultado() == Resultado.BYE));
+        assertEquals(byes.get(0).blancasId(), byes.get(1).blancasId()); // el mismo jugador descansa
+    }
+
+    @Test
+    void cadaJugadorTieneUnaBlancaYUnaNegraPorRonda() {
+        long t = torneo(SistemaJuego.DOBLE_ROUND_ROBIN);
+        List<Long> ids = inscribir(t, 6, 6);
+        service.iniciar(t);
+
+        for (int ronda = 1; ronda <= 5; ronda++) {
+            final int r = ronda;
+            List<Partida> deRonda = service.listarPartidas(t).stream().filter(p -> p.numeroRonda() == r).toList();
+            for (long id : ids) {
+                long blancas = deRonda.stream().filter(p -> p.blancasId() == id).count();
+                long negras = deRonda.stream().filter(p -> !p.esBye() && p.negrasId() == id).count();
+                assertEquals(1, blancas, "blancas del jugador " + id + " en la ronda " + r);
+                assertEquals(1, negras, "negras del jugador " + id + " en la ronda " + r);
+            }
+        }
     }
 
     @Test

@@ -5,7 +5,6 @@ import co.fundacion.ajedrez.domain.model.Inscrito;
 import co.fundacion.ajedrez.domain.model.Partida;
 import co.fundacion.ajedrez.domain.model.Resultado;
 import co.fundacion.ajedrez.domain.model.Ronda;
-import co.fundacion.ajedrez.domain.model.SistemaJuego;
 import co.fundacion.ajedrez.domain.model.Torneo;
 import co.fundacion.ajedrez.domain.pairing.Emparejamiento;
 import co.fundacion.ajedrez.domain.pairing.RondaGenerada;
@@ -72,16 +71,25 @@ public class RondaService {
         inscripcionService.renumerar(torneoId);
         List<Inscrito> jugadores = inscripciones.listar(torneoId); // ya ordenados por número de salida
 
-        // 2) Tablas de Berger con números de salida → 3) convertir números en ids reales
-        boolean doble = t.sistema() == SistemaJuego.DOBLE_ROUND_ROBIN;
+        // 2) Tablas de Berger (una vuelta) con números de salida → 3) convertir números en ids reales.
+        //    En el doble round robin cada mesa juega ida y vuelta en la misma ronda: 2 partidas,
+        //    la segunda con los colores invertidos. El bye vale por las dos.
+        int partidasPorMesa = t.sistema().partidasPorRonda();
         List<RondaNueva> nuevas = new ArrayList<>();
-        for (RondaGenerada rg : TablasBerger.generar(jugadores.size(), doble)) {
+        for (RondaGenerada rg : TablasBerger.generar(jugadores.size(), false)) {
             List<PartidaNueva> partidas = new ArrayList<>();
             for (Emparejamiento e : rg.mesas()) {
                 long blancas = jugadores.get(e.blancas() - 1).jugadorId();
                 Long negras = e.esBye() ? null : jugadores.get(e.negras() - 1).jugadorId();
-                Resultado resultado = e.esBye() ? Resultado.BYE : null; // el bye ya tiene resultado
-                partidas.add(new PartidaNueva(e.mesa(), 1, blancas, negras, resultado));          
+                for (int juego = 1; juego <= partidasPorMesa; juego++) {
+                    if (e.esBye()) {
+                        partidas.add(new PartidaNueva(e.mesa(), juego, blancas, null, Resultado.BYE));
+                    } else if (juego == 1) {
+                        partidas.add(new PartidaNueva(e.mesa(), 1, blancas, negras, null));
+                    } else {
+                        partidas.add(new PartidaNueva(e.mesa(), 2, negras, blancas, null)); // la vuelta
+                    }
+                }
             }
             nuevas.add(new RondaNueva(rg.numero(), partidas));
         }
