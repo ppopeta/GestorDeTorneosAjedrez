@@ -91,16 +91,40 @@ class TablasBergerTest {
     }
 
     @Test
-    void dobleRoundRobinInvierteColores() {
+    void dobleRoundRobinInvierteColoresEIntercambiaLasDosUltimasDeLaPrimeraVuelta() {
         List<RondaGenerada> rondas = TablasBerger.generar(4, true);
         assertEquals(6, rondas.size());
         assertEquals("1-4 2-3", texto(rondas.get(0)));
-        assertEquals("4-1 3-2", texto(rondas.get(3))); // ronda 4 = ronda 1 con colores al revés
-        assertEquals(4, rondas.get(3).numero());
+        assertEquals("2-4 3-1", texto(rondas.get(1))); // la tabla 3 se juega en la ronda 2...
+        assertEquals("4-3 1-2", texto(rondas.get(2))); // ...y la tabla 2 en la ronda 3
+        assertEquals("4-1 3-2", texto(rondas.get(3))); // ronda 4 = tabla 1 con colores al revés
+        assertEquals(List.of(1, 2, 3, 4, 5, 6), rondas.stream().map(RondaGenerada::numero).toList());
     }
 
     @Test
     void necesitaAlMenosDosJugadores() {
         assertThrows(IllegalArgumentException.class, () -> TablasBerger.generar(1, false));
+    }
+
+    /** Con el ajuste, en doble vuelta nadie repite color tres rondas seguidas. */
+    @ParameterizedTest
+    @ValueSource(ints = {4, 6, 8, 10, 12, 14})
+    void dobleRoundRobinSinTresColoresSeguidos(int n) {
+        List<RondaGenerada> rondas = TablasBerger.generar(n, true);
+        for (int j = 1; j <= n; j++) {
+            StringBuilder colores = new StringBuilder(); // p. ej. "BNBBN..."
+            for (RondaGenerada r : rondas) {
+                for (Emparejamiento e : r.mesas()) {
+                    if (e.blancas() == j) {
+                        colores.append('B');
+                    } else if (!e.esBye() && e.negras() == j) {
+                        colores.append('N');
+                    }
+                }
+            }
+            String c = colores.toString();
+            assertTrue(!c.contains("BBB") && !c.contains("NNN"),
+                    "el jugador " + j + " repite color tres veces: " + c);
+        }
     }
 }

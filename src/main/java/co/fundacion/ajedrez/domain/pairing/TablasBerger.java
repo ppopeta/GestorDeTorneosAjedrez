@@ -37,7 +37,13 @@ public final class TablasBerger {
 
         List<RondaGenerada> rondas = new ArrayList<>();
         for (int r = 1; r <= n - 1; r++) {
-            rondas.add(ronda(r, n, hayFantasma, false, r));
+            // Doble vuelta (ajuste FIDE): en la primera vuelta se intercambian las DOS ÚLTIMAS rondas,
+            // para que nadie juegue tres rondas seguidas con el mismo color al pasar a la segunda vuelta.
+            int tablaR = r;
+            if (doble && n - 1 >= 3 && r >= n - 2) {
+                tablaR = r == n - 2 ? n - 1 : n - 2;
+            }
+            rondas.add(ronda(tablaR, n, hayFantasma, false, r));
         }
         if (doble) {
             for (int r = 1; r <= n - 1; r++) {
