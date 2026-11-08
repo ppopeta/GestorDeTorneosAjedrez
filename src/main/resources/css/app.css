@@ -261,3 +261,30 @@
 .aviso-titulo {
     -fx-font-weight: bold;
 }
+/* ---------- Píldoras de estado (torneos) ---------- */
+.pildora {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 10;
+    -fx-background-radius: 999;
+}
+
+.pildora-borrador {
+    -fx-background-color: #E7F1FB;
+    -fx-text-fill: #1D4F86;
+}
+
+.pildora-en_curso {
+    -fx-background-color: #E3EFE8;
+    -fx-text-fill: #1F4D38;
+}
+
+.pildora-finalizado {
+    -fx-background-color: #FBF0DA;
+    -fx-text-fill: #7A4F00;
+}
+
+.pildora-elo_aplicado {
+    -fx-background-color: #EEF0EB;
+    -fx-text-fill: #3E4752;
+}

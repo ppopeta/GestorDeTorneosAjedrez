@@ -46,8 +46,7 @@ public class MainController {
 
     @FXML
     private void irTorneos() {
-        mostrar(pendiente("Torneos",
-                "Aquí se crearán los torneos, sus rondas, resultados y clasificación. Llega en el sprint 2."));
+        mostrar(Vistas.cargar("torneos.fxml"));
     }
 
     @FXML
