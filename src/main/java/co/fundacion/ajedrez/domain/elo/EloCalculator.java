@@ -48,29 +48,4 @@ public final class EloCalculator {
     public int nuevoElo(int propio, List<PartidaElo> partidas, int k) {
         return Math.max(config.piso(), propio + variacion(propio, partidas, k));
     }
-
-    /**
-     * Elo inicial de un jugador sin rating, por rendimiento: promedio de los rivales + diferencia según el
-     * porcentaje obtenido. Devuelve null si aún no tiene suficientes partidas contra rivales con rating.
-     *
-     * <p>Aproximación continua de la tabla FIDE (dp = -400·log10(1/p - 1), limitado a ±800).
-     */
-    public Integer ratingInicial(List<PartidaElo> partidasContraRated) {
-        int n = partidasContraRated.size();
-        if (n < config.partidasRatingInicial()) {
-            return null;
-        }
-        double promedioRivales = partidasContraRated.stream().mapToInt(PartidaElo::eloRival).average().orElse(0);
-        double porcentaje = partidasContraRated.stream().mapToDouble(PartidaElo::puntos).sum() / n;
-        double dp;
-        if (porcentaje >= 1) {
-            dp = 800;
-        } else if (porcentaje <= 0) {
-            dp = -800;
-        } else {
-            dp = Math.max(-800, Math.min(800, -400 * Math.log10(1 / porcentaje - 1)));
-        }
-        long inicial = Math.round(promedioRivales + dp);
-        return (int) Math.max(config.piso(), Math.min(config.ratingInicialMaximo(), inicial));
-    }
 }

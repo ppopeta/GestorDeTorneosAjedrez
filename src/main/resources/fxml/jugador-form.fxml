@@ -62,21 +62,21 @@
     </GridPane>
 
     <VBox spacing="8">
-        <Label text="Elo inicial" styleClass="seccion"/>
-        <Label text="Déjalo vacío si el jugador aún no tiene rating en esa modalidad."
+        <Label text="Elo" styleClass="seccion"/>
+        <Label fx:id="lblNotaElo" text="Si el jugador tiene Elo FIDE, escríbelo. Si lo dejas vacío, empieza con el Elo inicial de la fundación."
                styleClass="nota" wrapText="true"/>
         <HBox spacing="12">
             <VBox spacing="4" HBox.hgrow="ALWAYS">
                 <Label text="Clásico" styleClass="etiqueta-campo" labelFor="$txtEloClasico"/>
-                <TextField fx:id="txtEloClasico" promptText="Sin rating"/>
+                <TextField fx:id="txtEloClasico" />
             </VBox>
             <VBox spacing="4" HBox.hgrow="ALWAYS">
                 <Label text="Rápido" styleClass="etiqueta-campo" labelFor="$txtEloRapido"/>
-                <TextField fx:id="txtEloRapido" promptText="Sin rating"/>
+                <TextField fx:id="txtEloRapido" />
             </VBox>
             <VBox spacing="4" HBox.hgrow="ALWAYS">
                 <Label text="Blitz" styleClass="etiqueta-campo" labelFor="$txtEloBlitz"/>
-                <TextField fx:id="txtEloBlitz" promptText="Sin rating"/>
+                <TextField fx:id="txtEloBlitz" />
             </VBox>
         </HBox>
     </VBox>
