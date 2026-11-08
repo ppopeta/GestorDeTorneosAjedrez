@@ -84,6 +84,20 @@ public class InscripcionService {
             inscripciones.marcarPresente(torneoId, i.jugadorId(), presente);
         }
     }
+    /**
+     * Vuelve a leer el Elo actual de cada inscrito en la modalidad del torneo. Se llama al iniciar:
+     * si alguien cambió de Elo entre la inscripción y el día del torneo (porque terminó otro torneo
+     * o se le corrigió el Elo), los números de salida y el cálculo de Elo usan el valor de HOY.
+     */
+    public void actualizarElos(long torneoId) {
+        Torneo t = torneo(torneoId);
+        Map<Long, Integer> elos = new HashMap<>();
+        for (Inscrito i : inscripciones.listar(torneoId)) {
+            jugadores.buscarPorId(i.jugadorId())
+                    .ifPresent(jr -> elos.put(i.jugadorId(), jr.elo(t.modalidad())));
+        }
+        inscripciones.actualizarElos(torneoId, elos);
+    }
 
     /**
      * Números de salida como en FIDE: 1 al de mayor Elo. Empates de Elo (o sin Elo) se

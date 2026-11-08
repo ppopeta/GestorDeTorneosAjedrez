@@ -124,6 +124,36 @@ public class InscripcionRepository {
         }
     }
 
+    /**
+     * Vuelve a tomar la "foto" del Elo de todos los inscritos (al iniciar el torneo), en una transacción.
+     * Un valor null significa "sin Elo".
+     */
+    public void actualizarElos(long torneoId, Map<Long, Integer> eloPorJugador) {
+        String sql = "UPDATE inscripcion SET elo_al_inscribir = ? WHERE torneo_id = ? AND jugador_id = ?";
+        try (Connection con = db.abrir()) {
+            con.setAutoCommit(false);
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                for (Map.Entry<Long, Integer> e : eloPorJugador.entrySet()) {
+                    if (e.getValue() == null) {
+                        ps.setNull(1, Types.INTEGER);
+                    } else {
+                        ps.setInt(1, e.getValue());
+                    }
+                    ps.setLong(2, torneoId);
+                    ps.setLong(3, e.getKey());
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+                con.commit();
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo actualizar el Elo de los inscritos", e);
+        }
+    }
+
     private static Inscrito mapear(ResultSet rs) throws SQLException {
         String fecha = rs.getString("fecha_nacimiento");
         String sexo = rs.getString("sexo");

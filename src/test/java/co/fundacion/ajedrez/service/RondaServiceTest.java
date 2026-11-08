@@ -16,6 +16,7 @@ import co.fundacion.ajedrez.domain.model.SistemaJuego;
 import co.fundacion.ajedrez.domain.model.Torneo;
 import co.fundacion.ajedrez.infra.Database;
 import co.fundacion.ajedrez.repository.InscripcionRepository;
+import co.fundacion.ajedrez.domain.model.Inscrito;
 import co.fundacion.ajedrez.repository.JugadorRepository;
 import co.fundacion.ajedrez.repository.RondaRepository;
 import co.fundacion.ajedrez.repository.TorneoRepository;
@@ -39,12 +40,13 @@ class RondaServiceTest {
     private JugadorService jugadores;
     private TorneoService torneos;
     private TorneoRepository torneoRepo;
+    private JugadorRepository jugadorRepo;
 
     @BeforeEach
     void preparar() {
         Database db = new Database(tmp.resolve("test.db"));
         db.migrar();
-        JugadorRepository jugadorRepo = new JugadorRepository(db);
+        jugadorRepo = new JugadorRepository(db);
         InscripcionRepository inscripcionRepo = new InscripcionRepository(db);
         torneoRepo = new TorneoRepository(db);
         jugadores = new JugadorService(jugadorRepo, EloConfig.porDefecto());
@@ -207,5 +209,19 @@ class RondaServiceTest {
         for (Resultado r : Resultado.values()) {
             assertEquals(r, r.invertido().invertido());
         }
+    }
+    @Test
+    void alIniciarSeUsaElEloDeHoyYNoElDeLaInscripcion() {
+        long t = torneo(SistemaJuego.ROUND_ROBIN);
+        List<Long> ids = inscribir(t, 3, 3); // Elo 1800, 1790, 1780 → números 1, 2, 3
+        // Entre la inscripción y el torneo, al tercero le corrigen el Elo a 1900
+        jugadorRepo.fijarEloInicial(ids.get(2), Modalidad.RAPIDO, 1900);
+
+        service.iniciar(t);
+
+        Inscrito tercero = inscripciones.listar(t).stream()
+                .filter(i -> i.jugadorId() == ids.get(2)).findFirst().orElseThrow();
+        assertEquals(1900, tercero.eloAlInscribir());
+        assertEquals(1, tercero.numeroSalida()); // ahora es el de mayor Elo
     }
 }

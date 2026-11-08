@@ -68,6 +68,7 @@ public class RondaService {
         for (Inscrito ausente : ausentes(torneoId)) {
             inscripciones.quitar(torneoId, ausente.jugadorId());
         }
+        inscripcionService.actualizarElos(torneoId); 
         inscripcionService.renumerar(torneoId);
         List<Inscrito> jugadores = inscripciones.listar(torneoId); // ya ordenados por número de salida
 
