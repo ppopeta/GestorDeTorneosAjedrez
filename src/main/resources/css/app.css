@@ -288,3 +288,65 @@
     -fx-background-color: #EEF0EB;
     -fx-text-fill: #3E4752;
 }
+
+
+/* ---------- Página del torneo ---------- */
+.titulo-torneo {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1F2933;
+}
+
+.enlace {
+    -fx-background-color: transparent;
+    -fx-text-fill: #2E6A4F;
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.enlace:hover {
+    -fx-underline: true;
+}
+
+.contenido-pestana {
+    -fx-padding: 16 0 0 0;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-padding: 8 16;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-border-color: transparent transparent #2E6A4F transparent;
+    -fx-border-width: 0 0 3 0;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-text-fill: #5B6470;
+    -fx-font-size: 14px;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-text-fill: #1F2933;
+    -fx-font-weight: bold;
+}
+
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent #E1E4DE transparent;
+}
+
+.tab-pane:focused > .tab-header-area > .headers-region > .tab:selected .focus-indicator {
+    -fx-border-color: transparent;
+}
+
+.list-view {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+}
+
+.list-cell {
+    -fx-padding: 8 10;
+}

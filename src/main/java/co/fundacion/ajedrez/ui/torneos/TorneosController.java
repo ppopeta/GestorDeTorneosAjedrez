@@ -75,12 +75,12 @@ public class TorneosController {
         colEstado.setCellFactory(col -> new CeldaEstado());
         tabla.setItems(filtrados);
 
-        // Doble clic en una fila: editar el torneo
+        // Doble clic en una fila: abrir la página del torneo
         tabla.setRowFactory(tv -> {
             TableRow<Torneo> fila = new TableRow<>();
             fila.setOnMouseClicked(e -> {
                 if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2 && !fila.isEmpty()) {
-                    editar(fila.getItem());
+                    TorneoDetalleController.abrir(fila.getItem().id());
                 }
             });
             return fila;
@@ -133,7 +133,8 @@ public class TorneosController {
 
     @FXML
     private void onNuevo() {
-        TorneoFormController.abrir(tabla.getScene().getWindow(), null).ifPresent(id -> recargar());
+        // Al crear un torneo, se abre directamente su página para inscribir jugadores
+        TorneoFormController.abrir(tabla.getScene().getWindow(), null).ifPresent(TorneoDetalleController::abrir);
     }
 
     private void editar(Torneo t) {

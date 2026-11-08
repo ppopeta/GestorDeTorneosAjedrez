@@ -39,7 +39,7 @@ public class MainController {
             }
         });
         lblPie.setText(App.NOMBRE + " · versión " + App.VERSION);
-
+        Navegador.configurar(contenido);
         btnJugadores.setSelected(true);
         irJugadores();
     }
