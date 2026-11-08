@@ -7,6 +7,8 @@ import co.fundacion.ajedrez.repository.TorneoRepository;
 import co.fundacion.ajedrez.service.TorneoService;
 import co.fundacion.ajedrez.repository.InscripcionRepository;
 import co.fundacion.ajedrez.service.InscripcionService;
+import co.fundacion.ajedrez.repository.RondaRepository;
+import co.fundacion.ajedrez.service.RondaService;
 
 /**
  * Arma los objetos compartidos de la aplicación (base de datos, repositorios, servicios) una sola vez.
@@ -21,6 +23,7 @@ public final class AppContext {
     private final JugadorService jugadorService;
     private final TorneoService torneoService;
     private final InscripcionService inscripcionService;
+    private final RondaService rondaService;
 
     private AppContext(AppPaths paths) {
         this.paths = paths;
@@ -30,8 +33,10 @@ public final class AppContext {
         TorneoRepository torneoRepo = new TorneoRepository(database);
         this.jugadorService = new JugadorService(jugadorRepo, EloConfig.porDefecto());
         this.torneoService = new TorneoService(torneoRepo);
-        this.inscripcionService = new InscripcionService(
-                new InscripcionRepository(database), torneoRepo, jugadorRepo);
+        InscripcionRepository inscripcionRepo = new InscripcionRepository(database);
+        this.inscripcionService = new InscripcionService(inscripcionRepo, torneoRepo, jugadorRepo);
+        this.rondaService = new RondaService(torneoRepo, inscripcionRepo, inscripcionService,
+                new RondaRepository(database));
     }
 
     public static synchronized AppContext iniciar() {
@@ -66,5 +71,9 @@ public final class AppContext {
 
     public InscripcionService inscripciones() {
         return inscripcionService;
+    }
+
+    public RondaService rondas() {
+        return rondaService;
     }
 }
