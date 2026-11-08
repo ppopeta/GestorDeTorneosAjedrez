@@ -48,6 +48,8 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.layout.Region;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 
 /** Página de un torneo, con pestañas Inscritos · Rondas · Clasificación. */
 public class TorneoDetalleController {
@@ -98,19 +100,20 @@ public class TorneoDetalleController {
     @FXML
     private Label lblRonda;
     @FXML
-    private TableView<Partida> tablaPartidas;
+    private TableView<FilaMesa> tablaPartidas;
     @FXML
-    private TableColumn<Partida, Integer> colMesa;
+    private TableColumn<FilaMesa, Integer> colMesa;
     @FXML
-    private TableColumn<Partida, String> colBlancas;
+    private TableColumn<FilaMesa, String> colBlancas;
     @FXML
-    private TableColumn<Partida, Partida> colResultado;
+    private TableColumn<FilaMesa, FilaMesa> colResultado;
+    @FXML
+    private TableColumn<FilaMesa, String> colNegras;
     @FXML
     private Label lblAyudaRonda;
     @FXML
     private Button btnCerrarRonda;
-    @FXML
-    private TableColumn<Partida, String> colNegras;
+
 
     private final TorneoService torneos = AppContext.get().torneos();
     private final InscripcionService inscripciones = AppContext.get().inscripciones();
@@ -251,11 +254,39 @@ public class TorneoDetalleController {
 
     // ---------------------------------------------------------------- rondas
 
+    /**
+     * Una fila de la tabla de rondas = una mesa. En los sistemas "doble" tiene dos partidas
+     * (ida y vuelta); en los demás, {@code vuelta} es null.
+     * El "jugador A" es el que lleva blancas en la ida; todo se muestra desde su lado: A – B.
+     */
+    record FilaMesa(int mesa, Partida ida, Partida vuelta) {
+
+        long jugadorA() {
+            return ida.blancasId();
+        }
+
+        Long jugadorB() {
+            return ida.negrasId();
+        }
+
+        boolean esBye() {
+            return ida.esBye();
+        }
+
+        boolean doble() {
+            return vuelta != null;
+        }
+    }
+
+    private boolean torneoDoble() {
+        return torneo.sistema().partidasPorRonda() == 2;
+    }
+
     private void configurarPartidas() {
         colMesa.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().mesa()));
-        colBlancas.setCellValueFactory(c -> new ReadOnlyStringWrapper(nombre(c.getValue().blancasId())));
+        colBlancas.setCellValueFactory(c -> new ReadOnlyStringWrapper(nombre(c.getValue().jugadorA())));
         colNegras.setCellValueFactory(c -> new ReadOnlyStringWrapper(
-                c.getValue().esBye() ? "— descansa —" : nombre(c.getValue().negrasId())));
+                c.getValue().esBye() ? "— descansa —" : nombre(c.getValue().jugadorB())));
         colResultado.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue()));
         colResultado.setCellFactory(col -> new CeldaResultado());
         colBlancas.getStyleClass().add("celda-nombre");
@@ -295,6 +326,15 @@ public class TorneoDetalleController {
             return;
         }
 
+        // En los sistemas dobles las columnas son "jugador A / jugador B" y las filas más altas
+        boolean doble = torneoDoble();
+        colBlancas.setText(doble ? "JUGADOR A (blancas en la ida)" : "BLANCAS");
+        colNegras.setText(doble ? "JUGADOR B" : "NEGRAS");
+        tablaPartidas.getStyleClass().remove("tabla-doble");
+        if (doble) {
+            tablaPartidas.getStyleClass().add("tabla-doble");
+        }
+
         // La ronda que toca: la primera que no está cerrada (o la última si ya todas lo están)
         rondaVisible = mantener != null ? mantener
                 : lista.stream().filter(r -> !r.cerrada()).mapToInt(Ronda::numero)
@@ -328,16 +368,33 @@ public class TorneoDetalleController {
         boolean cerrada = rondaCerrada(numero);
         lblRonda.setText("Ronda " + numero + " de " + torneo.rondas() + " · "
                 + (cerrada ? "cerrada" : pendientes == 0 ? "lista para cerrar" : pendientes + " resultados pendientes"));
-        tablaPartidas.setItems(FXCollections.observableArrayList(deLaRonda));
+        tablaPartidas.setItems(FXCollections.observableArrayList(agruparPorMesa(deLaRonda)));
 
         boolean enCurso = torneo.estado() == EstadoTorneo.EN_CURSO;
         btnCerrarRonda.setText("Cerrar ronda " + numero);
         btnCerrarRonda.setVisible(enCurso && !cerrada);
         btnCerrarRonda.setManaged(enCurso && !cerrada);
         btnCerrarRonda.setDisable(pendientes > 0);
+        String comoLeer = torneoDoble()
+                ? "Resultados como A – B. En la ida A lleva blancas; en la vuelta, negras."
+                : "Pulsa el resultado de cada mesa; se guarda al instante.";
         lblAyudaRonda.setText(!enCurso ? "El torneo ya terminó: los resultados son de solo lectura."
                 : cerrada ? "Esta ronda está cerrada: sus resultados ya no se pueden cambiar."
-                : "Pulsa el resultado de cada mesa; se guarda al instante. «⋯» tiene incomparecencias y borrar.");
+                : comoLeer + " «⋯» tiene incomparecencias y borrar.");
+    }
+
+    /** Junta las partidas de la misma mesa (juego 1 y juego 2) en una sola fila. */
+    private static List<FilaMesa> agruparPorMesa(List<Partida> deLaRonda) {
+        Map<Integer, List<Partida>> porMesa = new LinkedHashMap<>(); // conserva el orden de las mesas
+        for (Partida p : deLaRonda) {
+            porMesa.computeIfAbsent(p.mesa(), m -> new ArrayList<>()).add(p);
+        }
+        List<FilaMesa> filas = new ArrayList<>();
+        for (Map.Entry<Integer, List<Partida>> e : porMesa.entrySet()) {
+            List<Partida> juegos = e.getValue(); // ya vienen ordenados por juego (1, 2)
+            filas.add(new FilaMesa(e.getKey(), juegos.get(0), juegos.size() > 1 ? juegos.get(1) : null));
+        }
+        return filas;
     }
 
     private boolean rondaCerrada(int numero) {
@@ -359,34 +416,46 @@ public class TorneoDetalleController {
         cargarRondas(rondaVisible);
     }
 
-    /**
-     * Celda de resultado: tres botones 1-0 · ½-½ · 0-1 y un menú "⋯" con incomparecencias y borrar.
-     * Si la ronda está cerrada (o es un bye) solo muestra el resultado como texto.
-     */
-    private class CeldaResultado extends TableCell<Partida, Partida> {
-        private final ToggleButton blancas = boton("1-0");
-        private final ToggleButton tablas = boton("½-½");
-        private final ToggleButton negras = boton("0-1");
-        private final MenuButton mas = new MenuButton("⋯");
-        private final Label texto = new Label();
-        private final HBox botones = new HBox(4, blancas, tablas, negras, mas);
-        private Partida partida;
+    /** Resultado de una partida visto desde el jugador A (en la vuelta, A lleva negras). */
+    private static Resultado desdeA(Partida p, boolean aLlevaBlancas) {
+        if (p.resultado() == null) {
+            return null;
+        }
+        return aLlevaBlancas ? p.resultado() : p.resultado().invertido();
+    }
 
-        CeldaResultado() {
-            botones.setAlignment(Pos.CENTER);
+    /**
+     * Los botones de UNA partida: 1-0 · ½-½ · 0-1 y el menú "⋯". Los botones siempre se leen como
+     * "A – B"; al guardar se traduce a blancas/negras según quién lleve blancas en esa partida.
+     */
+    private class GrupoResultado extends HBox {
+        private final Label etiqueta = new Label();
+        private final ToggleButton ganaA = boton("1-0");
+        private final ToggleButton tablas = boton("½-½");
+        private final ToggleButton ganaB = boton("0-1");
+        private final MenuButton mas = new MenuButton("⋯");
+        private Partida partida;
+        private boolean aLlevaBlancas;
+
+        GrupoResultado() {
+            super(4);
+            setAlignment(Pos.CENTER);
+            etiqueta.getStyleClass().add("etiqueta-juego");
+            etiqueta.setMinWidth(Region.USE_PREF_SIZE);
             mas.getStyleClass().add("boton-resultado-mas");
-            mas.setMinWidth(Region.USE_PREF_SIZE);
-            texto.getStyleClass().add("resultado-texto");
-            blancas.setOnAction(e -> registrar(partida, Resultado.GANAN_BLANCAS));
-            tablas.setOnAction(e -> registrar(partida, Resultado.TABLAS));
-            negras.setOnAction(e -> registrar(partida, Resultado.GANAN_NEGRAS));
+            mas.setMinWidth(64); // ancho fijo: "⋯" y "+/−" ocupan lo mismo y las filas no bailan
+            mas.setPrefWidth(64);
+            // Los botones dicen el resultado desde A; registrarDesdeA lo traduce a blancas/negras
+            ganaA.setOnAction(e -> registrarDesdeA(Resultado.GANAN_BLANCAS));
+            tablas.setOnAction(e -> registrarDesdeA(Resultado.TABLAS));
+            ganaB.setOnAction(e -> registrarDesdeA(Resultado.GANAN_NEGRAS));
             mas.getItems().addAll(
-                    opcion("Negras no se presentó (+/−)", Resultado.INCOMPARECENCIA_NEGRAS),
-                    opcion("Blancas no se presentó (−/+)", Resultado.INCOMPARECENCIA_BLANCAS),
+                    opcion("B no se presentó (+/−)", Resultado.INCOMPARECENCIA_NEGRAS),
+                    opcion("A no se presentó (−/+)", Resultado.INCOMPARECENCIA_BLANCAS),
                     opcion("Ninguno se presentó (−/−)", Resultado.DOBLE_INCOMPARECENCIA),
                     new SeparatorMenuItem(),
                     opcion("Borrar resultado", null));
-            setAlignment(Pos.CENTER);
+            getChildren().addAll(etiqueta, ganaA, tablas, ganaB, mas);
         }
 
         private ToggleButton boton(String t) {
@@ -396,38 +465,92 @@ public class TorneoDetalleController {
             return b;
         }
 
-        private MenuItem opcion(String t, Resultado r) {
+        private MenuItem opcion(String t, Resultado desdeA) {
             MenuItem item = new MenuItem(t);
-            item.setOnAction(e -> registrar(partida, r));
+            item.setOnAction(e -> registrarDesdeA(desdeA));
             return item;
         }
 
-        @Override
-        protected void updateItem(Partida p, boolean vacio) {
-            super.updateItem(p, vacio);
-            partida = p;
-            if (vacio || p == null) {
-                setGraphic(null);
-                return;
-            }
-            if (p.esBye() || !editable(p.numeroRonda())) {
-                texto.setText(p.esBye() ? "Bye" : p.pendiente() ? "—" : p.resultado().toString());
-                setGraphic(texto);
-                return;
-            }
-            Resultado r = p.resultado();
-            blancas.setSelected(r == Resultado.GANAN_BLANCAS);
+        /** {@code desdeA} está escrito como si A llevara blancas; en la vuelta se invierte. */
+        private void registrarDesdeA(Resultado desdeA) {
+            Resultado real = desdeA == null || aLlevaBlancas ? desdeA : desdeA.invertido();
+            registrar(partida, real);
+        }
+
+        void mostrar(Partida p, boolean aLlevaBlancas, String textoEtiqueta) {
+            this.partida = p;
+            this.aLlevaBlancas = aLlevaBlancas;
+            etiqueta.setText(textoEtiqueta);
+            etiqueta.setVisible(textoEtiqueta != null);
+            etiqueta.setManaged(textoEtiqueta != null);
+
+            Resultado r = desdeA(p, aLlevaBlancas);
+            ganaA.setSelected(r == Resultado.GANAN_BLANCAS);
             tablas.setSelected(r == Resultado.TABLAS);
-            negras.setSelected(r == Resultado.GANAN_NEGRAS);
+            ganaB.setSelected(r == Resultado.GANAN_NEGRAS);
             boolean especial = r != null && !r.cuentaParaElo();
-            mas.setText(especial ? r.toString() : "⋯");
+            mas.setText(especial ? r.toString().replace(" ", "") : "⋯"); // "+/−" cabe en el botón
             mas.getStyleClass().remove("boton-resultado-mas-activo");
             if (especial) {
                 mas.getStyleClass().add("boton-resultado-mas-activo");
             }
-            setGraphic(botones);
         }
     }
+
+    /**
+     * Celda de resultado: uno o dos {@link GrupoResultado} (ida y vuelta).
+     * Si la ronda está cerrada (o es un bye) solo muestra el resultado como texto.
+     */
+    private class CeldaResultado extends TableCell<FilaMesa, FilaMesa> {
+        private final GrupoResultado ida = new GrupoResultado();
+        private final GrupoResultado vuelta = new GrupoResultado();
+        private final VBox grupos = new VBox(4, ida, vuelta);
+        private final Label texto = new Label();
+
+        CeldaResultado() {
+            grupos.setAlignment(Pos.CENTER);
+            texto.getStyleClass().add("resultado-texto");
+            setAlignment(Pos.CENTER);
+        }
+
+        @Override
+        protected void updateItem(FilaMesa fila, boolean vacio) {
+            super.updateItem(fila, vacio);
+            if (vacio || fila == null) {
+                setGraphic(null);
+                return;
+            }
+            if (fila.esBye()) {
+                texto.setText(fila.doble() ? "Bye (vale por las dos)" : "Bye");
+                setGraphic(texto);
+                return;
+            }
+            if (!editable(fila.ida().numeroRonda())) {
+                texto.setText(textoSoloLectura(fila));
+                setGraphic(texto);
+                return;
+            }
+            ida.mostrar(fila.ida(), true, fila.doble() ? "Ida" : null);
+            vuelta.setVisible(fila.doble());
+            vuelta.setManaged(fila.doble());
+            if (fila.doble()) {
+                vuelta.mostrar(fila.vuelta(), false, "Vuelta");
+            }
+            setGraphic(grupos);
+        }
+
+        private String textoSoloLectura(FilaMesa fila) {
+            String r1 = texto(desdeA(fila.ida(), true));
+            if (!fila.doble()) {
+                return r1;
+            }
+            return "Ida " + r1 + "  ·  Vuelta " + texto(desdeA(fila.vuelta(), false));
+        }
+
+        private String texto(Resultado r) {
+            return r == null ? "—" : r.toString();
+        }
+    }    
 
     // ---------------------------------------------------------------- acciones
 

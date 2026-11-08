@@ -47,6 +47,17 @@ public enum Resultado {
     public boolean cuentaParaElo() {
         return cuentaParaElo;
     }
+    
+    /** El mismo resultado visto desde el otro lado del tablero (cambia blancas por negras). */
+    public Resultado invertido() {
+        return switch (this) {
+            case GANAN_BLANCAS -> GANAN_NEGRAS;
+            case GANAN_NEGRAS -> GANAN_BLANCAS;
+            case INCOMPARECENCIA_NEGRAS -> INCOMPARECENCIA_BLANCAS;
+            case INCOMPARECENCIA_BLANCAS -> INCOMPARECENCIA_NEGRAS;
+            default -> this; // tablas, doble incomparecencia y bye son simétricos
+        };
+    }
 
     public static Resultado desdeCodigo(String codigo) {
         if (codigo == null) {

@@ -198,4 +198,14 @@ class RondaServiceTest {
         assertTrue(Resultado.GANAN_BLANCAS.cuentaParaElo());
         assertTrue(!Resultado.BYE.cuentaParaElo());
     }
+
+    @Test
+    void invertirUnResultadoDosVecesDaElMismo() {
+        assertEquals(Resultado.GANAN_NEGRAS, Resultado.GANAN_BLANCAS.invertido());
+        assertEquals(Resultado.INCOMPARECENCIA_BLANCAS, Resultado.INCOMPARECENCIA_NEGRAS.invertido());
+        assertEquals(Resultado.TABLAS, Resultado.TABLAS.invertido());
+        for (Resultado r : Resultado.values()) {
+            assertEquals(r, r.invertido().invertido());
+        }
+    }
 }

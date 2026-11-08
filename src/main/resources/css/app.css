@@ -424,3 +424,24 @@
     -fx-font-weight: bold;
     -fx-text-fill: #1F2933;
 }
+
+/* ---------- Partidas dobles (ida y vuelta) ---------- */
+.tabla-doble .table-row-cell {
+    -fx-cell-size: 84px;
+}
+
+.etiqueta-juego {
+    -fx-text-fill: #5B6470;
+    -fx-font-size: 12px;
+    -fx-min-width: 46px;
+}
+
+/* Sin flechita en el menú "⋯": así cabe "+ / −" en el mismo ancho */
+.boton-resultado-mas .arrow-button {
+    -fx-padding: 0;
+}
+
+.boton-resultado-mas .arrow {
+    -fx-padding: 0;
+    -fx-shape: null;
+}
