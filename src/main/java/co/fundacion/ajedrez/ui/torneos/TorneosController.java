@@ -15,12 +15,14 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
+import javafx.scene.control.TableRow;
+import javafx.scene.input.MouseButton;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.input.MouseButton;
 
 /** Pantalla "Torneos": lista de todos los torneos con filtro por año. */
 public class TorneosController {
@@ -72,6 +74,17 @@ public class TorneosController {
         colEstado.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().estado()));
         colEstado.setCellFactory(col -> new CeldaEstado());
         tabla.setItems(filtrados);
+
+        // Doble clic en una fila: editar el torneo
+        tabla.setRowFactory(tv -> {
+            TableRow<Torneo> fila = new TableRow<>();
+            fila.setOnMouseClicked(e -> {
+                if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2 && !fila.isEmpty()) {
+                    editar(fila.getItem());
+                }
+            });
+            return fila;
+        });
     }
 
     /** Carga los torneos desde la base de datos y arma el filtro de años. */
@@ -120,8 +133,11 @@ public class TorneosController {
 
     @FXML
     private void onNuevo() {
-        // En el paso 5 esto abrirá el formulario de nuevo torneo.
-        new Alert(Alert.AlertType.INFORMATION, "El formulario llega en el paso 5.").showAndWait();
+        TorneoFormController.abrir(tabla.getScene().getWindow(), null).ifPresent(id -> recargar());
+    }
+
+    private void editar(Torneo t) {
+        TorneoFormController.abrir(tabla.getScene().getWindow(), t).ifPresent(id -> recargar());
     }
 
     /** Celda que muestra el estado como una "píldora" de color. */
