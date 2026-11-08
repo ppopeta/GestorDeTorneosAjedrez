@@ -350,3 +350,77 @@
 .list-cell {
     -fx-padding: 8 10;
 }
+
+/* ---------- Rondas ---------- */
+.barra-rondas-scroll,
+.barra-rondas-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.boton-ronda {
+    -fx-background-color: white;
+    -fx-border-color: #CDD2CA;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 14;
+    -fx-font-weight: bold;
+    -fx-text-fill: #3E4752;
+    -fx-cursor: hand;
+}
+
+.boton-ronda:selected {
+    -fx-background-color: #1F2933;
+    -fx-border-color: #1F2933;
+    -fx-text-fill: white;
+}
+
+.boton-ronda-completa {
+    -fx-border-color: #2E6A4F;
+}
+
+.col-centro,
+.table-view .column-header.col-centro .label {
+    -fx-alignment: center;
+}
+
+/* ---------- Botones de resultado ---------- */
+.boton-resultado {
+    -fx-background-color: white;
+    -fx-border-color: #CDD2CA;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 5 10;
+    -fx-text-fill: #3E4752;
+    -fx-cursor: hand;
+}
+
+.boton-resultado:hover {
+    -fx-background-color: #F1F3EF;
+}
+
+.boton-resultado:selected {
+    -fx-background-color: #2E6A4F;
+    -fx-border-color: #2E6A4F;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.boton-resultado-mas {
+    -fx-background-color: white;
+    -fx-border-color: #CDD2CA;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 2 6;
+}
+
+.boton-resultado-mas-activo {
+    -fx-background-color: #FBF0DA;
+    -fx-border-color: #7A4F00;
+}
+
+.resultado-texto {
+    -fx-font-weight: bold;
+    -fx-text-fill: #1F2933;
+}

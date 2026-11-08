@@ -17,7 +17,7 @@ import java.util.List;
 public class RondaRepository {
 
     /** Una partida lista para guardar: ids de jugadores reales (no números de salida). */
-    public record PartidaNueva(int mesa, long blancasId, Long negrasId, Resultado resultado) {
+    public record PartidaNueva(int mesa, int juego, long blancasId, Long negrasId, Resultado resultado) {
     }
 
     /** Una ronda lista para guardar, con sus partidas. */
@@ -37,8 +37,8 @@ public class RondaRepository {
     public void guardarInicio(long torneoId, List<RondaNueva> rondas) {
         String sqlRonda = "INSERT INTO ronda (torneo_id, numero) VALUES (?, ?) RETURNING id";
         String sqlPartida = """
-                INSERT INTO partida (ronda_id, mesa, blancas_id, negras_id, resultado)
-                VALUES (?, ?, ?, ?, ?)""";
+                INSERT INTO partida (ronda_id, mesa, juego, blancas_id, negras_id, resultado)
+                VALUES (?, ?, ?, ?, ?, ?)""";
         String sqlTorneo = "UPDATE torneo SET estado = 'EN_CURSO', rondas = ? WHERE id = ?";
         try (Connection con = db.abrir()) {
             con.setAutoCommit(false);
@@ -56,13 +56,14 @@ public class RondaRepository {
                     for (PartidaNueva p : r.partidas()) {
                         psPartida.setLong(1, rondaId);
                         psPartida.setInt(2, p.mesa());
-                        psPartida.setLong(3, p.blancasId());
+                        psPartida.setInt(3, p.juego());
+                        psPartida.setLong(4, p.blancasId());
                         if (p.negrasId() == null) {
-                            psPartida.setNull(4, Types.INTEGER);
+                            psPartida.setNull(5, Types.INTEGER);
                         } else {
-                            psPartida.setLong(4, p.negrasId());
+                            psPartida.setLong(5, p.negrasId());
                         }
-                        psPartida.setString(5, p.resultado() == null ? null : p.resultado().codigo());
+                        psPartida.setString(6, p.resultado() == null ? null : p.resultado().codigo());
                         psPartida.addBatch();
                     }
                     psPartida.executeBatch();
@@ -97,14 +98,14 @@ public class RondaRepository {
         }
     }
 
-    /** Todas las partidas del torneo, ordenadas por ronda y mesa. */
+    /** Todas las partidas del torneo, ordenadas por ronda, mesa y juego. */
     public List<Partida> listarPartidas(long torneoId) {
         String sql = """
                 SELECT p.*, r.numero AS numero_ronda
                 FROM partida p
                 JOIN ronda r ON r.id = p.ronda_id
                 WHERE r.torneo_id = ?
-                ORDER BY r.numero, p.mesa""";
+                ORDER BY r.numero, p.mesa, p.juego""";
         try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setLong(1, torneoId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -117,6 +118,7 @@ public class RondaRepository {
                             rs.getLong("ronda_id"),
                             rs.getInt("numero_ronda"),
                             rs.getInt("mesa"),
+                            rs.getInt("juego"),
                             rs.getLong("blancas_id"),
                             negrasId,
                             Resultado.desdeCodigo(rs.getString("resultado"))));
@@ -127,6 +129,7 @@ public class RondaRepository {
             throw new DatosException("No se pudo listar las partidas", e);
         }
     }
+
     /** Guarda (o borra, si es null) el resultado de una partida. */
     public void actualizarResultado(long partidaId, Resultado resultado) {
         String sql = "UPDATE partida SET resultado = ? WHERE id = ?";
@@ -149,5 +152,4 @@ public class RondaRepository {
             throw new DatosException("No se pudo cambiar el estado de la ronda", e);
         }
     }
-
 }

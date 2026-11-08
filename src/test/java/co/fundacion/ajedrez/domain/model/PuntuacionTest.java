@@ -28,6 +28,14 @@ class PuntuacionTest {
     void roundRobinCalculaRondas() {
         assertEquals(7, SistemaJuego.ROUND_ROBIN.rondasRoundRobin(8));
         assertEquals(7, SistemaJuego.ROUND_ROBIN.rondasRoundRobin(7));
-        assertEquals(14, SistemaJuego.DOBLE_ROUND_ROBIN.rondasRoundRobin(8));
+        assertEquals(7, SistemaJuego.DOBLE_ROUND_ROBIN.rondasRoundRobin(8));
+    }
+
+    @Test
+    void losSistemasDoblesJueganDosPartidasPorRonda() {
+        assertEquals(1, SistemaJuego.SUIZO.partidasPorRonda());
+        assertEquals(1, SistemaJuego.ROUND_ROBIN.partidasPorRonda());
+        assertEquals(2, SistemaJuego.DOBLE_SUIZO.partidasPorRonda());
+        assertEquals(2, SistemaJuego.DOBLE_ROUND_ROBIN.partidasPorRonda());
     }
 }

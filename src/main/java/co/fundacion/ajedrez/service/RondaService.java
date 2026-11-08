@@ -81,7 +81,7 @@ public class RondaService {
                 long blancas = jugadores.get(e.blancas() - 1).jugadorId();
                 Long negras = e.esBye() ? null : jugadores.get(e.negras() - 1).jugadorId();
                 Resultado resultado = e.esBye() ? Resultado.BYE : null; // el bye ya tiene resultado
-                partidas.add(new PartidaNueva(e.mesa(), blancas, negras, resultado));
+                partidas.add(new PartidaNueva(e.mesa(), 1, blancas, negras, resultado));          
             }
             nuevas.add(new RondaNueva(rg.numero(), partidas));
         }
