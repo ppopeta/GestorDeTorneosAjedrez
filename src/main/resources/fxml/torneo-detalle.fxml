@@ -11,6 +11,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.ScrollPane?>
 
 <VBox xmlns="http://javafx.com/javafx/11" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="co.fundacion.ajedrez.ui.torneos.TorneoDetalleController"
@@ -27,6 +28,8 @@
             <Label fx:id="lblDetalle" styleClass="subtitulo" wrapText="true"/>
         </VBox>
         <Button text="Editar torneo" onAction="#onEditar" styleClass="boton-secundario" minWidth="-Infinity"/>
+        <Button fx:id="btnIniciar" text="Iniciar torneo ▶" onAction="#onIniciar" styleClass="boton-primario"
+                minWidth="-Infinity"/>
     </HBox>
 
     <!-- Pestañas, como en ChessManager -->
@@ -72,11 +75,26 @@
             </HBox>
         </Tab>
 
-        <!-- Pestaña 2: rondas (pasos 8 y 9) -->
-        <Tab text="Rondas">
-            <VBox styleClass="contenido-pestana">
-                <Label text="Aquí se generarán las rondas y se registrarán los resultados (pasos 8 y 9)."
-                       styleClass="subtitulo"/>
+        <!-- Pestaña 2: rondas y emparejamientos -->
+        <Tab fx:id="tabRondas" text="Rondas">
+            <VBox styleClass="contenido-pestana" spacing="12">
+                <Label fx:id="lblSinRondas" styleClass="subtitulo" wrapText="true"
+                       text="El torneo aún no ha iniciado. Marca la asistencia en «Inscritos» y pulsa «Iniciar torneo»."/>
+                <VBox fx:id="boxRondas" styleClass="tarjeta" spacing="14" VBox.vgrow="ALWAYS">
+                    <ScrollPane fitToHeight="true" styleClass="barra-rondas-scroll" minHeight="56">
+                        <HBox fx:id="barraRondas" spacing="6" styleClass="barra-rondas"/>
+                    </ScrollPane>
+                    <Label fx:id="lblRonda" styleClass="seccion"/>
+                    <TableView fx:id="tablaPartidas" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colMesa" text="MESA" prefWidth="70"/>
+                            <TableColumn fx:id="colBlancas" text="BLANCAS" prefWidth="300"/>
+                            <TableColumn fx:id="colResultado" text="RESULTADO" prefWidth="120" styleClass="col-centro"/>
+                            <TableColumn fx:id="colNegras" text="NEGRAS" prefWidth="300"/>
+                        </columns>
+                    </TableView>
+                    <Label text="El registro de resultados llega en el paso 9." styleClass="nota"/>
+                </VBox>
             </VBox>
         </Tab>
 

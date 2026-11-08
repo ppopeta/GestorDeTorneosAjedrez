@@ -127,4 +127,27 @@ public class RondaRepository {
             throw new DatosException("No se pudo listar las partidas", e);
         }
     }
+    /** Guarda (o borra, si es null) el resultado de una partida. */
+    public void actualizarResultado(long partidaId, Resultado resultado) {
+        String sql = "UPDATE partida SET resultado = ? WHERE id = ?";
+        try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, resultado == null ? null : resultado.codigo());
+            ps.setLong(2, partidaId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo guardar el resultado", e);
+        }
+    }
+
+    public void cambiarEstadoRonda(long rondaId, String estado) {
+        String sql = "UPDATE ronda SET estado = ? WHERE id = ?";
+        try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, estado);
+            ps.setLong(2, rondaId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo cambiar el estado de la ronda", e);
+        }
+    }
+
 }

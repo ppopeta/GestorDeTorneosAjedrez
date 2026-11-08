@@ -87,6 +87,76 @@ public class RondaService {
         }
         rondas.guardarInicio(torneoId, nuevas);
     }
+    // ------------------------------------------------------------- resultados
+
+    /**
+     * Registra el resultado de una partida (o lo borra si {@code resultado} es null).
+     * Solo en torneos en curso y en rondas que no estén cerradas.
+     */
+    public void registrarResultado(long torneoId, long partidaId, Resultado resultado) {
+        torneoEnCurso(torneoId);
+        Partida p = rondas.listarPartidas(torneoId).stream()
+                .filter(x -> x.id() == partidaId).findFirst()
+                .orElseThrow(() -> new ValidacionException(List.of("La partida no pertenece a este torneo.")));
+        if (p.esBye()) {
+            throw new ValidacionException(List.of("Un descanso (bye) no lleva resultado."));
+        }
+        if (resultado == Resultado.BYE) {
+            throw new ValidacionException(List.of("«Bye» no es un resultado válido para una partida con rival."));
+        }
+        Ronda ronda = ronda(torneoId, p.numeroRonda());
+        if (ronda.cerrada()) {
+            throw new ValidacionException(List.of("La ronda " + ronda.numero() + " ya está cerrada."));
+        }
+        rondas.actualizarResultado(partidaId, resultado);
+    }
+
+    /**
+     * Cierra una ronda: exige que todas sus partidas tengan resultado y que las anteriores estén cerradas.
+     * Si es la última ronda, el torneo pasa a FINALIZADO.
+     *
+     * @return true si con esto el torneo terminó
+     */
+    public boolean cerrarRonda(long torneoId, int numero) {
+        torneoEnCurso(torneoId);
+        List<Ronda> lista = rondas.listarRondas(torneoId);
+        Ronda ronda = ronda(torneoId, numero);
+        if (ronda.cerrada()) {
+            throw new ValidacionException(List.of("La ronda " + numero + " ya está cerrada."));
+        }
+        boolean anterioresCerradas = lista.stream().filter(r -> r.numero() < numero).allMatch(Ronda::cerrada);
+        if (!anterioresCerradas) {
+            throw new ValidacionException(List.of("Primero hay que cerrar las rondas anteriores."));
+        }
+        long pendientes = rondas.listarPartidas(torneoId).stream()
+                .filter(p -> p.numeroRonda() == numero && p.pendiente()).count();
+        if (pendientes > 0) {
+            throw new ValidacionException(List.of("Faltan " + pendientes + " resultados en la ronda " + numero + "."));
+        }
+        rondas.cambiarEstadoRonda(ronda.id(), "CERRADA");
+
+        boolean eraLaUltima = lista.stream().allMatch(r -> r.numero() <= numero);
+        if (eraLaUltima) {
+            torneos.cambiarEstado(torneoId, EstadoTorneo.FINALIZADO);
+        }
+        return eraLaUltima;
+    }
+
+    private Torneo torneoEnCurso(long torneoId) {
+        Torneo t = torneos.buscarPorId(torneoId)
+                .orElseThrow(() -> new ValidacionException(List.of("El torneo no existe.")));
+        if (t.estado() != EstadoTorneo.EN_CURSO) {
+            throw new ValidacionException(List.of("El torneo no está en curso (estado: " + t.estado() + ")."));
+        }
+        return t;
+    }
+
+    private Ronda ronda(long torneoId, int numero) {
+        return rondas.listarRondas(torneoId).stream().filter(r -> r.numero() == numero).findFirst()
+                .orElseThrow(() -> new ValidacionException(List.of("No existe la ronda " + numero + ".")));
+    }
+
+    // ------------------------------------------------------------- consultas
 
     public List<Ronda> listarRondas(long torneoId) {
         return rondas.listarRondas(torneoId);
