@@ -29,6 +29,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import java.util.Random;
 
 class RondaServiceTest {
 
@@ -223,5 +224,40 @@ class RondaServiceTest {
                 .filter(i -> i.jugadorId() == ids.get(2)).findFirst().orElseThrow();
         assertEquals(1900, tercero.eloAlInscribir());
         assertEquals(1, tercero.numeroSalida()); // ahora es el de mayor Elo
+    }
+    @Test
+    void elSorteoDaLosNumerosDel1AlNSinRepetirYConLaMismaSemillaSaleIgual() {
+        long t1 = torneo(SistemaJuego.ROUND_ROBIN);
+        inscribir(t1, 6, 6);
+        service.iniciar(t1, true, new Random(42));
+        List<Integer> numeros = inscripciones.listar(t1).stream().map(Inscrito::numeroSalida).sorted().toList();
+        assertEquals(List.of(1, 2, 3, 4, 5, 6), numeros);
+
+        // Misma semilla → mismo orden de apellidos (el sorteo es reproducible en los tests)
+        long t2 = torneo(SistemaJuego.ROUND_ROBIN);
+        inscribir(t2, 6, 6);
+        service.iniciar(t2, true, new Random(42));
+        assertEquals(apellidosEnOrden(t1), apellidosEnOrden(t2));
+    }
+
+    @Test
+    void elSorteoNoSiempreCoincideConElOrdenPorElo() {
+        long porElo = torneo(SistemaJuego.ROUND_ROBIN);
+        inscribir(porElo, 6, 6);
+        service.iniciar(porElo);
+        List<String> ordenElo = apellidosEnOrden(porElo); // N0, N1, ..., N5
+
+        boolean algunoDistinto = false;
+        for (int semilla = 1; semilla <= 5 && !algunoDistinto; semilla++) {
+            long t = torneo(SistemaJuego.ROUND_ROBIN);
+            inscribir(t, 6, 6);
+            service.iniciar(t, true, new Random(semilla));
+            algunoDistinto = !apellidosEnOrden(t).equals(ordenElo);
+        }
+        assertTrue(algunoDistinto);
+    }
+
+    private List<String> apellidosEnOrden(long torneoId) {
+        return inscripciones.listar(torneoId).stream().map(i -> i.jugador().apellidos()).toList();
     }
 }

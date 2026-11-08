@@ -13,6 +13,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Collections;
+import java.util.Random;
 
 /** Inscripción de jugadores a un torneo, asistencia (check-in) y números de salida. */
 public class InscripcionService {
@@ -112,7 +114,21 @@ public class InscripcionService {
         }
         inscripciones.guardarNumeros(torneoId, numeros);
     }
-
+    /**
+     * Números de salida por sorteo (como en los round robin FIDE): una permutación al azar de 1..n.
+     * Recibe el {@link Random} desde fuera para que los tests puedan usar una semilla fija.
+     */
+    public void sortearNumeros(long torneoId, Random azar) {
+        List<Inscrito> lista = new ArrayList<>(inscripciones.listar(torneoId));
+        Collections.shuffle(lista, azar);
+        Map<Long, Integer> numeros = new HashMap<>();
+        for (int i = 0; i < lista.size(); i++) {
+            numeros.put(lista.get(i).jugadorId(), i + 1);
+        }
+        inscripciones.guardarNumeros(torneoId, numeros);
+    }
+    
+    
     static final Comparator<Inscrito> ORDEN_SALIDA = Comparator
             .comparing((Inscrito i) -> i.eloAlInscribir() == null ? 0 : i.eloAlInscribir(), Comparator.reverseOrder())
             .thenComparing(i -> i.jugador().apellidos().toLowerCase(Locale.ROOT))

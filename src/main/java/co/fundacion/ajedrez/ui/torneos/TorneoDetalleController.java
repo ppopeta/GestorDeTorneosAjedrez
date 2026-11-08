@@ -565,13 +565,22 @@ public class TorneoDetalleController {
         }
         msg.append("\nDespués de iniciar ya no se podrán inscribir jugadores ni cambiar las reglas del torneo.");
 
-        Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION, msg.toString(), ButtonType.CANCEL, ButtonType.OK);
+        // Casilla para sortear los números de salida (lo habitual en un round robin FIDE)
+        CheckBox sortear = new CheckBox("Sortear los números de salida (si no, se numeran por Elo)");
+        Label texto = new Label(msg.toString());
+        texto.setWrapText(true);
+        texto.setMinHeight(Region.USE_PREF_SIZE); // que el texto largo no se corte con "..."
+        VBox contenido = new VBox(12, texto, sortear);
+
+        Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION, null, ButtonType.CANCEL, ButtonType.OK);
         confirmar.setHeaderText("¿Iniciar «" + torneo.nombre() + "»?");
+        confirmar.getDialogPane().setContent(contenido);
+        confirmar.getDialogPane().setPrefWidth(480);
         if (confirmar.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
             return;
         }
         try {
-            rondas.iniciar(torneo.id());
+            rondas.iniciar(torneo.id(), sortear.isSelected());
             cargar(torneo.id());                               // recarga todo: estado, botones, rondas
             pestanas.getSelectionModel().select(tabRondas);    // y salta a la pestaña Rondas
         } catch (ValidacionException e) {
