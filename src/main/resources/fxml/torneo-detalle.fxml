@@ -89,11 +89,16 @@
                         <columns>
                             <TableColumn fx:id="colMesa" text="MESA" prefWidth="70"/>
                             <TableColumn fx:id="colBlancas" text="BLANCAS" prefWidth="300"/>
-                            <TableColumn fx:id="colResultado" text="RESULTADO" prefWidth="120" styleClass="col-centro"/>
+                            <TableColumn fx:id="colResultado" text="RESULTADO" prefWidth="290" styleClass="col-centro"/>
                             <TableColumn fx:id="colNegras" text="NEGRAS" prefWidth="300"/>
                         </columns>
                     </TableView>
-                    <Label text="El registro de resultados llega en el paso 9." styleClass="nota"/>
+                    <HBox alignment="CENTER_LEFT" spacing="12">
+                        <Label fx:id="lblAyudaRonda" styleClass="nota" wrapText="true" HBox.hgrow="ALWAYS"
+                               text="Pulsa el resultado de cada mesa; se guarda al instante. «⋯» tiene incomparecencias y borrar."/>
+                        <Button fx:id="btnCerrarRonda" onAction="#onCerrarRonda" styleClass="boton-primario"
+                                minWidth="-Infinity"/>
+                    </HBox>
                 </VBox>
             </VBox>
         </Tab>

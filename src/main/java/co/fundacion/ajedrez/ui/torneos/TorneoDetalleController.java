@@ -42,6 +42,12 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import co.fundacion.ajedrez.domain.model.Resultado;
+import javafx.geometry.Pos;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.layout.Region;
 
 /** Página de un torneo, con pestañas Inscritos · Rondas · Clasificación. */
 public class TorneoDetalleController {
@@ -98,7 +104,11 @@ public class TorneoDetalleController {
     @FXML
     private TableColumn<Partida, String> colBlancas;
     @FXML
-    private TableColumn<Partida, String> colResultado;
+    private TableColumn<Partida, Partida> colResultado;
+    @FXML
+    private Label lblAyudaRonda;
+    @FXML
+    private Button btnCerrarRonda;
     @FXML
     private TableColumn<Partida, String> colNegras;
 
@@ -113,6 +123,7 @@ public class TorneoDetalleController {
     /** Para mostrar nombres en la pestaña Rondas: id del jugador → su inscripción. */
     private final Map<Long, Inscrito> inscritoPorId = new HashMap<>();
     private List<Partida> partidas = List.of();
+    private List<Ronda> rondasActuales = List.of();
     private int rondaVisible = 1;
 
     /** Carga la página de un torneo en el área central de la ventana. */
@@ -245,8 +256,8 @@ public class TorneoDetalleController {
         colBlancas.setCellValueFactory(c -> new ReadOnlyStringWrapper(nombre(c.getValue().blancasId())));
         colNegras.setCellValueFactory(c -> new ReadOnlyStringWrapper(
                 c.getValue().esBye() ? "— descansa —" : nombre(c.getValue().negrasId())));
-        colResultado.setCellValueFactory(c -> new ReadOnlyStringWrapper(
-                c.getValue().pendiente() ? "—" : c.getValue().resultado().toString()));
+        colResultado.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue()));
+        colResultado.setCellFactory(col -> new CeldaResultado());
         colBlancas.getStyleClass().add("celda-nombre");
         colNegras.getStyleClass().add("celda-nombre");
         colBlancas.prefWidthProperty().bind(tablaPartidas.widthProperty()
@@ -265,6 +276,11 @@ public class TorneoDetalleController {
 
     /** Lee rondas y partidas, arma los botones R1, R2... y muestra la ronda que toca. */
     private void cargarRondas() {
+        cargarRondas(null);
+    }
+
+    /** @param mantener número de ronda a seguir mostrando (null = la primera ronda que no esté cerrada) */
+    private void cargarRondas(Integer mantener) {
         inscritoPorId.clear();
         for (Inscrito i : inscripciones.listar(torneo.id())) {
             inscritoPorId.put(i.jugadorId(), i);
@@ -279,9 +295,11 @@ public class TorneoDetalleController {
             return;
         }
 
-        // La ronda que toca: la primera con partidas sin resultado (o la última si ya todas tienen)
-        rondaVisible = partidas.stream().filter(Partida::pendiente).mapToInt(Partida::numeroRonda)
-                .min().orElse(lista.get(lista.size() - 1).numero());
+        // La ronda que toca: la primera que no está cerrada (o la última si ya todas lo están)
+        rondaVisible = mantener != null ? mantener
+                : lista.stream().filter(r -> !r.cerrada()).mapToInt(Ronda::numero)
+                        .min().orElse(lista.get(lista.size() - 1).numero());
+        rondasActuales = lista;
 
         ToggleGroup grupo = new ToggleGroup();
         barraRondas.getChildren().clear();
@@ -307,9 +325,108 @@ public class TorneoDetalleController {
         rondaVisible = numero;
         List<Partida> deLaRonda = partidas.stream().filter(p -> p.numeroRonda() == numero).toList();
         long pendientes = deLaRonda.stream().filter(Partida::pendiente).count();
+        boolean cerrada = rondaCerrada(numero);
         lblRonda.setText("Ronda " + numero + " de " + torneo.rondas() + " · "
-                + (pendientes == 0 ? "todos los resultados registrados" : pendientes + " resultados pendientes"));
+                + (cerrada ? "cerrada" : pendientes == 0 ? "lista para cerrar" : pendientes + " resultados pendientes"));
         tablaPartidas.setItems(FXCollections.observableArrayList(deLaRonda));
+
+        boolean enCurso = torneo.estado() == EstadoTorneo.EN_CURSO;
+        btnCerrarRonda.setText("Cerrar ronda " + numero);
+        btnCerrarRonda.setVisible(enCurso && !cerrada);
+        btnCerrarRonda.setManaged(enCurso && !cerrada);
+        btnCerrarRonda.setDisable(pendientes > 0);
+        lblAyudaRonda.setText(!enCurso ? "El torneo ya terminó: los resultados son de solo lectura."
+                : cerrada ? "Esta ronda está cerrada: sus resultados ya no se pueden cambiar."
+                : "Pulsa el resultado de cada mesa; se guarda al instante. «⋯» tiene incomparecencias y borrar.");
+    }
+
+    private boolean rondaCerrada(int numero) {
+        return rondasActuales.stream().anyMatch(r -> r.numero() == numero && r.cerrada());
+    }
+
+    /** ¿Se pueden cambiar los resultados de esta ronda ahora mismo? */
+    private boolean editable(int numeroRonda) {
+        return torneo.estado() == EstadoTorneo.EN_CURSO && !rondaCerrada(numeroRonda);
+    }
+
+    /** Guarda el resultado y refresca la ronda que se está viendo. */
+    private void registrar(Partida p, Resultado r) {
+        try {
+            rondas.registrarResultado(torneo.id(), p.id(), r);
+        } catch (ValidacionException e) {
+            avisar("No se pudo guardar", e);
+        }
+        cargarRondas(rondaVisible);
+    }
+
+    /**
+     * Celda de resultado: tres botones 1-0 · ½-½ · 0-1 y un menú "⋯" con incomparecencias y borrar.
+     * Si la ronda está cerrada (o es un bye) solo muestra el resultado como texto.
+     */
+    private class CeldaResultado extends TableCell<Partida, Partida> {
+        private final ToggleButton blancas = boton("1-0");
+        private final ToggleButton tablas = boton("½-½");
+        private final ToggleButton negras = boton("0-1");
+        private final MenuButton mas = new MenuButton("⋯");
+        private final Label texto = new Label();
+        private final HBox botones = new HBox(4, blancas, tablas, negras, mas);
+        private Partida partida;
+
+        CeldaResultado() {
+            botones.setAlignment(Pos.CENTER);
+            mas.getStyleClass().add("boton-resultado-mas");
+            mas.setMinWidth(Region.USE_PREF_SIZE);
+            texto.getStyleClass().add("resultado-texto");
+            blancas.setOnAction(e -> registrar(partida, Resultado.GANAN_BLANCAS));
+            tablas.setOnAction(e -> registrar(partida, Resultado.TABLAS));
+            negras.setOnAction(e -> registrar(partida, Resultado.GANAN_NEGRAS));
+            mas.getItems().addAll(
+                    opcion("Negras no se presentó (+/−)", Resultado.INCOMPARECENCIA_NEGRAS),
+                    opcion("Blancas no se presentó (−/+)", Resultado.INCOMPARECENCIA_BLANCAS),
+                    opcion("Ninguno se presentó (−/−)", Resultado.DOBLE_INCOMPARECENCIA),
+                    new SeparatorMenuItem(),
+                    opcion("Borrar resultado", null));
+            setAlignment(Pos.CENTER);
+        }
+
+        private ToggleButton boton(String t) {
+            ToggleButton b = new ToggleButton(t);
+            b.getStyleClass().add("boton-resultado");
+            b.setMinWidth(Region.USE_PREF_SIZE); // que nunca se recorte a "..."
+            return b;
+        }
+
+        private MenuItem opcion(String t, Resultado r) {
+            MenuItem item = new MenuItem(t);
+            item.setOnAction(e -> registrar(partida, r));
+            return item;
+        }
+
+        @Override
+        protected void updateItem(Partida p, boolean vacio) {
+            super.updateItem(p, vacio);
+            partida = p;
+            if (vacio || p == null) {
+                setGraphic(null);
+                return;
+            }
+            if (p.esBye() || !editable(p.numeroRonda())) {
+                texto.setText(p.esBye() ? "Bye" : p.pendiente() ? "—" : p.resultado().toString());
+                setGraphic(texto);
+                return;
+            }
+            Resultado r = p.resultado();
+            blancas.setSelected(r == Resultado.GANAN_BLANCAS);
+            tablas.setSelected(r == Resultado.TABLAS);
+            negras.setSelected(r == Resultado.GANAN_NEGRAS);
+            boolean especial = r != null && !r.cuentaParaElo();
+            mas.setText(especial ? r.toString() : "⋯");
+            mas.getStyleClass().remove("boton-resultado-mas-activo");
+            if (especial) {
+                mas.getStyleClass().add("boton-resultado-mas-activo");
+            }
+            setGraphic(botones);
+        }
     }
 
     // ---------------------------------------------------------------- acciones
@@ -340,7 +457,30 @@ public class TorneoDetalleController {
             alerta.showAndWait();
         }
     }
+    @FXML
+    private void onCerrarRonda() {
+        try {
+            boolean termino = rondas.cerrarRonda(torneo.id(), rondaVisible);
+            if (termino) {
+                Alert fin = new Alert(Alert.AlertType.INFORMATION,
+                        "Se registraron todas las rondas. La clasificación final y el cálculo de Elo llegan en el sprint 4.");
+                fin.setHeaderText("¡Torneo finalizado!");
+                fin.showAndWait();
+                cargar(torneo.id());
+                pestanas.getSelectionModel().select(tabRondas);
+            } else {
+                cargarRondas(); // salta sola a la siguiente ronda abierta
+            }
+        } catch (ValidacionException e) {
+            avisar("No se pudo cerrar la ronda", e);
+        }
+    }
 
+    private static void avisar(String titulo, ValidacionException e) {
+        Alert alerta = new Alert(Alert.AlertType.WARNING, String.join("\n", e.errores()));
+        alerta.setHeaderText(titulo);
+        alerta.showAndWait();
+    }
     @FXML
     private void onInscribir() {
         JugadorConRatings jr = lstDisponibles.getSelectionModel().getSelectedItem();
