@@ -16,7 +16,7 @@ Stack: **Java 25 · JavaFX 25 (FXML) · SQLite · Maven · JUnit 5**.
 ## Cómo ejecutarlo
 
 ```bash
-git clone [https://github.com/ppopeta/GestorDeTorneosAjedrez>](https://github.com/ppopeta/GestorDeTorneosAjedrez)
+git clone https://github.com/ppopeta/GestorDeTorneosAjedrez
 cd ajedrez-fundacion
 mvn javafx:run        # abre la aplicación
 mvn test              # corre las pruebas
