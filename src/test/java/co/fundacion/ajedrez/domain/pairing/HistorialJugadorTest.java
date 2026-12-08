@@ -122,4 +122,19 @@ class HistorialJugadorTest {
         assertFalse(uno.puedeLlevar(Color.NEGRAS));
         assertTrue(uno.puedeLlevar(Color.BLANCAS));
     }
+    @Test
+    void enLosSistemasDoblesCadaRondaSumaLasDosPartidas() {
+        // Ronda 1 de un doble: mesa 1 ida (1 blancas) y vuelta (2 blancas); el 3 descansa (bye doble)
+        List<Partida> partidas = List.of(
+                new Partida(1, 1, 1, 1, 1, 1, 2L, Resultado.GANAN_BLANCAS), // ida: gana 1
+                new Partida(2, 1, 1, 1, 2, 2, 1L, Resultado.TABLAS),        // vuelta: tablas
+                new Partida(3, 1, 1, 2, 1, 3, null, Resultado.BYE),
+                new Partida(4, 1, 1, 2, 2, 3, null, Resultado.BYE));
+        Map<Long, HistorialJugador> h = HistorialJugador.calcular(List.of(1L, 2L, 3L), partidas, Puntuacion.INFANTIL);
+        assertEquals(5.0, h.get(1L).puntos()); // 3 + 2
+        assertEquals(3.0, h.get(2L).puntos()); // 1 + 2
+        assertEquals(6.0, h.get(3L).puntos()); // el bye vale por las dos: 3 + 3
+        assertEquals(List.of(Color.BLANCAS, Color.NEGRAS), h.get(1L).colores());
+        assertEquals(0, h.get(1L).diferenciaColores()); // en un doble los colores siempre quedan parejos
+    }
 }

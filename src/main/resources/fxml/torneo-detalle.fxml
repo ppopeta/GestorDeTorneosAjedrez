@@ -98,6 +98,8 @@
                                text="Pulsa el resultado de cada mesa; se guarda al instante. «⋯» tiene incomparecencias y borrar."/>
                         <Button fx:id="btnCerrarRonda" onAction="#onCerrarRonda" styleClass="boton-primario"
                                 minWidth="-Infinity"/>
+                        <Button fx:id="btnEmparejar" onAction="#onEmparejar" styleClass="boton-primario"
+                                minWidth="-Infinity" visible="false" managed="false"/>
                     </HBox>
                 </VBox>
             </VBox>

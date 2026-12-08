@@ -32,7 +32,7 @@ class RondaRepositoryTest {
         RondaRepository repo = new RondaRepository(db);
 
         // Mesa 1 con ida (Ana blancas) y vuelta (Beto blancas)
-        repo.guardarInicio(1, List.of(new RondaNueva(1, List.of(
+        repo.guardarInicio(1, 1, List.of(new RondaNueva(1, List.of(
                 new PartidaNueva(1, 1, 1, 2L, null),
                 new PartidaNueva(1, 2, 2, 1L, Resultado.TABLAS)))));
 

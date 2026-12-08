@@ -113,6 +113,8 @@ public class TorneoDetalleController {
     private Label lblAyudaRonda;
     @FXML
     private Button btnCerrarRonda;
+    @FXML
+    private Button btnEmparejar;
 
 
     private final TorneoService torneos = AppContext.get().torneos();
@@ -375,10 +377,17 @@ public class TorneoDetalleController {
         btnCerrarRonda.setVisible(enCurso && !cerrada);
         btnCerrarRonda.setManaged(enCurso && !cerrada);
         btnCerrarRonda.setDisable(pendientes > 0);
+        // Suizo: cuando todas las rondas jugadas están cerradas, se empareja la siguiente
+        boolean emparejar = rondas.faltaEmparejar(torneo.id());
+        btnEmparejar.setText("Emparejar ronda " + (rondasActuales.size() + 1));
+        btnEmparejar.setVisible(emparejar);
+        btnEmparejar.setManaged(emparejar);
+
         String comoLeer = torneoDoble()
                 ? "Resultados como A – B. En la ida A lleva blancas; en la vuelta, negras."
                 : "Pulsa el resultado de cada mesa; se guarda al instante.";
         lblAyudaRonda.setText(!enCurso ? "El torneo ya terminó: los resultados son de solo lectura."
+                : emparejar ? "Ronda cerrada. Empareja la siguiente cuando los jugadores estén listos."
                 : cerrada ? "Esta ronda está cerrada: sus resultados ya no se pueden cambiar."
                 : comoLeer + " «⋯» tiene incomparecencias y borrar.");
     }
@@ -567,6 +576,8 @@ public class TorneoDetalleController {
 
         // Casilla para sortear los números de salida (lo habitual en un round robin FIDE)
         CheckBox sortear = new CheckBox("Sortear los números de salida (si no, se numeran por Elo)");
+        sortear.setVisible(torneo.sistema().esRoundRobin()); // en el suizo siempre se numera por Elo
+        sortear.setManaged(torneo.sistema().esRoundRobin());
         Label texto = new Label(msg.toString());
         texto.setWrapText(true);
         texto.setMinHeight(Region.USE_PREF_SIZE); // que el texto largo no se corte con "..."
@@ -605,6 +616,15 @@ public class TorneoDetalleController {
             }
         } catch (ValidacionException e) {
             avisar("No se pudo cerrar la ronda", e);
+        }
+    }
+    @FXML
+    private void onEmparejar() {
+        try {
+            int numero = rondas.emparejarSiguiente(torneo.id());
+            cargarRondas(numero); // muestra la ronda recién emparejada
+        } catch (ValidacionException e) {
+            avisar("No se pudo emparejar", e);
         }
     }
 
