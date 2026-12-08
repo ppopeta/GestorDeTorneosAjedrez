@@ -9,9 +9,9 @@ import java.util.Map;
 /**
  * Emparejamiento suizo (versión simplificada del sistema holandés de FIDE).
  *
- * <p>Paso 14 (esta versión): grupos de puntaje, mitad de arriba contra mitad de abajo,
- * flotante hacia abajo si un grupo es impar, bye al último y colores.
- * Todavía NO evita revanchas: eso llega en el paso 15 (transposiciones).
+ * <p>Grupos de puntaje, mitad de arriba contra mitad de abajo, flotante hacia abajo si un grupo
+ * es impar, bye al último y colores. Si el emparejamiento "natural" repetiría un rival, prueba
+ * alternativas (transposiciones, intercambios, flotar) con backtracking hasta que ninguno repita.
  *
  * <p>Trabaja con los NÚMEROS DE SALIDA, igual que {@link TablasBerger}: el jugador en la posición 0
  * de {@code ordenSalida} es el número 1, y así.
@@ -41,34 +41,32 @@ public final class EmparejadorSuizo {
         List<Long> pendientes = new ArrayList<>(ordenSalida);
         pendientes.sort(porClasificacion);
 
-        // 1) Si son impares, descansa el peor clasificado que todavía no haya tenido bye
+        // 1) Si son impares, descansa el peor clasificado sin bye... siempre que el resto se pueda
+        //    emparejar sin revanchas; si no, se prueba con el siguiente de abajo hacia arriba
         Long conBye = null;
-        if (pendientes.size() % 2 == 1) {
-            for (int i = pendientes.size() - 1; i >= 0; i--) {
-                if (!historial.get(pendientes.get(i)).tuvoBye()) {
-                    conBye = pendientes.remove(i);
-                    break;
+        List<long[]> parejas = null; // {superior, inferior}
+        if (pendientes.size() % 2 == 0) {
+            parejas = emparejarResto(pendientes, historial);
+        } else {
+            for (int i = pendientes.size() - 1; i >= 0 && parejas == null; i--) {
+                Long candidato = pendientes.get(i);
+                if (historial.get(candidato).tuvoBye()) {
+                    continue;
+                }
+                List<Long> resto = new ArrayList<>(pendientes);
+                resto.remove(candidato); // remove(Object), no remove(int): por eso es Long y no long
+                parejas = emparejarResto(resto, historial);
+                if (parejas != null) {
+                    conBye = candidato;
                 }
             }
         }
-
-        // 2) Grupo por grupo, de más puntos a menos; el que sobra de un grupo impar "flota" al siguiente
-        List<long[]> parejas = new ArrayList<>(); // {superior, inferior}
-        List<Long> flotantes = new ArrayList<>();
-        for (List<Long> grupo : agruparPorPuntos(pendientes, historial)) {
-            List<Long> g = new ArrayList<>(flotantes); // los que bajan van arriba del grupo
-            g.addAll(grupo);
-            flotantes.clear();
-            if (g.size() % 2 == 1) {
-                flotantes.add(g.remove(g.size() - 1)); // el último baja al siguiente grupo
-            }
-            int mitad = g.size() / 2;
-            for (int i = 0; i < mitad; i++) {
-                parejas.add(new long[] {g.get(i), g.get(mitad + i)}); // S1[i] contra S2[i]
-            }
+        if (parejas == null) {
+            throw new IllegalStateException(
+                    "No hay forma de emparejar la ronda " + numeroRonda + " sin repetir rivales.");
         }
 
-        // 3) Colores y números de mesa
+        // 2) Colores y números de mesa
         List<Emparejamiento> mesas = new ArrayList<>();
         for (long[] par : parejas) {
             int mesa = mesas.size() + 1;
@@ -84,13 +82,74 @@ public final class EmparejadorSuizo {
         return new RondaGenerada(numeroRonda, mesas);
     }
 
-    /** Parte la lista (ya ordenada por clasificación) en grupos con los mismos puntos. */
-    private static List<List<Long>> agruparPorPuntos(List<Long> ordenados, Map<Long, HistorialJugador> historial) {
-        Map<Double, List<Long>> grupos = new LinkedHashMap<>(); // conserva el orden: de más a menos puntos
-        for (long id : ordenados) {
-            grupos.computeIfAbsent(historial.get(id).puntos(), p -> new ArrayList<>()).add(id);
+    /**
+     * Backtracking: empareja al primero de la lista (el mejor clasificado que queda) con su primer
+     * candidato válido y repite con el resto. Si el resto no se puede emparejar, deshace y prueba
+     * el siguiente candidato.
+     *
+     * @return las parejas, o null si no existe ninguna forma sin revanchas
+     */
+    private static List<long[]> emparejarResto(List<Long> resto, Map<Long, HistorialJugador> historial) {
+        if (resto.isEmpty()) {
+            return new ArrayList<>();
         }
-        return new ArrayList<>(grupos.values());
+        Long primero = resto.get(0);
+        for (Long rival : candidatos(resto, historial)) {
+            if (historial.get(primero).yaJugoCon(rival)) {
+                continue; // ya jugaron: revancha prohibida
+            }
+            List<Long> siguiente = new ArrayList<>(resto);
+            siguiente.remove(primero);
+            siguiente.remove(rival);
+            List<long[]> demas = emparejarResto(siguiente, historial);
+            if (demas != null) {
+                demas.add(0, new long[] {primero, rival});
+                return demas;
+            }
+            // si no funcionó, el for prueba el siguiente candidato (eso es "deshacer")
+        }
+        return null;
+    }
+
+    /**
+     * Posibles rivales del primero de {@code resto}, del más deseable al menos deseable:
+     * <ol>
+     *   <li>los de S2 de su grupo, empezando por su pareja natural (transposiciones);</li>
+     *   <li>los demás de S1 de su grupo (intercambios);</li>
+     *   <li>los de grupos más bajos (flotar hacia abajo).</li>
+     * </ol>
+     * Si el primero está solo en su grupo (por ejemplo, un flotante), su grupo es el de abajo.
+     */
+    private static List<Long> candidatos(List<Long> resto, Map<Long, HistorialJugador> historial) {
+        int fin = finDelGrupo(resto, 0, historial);
+        if (fin == 1) {
+            fin = finDelGrupo(resto, 1, historial); // solo: se junta con el grupo siguiente
+        }
+        List<Long> grupo = resto.subList(0, fin);
+        int k = grupo.size();
+        int mitad = Math.max(1, k / 2); // si k es impar, el último sería el flotante: queda al final de S2
+        List<Long> lista = new ArrayList<>();
+        for (int i = mitad; i < k; i++) {
+            lista.add(grupo.get(i)); // S2
+        }
+        for (int i = 1; i < mitad; i++) {
+            lista.add(grupo.get(i)); // resto de S1
+        }
+        lista.addAll(resto.subList(fin, resto.size())); // grupos de abajo
+        return lista;
+    }
+
+    /** Índice (exclusivo) donde termina el grupo de puntaje que empieza en {@code desde}. */
+    private static int finDelGrupo(List<Long> lista, int desde, Map<Long, HistorialJugador> historial) {
+        if (desde >= lista.size()) {
+            return lista.size();
+        }
+        double puntos = historial.get(lista.get(desde)).puntos();
+        int fin = desde;
+        while (fin < lista.size() && historial.get(lista.get(fin)).puntos() == puntos) {
+            fin++;
+        }
+        return fin;
     }
 
     static boolean superiorLlevaBlancas(HistorialJugador superior, HistorialJugador inferior,

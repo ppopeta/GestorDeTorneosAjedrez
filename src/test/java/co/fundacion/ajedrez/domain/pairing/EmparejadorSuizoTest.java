@@ -1,6 +1,7 @@
 package co.fundacion.ajedrez.domain.pairing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import co.fundacion.ajedrez.domain.model.Partida;
 import co.fundacion.ajedrez.domain.model.Puntuacion;
@@ -92,5 +93,43 @@ class EmparejadorSuizoTest {
         RondaGenerada r2 = emparejar(5, ronda1, 2);
         String ultima = mesas(r2).get(2);
         assertEquals("4-bye", ultima); // 3 y 4 tienen 0; el 4 es el de número más alto
+    }
+
+    @Test
+    void preguntaDelPaso14NoRepiteRivales() {
+        List<Partida> jugadas = List.of(
+                p(1, 1, 1, 3L, Resultado.GANAN_BLANCAS),
+                p(1, 2, 2, 4L, Resultado.GANAN_NEGRAS),
+                p(2, 1, 1, 4L, Resultado.GANAN_BLANCAS),
+                p(2, 2, 2, 3L, Resultado.TABLAS));
+        // Puntos: 1 → 2, 4 → 1, 2 y 3 → ½. Lo "natural" sería 1-4 y 2-3: ¡las dos son revanchas!
+        assertEquals(List.of("2-1", "4-3"), mesas(emparejar(4, jugadas, 3)));
+    }
+
+    @Test
+    void siYaJugaronTodosContraTodosNoSePuedeEmparejar() {
+        List<Partida> jugadas = List.of(p(1, 1, 1, 2L, Resultado.TABLAS));
+        assertThrows(IllegalStateException.class, () -> emparejar(2, jugadas, 2));
+    }
+
+    @Test
+    void ningunaRondaRepiteRivalesEnUnTorneoCompleto() {
+        // 10 jugadores, 5 rondas, siempre gana el de número menor: nadie debe repetir rival
+        List<Partida> jugadas = new ArrayList<>();
+        for (int ronda = 1; ronda <= 5; ronda++) {
+            RondaGenerada r = emparejar(10, jugadas, ronda);
+            for (Emparejamiento e : r.mesas()) {
+                Resultado res = e.blancas() < e.negras() ? Resultado.GANAN_BLANCAS : Resultado.GANAN_NEGRAS;
+                jugadas.add(p(ronda, e.mesa(), e.blancas(), (long) e.negras(), res));
+            }
+        }
+        Map<Long, HistorialJugador> h = HistorialJugador.calcular(jugadores(10), jugadas, Puntuacion.CLASICA);
+        for (HistorialJugador j : h.values()) {
+            assertEquals(5, j.colores().size()); // jugó 5 partidas...
+        }
+        long distintas = jugadas.stream()
+                .map(x -> Math.min(x.blancasId(), x.negrasId()) + "-" + Math.max(x.blancasId(), x.negrasId()))
+                .distinct().count();
+        assertEquals(jugadas.size(), distintas); // ...y ningún cruce se repite
     }
 }
