@@ -136,6 +136,19 @@ public final class HistorialJugador {
         Color ultimo = ultimoColor();
         return ultimo == null ? null : ultimo.contrario();
     }
+    /**
+     * Reglas absolutas de color de FIDE: nadie lleva el mismo color 3 veces seguidas ni acumula
+     * más de 2 blancas de diferencia sobre las negras (o al revés).
+     */
+    public boolean puedeLlevar(Color c) {
+        int nuevaDiferencia = diferenciaColores() + (c == Color.BLANCAS ? 1 : -1);
+        if (Math.abs(nuevaDiferencia) > 2) {
+            return false;
+        }
+        int n = colores.size();
+        boolean dosSeguidas = n >= 2 && colores.get(n - 1) == c && colores.get(n - 2) == c;
+        return !dosSeguidas;
+    }
 
     @Override
     public String toString() {

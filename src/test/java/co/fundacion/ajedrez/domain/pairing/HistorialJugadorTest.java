@@ -96,4 +96,30 @@ class HistorialJugadorTest {
         assertEquals(1, uno.diferenciaColores());
         assertEquals(Color.NEGRAS, uno.colorDebido());
     }
+    @Test
+    void reglasAbsolutasNiTresSeguidasNiMasDeDosDeDiferencia() {
+        List<Partida> partidas = List.of(
+                p(1, 1, 1, 2L, Resultado.TABLAS),   // 1: B(lancas)
+                p(2, 1, 1, 3L, Resultado.TABLAS),   // 1: B
+                p(3, 1, 4, 1L, Resultado.TABLAS),   // 1: N(egras)
+                p(4, 1, 1, 5L, Resultado.TABLAS));  // 1: B → B, B, N, B: diferencia +2
+        Map<Long, HistorialJugador> h = HistorialJugador.calcular(List.of(1L, 2L, 3L, 4L, 5L), partidas,
+                Puntuacion.CLASICA);
+        assertFalse(h.get(1L).puedeLlevar(Color.BLANCAS)); // quedaría +3
+        assertTrue(h.get(1L).puedeLlevar(Color.NEGRAS));
+
+        // El 2 llevó negras una vez: puede llevar cualquiera
+        assertTrue(h.get(2L).puedeLlevar(Color.BLANCAS));
+        assertTrue(h.get(2L).puedeLlevar(Color.NEGRAS));
+    }
+
+    @Test
+    void dosSeguidasDelMismoColorObliganAlContrario() {
+        List<Partida> partidas = List.of(
+                p(1, 1, 2, 1L, Resultado.TABLAS),   // 1: negras
+                p(2, 1, 3, 1L, Resultado.TABLAS));  // 1: negras
+        HistorialJugador uno = HistorialJugador.calcular(List.of(1L, 2L, 3L), partidas, Puntuacion.CLASICA).get(1L);
+        assertFalse(uno.puedeLlevar(Color.NEGRAS));
+        assertTrue(uno.puedeLlevar(Color.BLANCAS));
+    }
 }

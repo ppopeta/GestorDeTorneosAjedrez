@@ -132,4 +132,17 @@ class EmparejadorSuizoTest {
                 .distinct().count();
         assertEquals(jugadas.size(), distintas); // ...y ningún cruce se repite
     }
+    @Test
+    void siLosDosNecesitanElMismoColorSeBuscaOtroRival() {
+        // 6 jugadores, todo tablas: después de 2 rondas todos tienen 1 punto
+        List<Partida> jugadas = List.of(
+                p(1, 1, 1, 6L, Resultado.TABLAS),
+                p(1, 2, 4, 2L, Resultado.TABLAS),
+                p(1, 3, 3, 5L, Resultado.TABLAS),
+                p(2, 1, 1, 5L, Resultado.TABLAS),  // 1: blancas, blancas
+                p(2, 2, 4, 3L, Resultado.TABLAS),  // 4: blancas, blancas
+                p(2, 3, 2, 6L, Resultado.TABLAS)); // 6: negras, negras
+        // Lo natural sería 1-4, pero los dos llevarían blancas por 3ª vez → 1 juega con 2
+        assertEquals(List.of("2-1", "6-3", "5-4"), mesas(emparejar(6, jugadas, 3)));
+    }
 }

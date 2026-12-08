@@ -12,6 +12,8 @@ import java.util.Map;
  * <p>Grupos de puntaje, mitad de arriba contra mitad de abajo, flotante hacia abajo si un grupo
  * es impar, bye al último y colores. Si el emparejamiento "natural" repetiría un rival, prueba
  * alternativas (transposiciones, intercambios, flotar) con backtracking hasta que ninguno repita.
+ * También respeta las reglas absolutas de color ({@link HistorialJugador#puedeLlevar}); solo si
+ * es imposible cumplirlas, las relaja (pero nunca permite una revancha).
  *
  * <p>Trabaja con los NÚMEROS DE SALIDA, igual que {@link TablasBerger}: el jugador en la posición 0
  * de {@code ordenSalida} es el número 1, y así.
@@ -46,7 +48,7 @@ public final class EmparejadorSuizo {
         Long conBye = null;
         List<long[]> parejas = null; // {superior, inferior}
         if (pendientes.size() % 2 == 0) {
-            parejas = emparejarResto(pendientes, historial);
+            parejas = emparejarSinRevanchas(pendientes, historial);
         } else {
             for (int i = pendientes.size() - 1; i >= 0 && parejas == null; i--) {
                 Long candidato = pendientes.get(i);
@@ -55,7 +57,7 @@ public final class EmparejadorSuizo {
                 }
                 List<Long> resto = new ArrayList<>(pendientes);
                 resto.remove(candidato); // remove(Object), no remove(int): por eso es Long y no long
-                parejas = emparejarResto(resto, historial);
+                parejas = emparejarSinRevanchas(resto, historial);
                 if (parejas != null) {
                     conBye = candidato;
                 }
@@ -81,6 +83,17 @@ public final class EmparejadorSuizo {
         }
         return new RondaGenerada(numeroRonda, mesas);
     }
+    /** Primero intenta cumpliendo las reglas de color; si es imposible, sin ellas. */
+    private static List<long[]> emparejarSinRevanchas(List<Long> jugadores, Map<Long, HistorialJugador> historial) {
+        List<long[]> parejas = emparejarResto(jugadores, historial, true);
+        return parejas != null ? parejas : emparejarResto(jugadores, historial, false);
+    }
+
+    /** ¿Hay alguna forma de repartir los colores entre a y b sin romper las reglas absolutas? */
+    static boolean coloresPosibles(HistorialJugador a, HistorialJugador b) {
+        return (a.puedeLlevar(Color.BLANCAS) && b.puedeLlevar(Color.NEGRAS))
+                || (a.puedeLlevar(Color.NEGRAS) && b.puedeLlevar(Color.BLANCAS));
+    }
 
     /**
      * Backtracking: empareja al primero de la lista (el mejor clasificado que queda) con su primer
@@ -89,7 +102,8 @@ public final class EmparejadorSuizo {
      *
      * @return las parejas, o null si no existe ninguna forma sin revanchas
      */
-    private static List<long[]> emparejarResto(List<Long> resto, Map<Long, HistorialJugador> historial) {
+    private static List<long[]> emparejarResto(List<Long> resto, Map<Long, HistorialJugador> historial,
+                                               boolean respetarColores) {
         if (resto.isEmpty()) {
             return new ArrayList<>();
         }
@@ -98,10 +112,13 @@ public final class EmparejadorSuizo {
             if (historial.get(primero).yaJugoCon(rival)) {
                 continue; // ya jugaron: revancha prohibida
             }
+            if (respetarColores && !coloresPosibles(historial.get(primero), historial.get(rival))) {
+                continue; // los dos necesitan el mismo color
+            }
             List<Long> siguiente = new ArrayList<>(resto);
             siguiente.remove(primero);
             siguiente.remove(rival);
-            List<long[]> demas = emparejarResto(siguiente, historial);
+            List<long[]> demas = emparejarResto(siguiente, historial, respetarColores);
             if (demas != null) {
                 demas.add(0, new long[] {primero, rival});
                 return demas;
@@ -152,8 +169,13 @@ public final class EmparejadorSuizo {
         return fin;
     }
 
-    static boolean superiorLlevaBlancas(HistorialJugador superior, HistorialJugador inferior,
-                                        int mesa, Color colorPrimeraMesa) {
+    static boolean superiorLlevaBlancas(HistorialJugador superior, HistorialJugador inferior,int mesa, Color colorPrimeraMesa) {
+        // Si solo un reparto cumple las reglas absolutas, ese manda
+        boolean supBlancasValido = superior.puedeLlevar(Color.BLANCAS) && inferior.puedeLlevar(Color.NEGRAS);
+        boolean supNegrasValido = superior.puedeLlevar(Color.NEGRAS) && inferior.puedeLlevar(Color.BLANCAS);
+        if (supBlancasValido != supNegrasValido) {
+            return supBlancasValido;
+        }
         Color quiereSup = superior.colorDebido();
         Color quiereInf = inferior.colorDebido();
         if (quiereSup == null && quiereInf == null) {
