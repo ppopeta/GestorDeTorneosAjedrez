@@ -19,6 +19,9 @@ public class RondaRepository {
     /** Una partida lista para guardar: ids de jugadores reales (no números de salida). */
     public record PartidaNueva(int mesa, int juego, long blancasId, Long negrasId, Resultado resultado) {
     }
+    /** Nuevos jugadores de una partida ya guardada (editor manual de emparejamientos). */
+    public record CambioJugadores(long partidaId, long blancasId, Long negrasId) {
+    }
 
     /** Una ronda lista para guardar, con sus partidas. */
     public record RondaNueva(int numero, List<PartidaNueva> partidas) {
@@ -165,6 +168,32 @@ public class RondaRepository {
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DatosException("No se pudo guardar el resultado", e);
+        }
+    }
+    /** Cambia quién juega en varias partidas a la vez, en una transacción (o todas o ninguna). */
+    public void cambiarJugadores(List<CambioJugadores> cambios) {
+        String sql = "UPDATE partida SET blancas_id = ?, negras_id = ? WHERE id = ?";
+        try (Connection con = db.abrir()) {
+            con.setAutoCommit(false);
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                for (CambioJugadores c : cambios) {
+                    ps.setLong(1, c.blancasId());
+                    if (c.negrasId() == null) {
+                        ps.setNull(2, Types.INTEGER);
+                    } else {
+                        ps.setLong(2, c.negrasId());
+                    }
+                    ps.setLong(3, c.partidaId());
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+                con.commit();
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DatosException("No se pudieron cambiar los emparejamientos", e);
         }
     }
 

@@ -115,6 +115,8 @@ public class TorneoDetalleController {
     private Button btnCerrarRonda;
     @FXML
     private Button btnEmparejar;
+    @FXML
+    private Button btnTodosPresentes;
 
 
     private final TorneoService torneos = AppContext.get().torneos();
@@ -148,7 +150,7 @@ public class TorneoDetalleController {
         btnIniciar.managedProperty().bind(btnIniciar.visibleProperty());
     }
 
-    private void cargar(long torneoId) {
+    private void cargar(long torneoId) {  
         torneo = torneos.buscar(torneoId).orElseThrow();
         lblNombre.setText(torneo.nombre());
         lblEstado.setText(torneo.estado().toString());
@@ -161,13 +163,13 @@ public class TorneoDetalleController {
                 + (torneo.valederoElo() ? " · Valedero para Elo" : " · No valedero")
                 + (torneo.lugar() == null || torneo.lugar().isEmpty() ? "" : " · " + torneo.lugar()));
 
-        // Inscribir y quitar solo se permiten en borrador
+        // Inscribir y quitar solo se permiten en borrador; en curso, el mismo botón sirve para retirar
         boolean borrador = torneo.estado() == EstadoTorneo.BORRADOR;
         btnIniciar.setVisible(borrador);
         btnInscribir.setDisable(!borrador);
-        btnQuitar.setDisable(!borrador);
-        lstDisponibles.setDisable(!borrador);
-        txtBuscar.setDisable(!borrador);
+        btnTodosPresentes.setVisible(borrador); // la asistencia solo se marca antes de iniciar
+        btnTodosPresentes.setManaged(borrador);
+        actualizarBotonQuitar();
         if (!borrador) {
             lblAyudaInscribir.setText("El torneo ya inició: no se pueden agregar jugadores.");
         }
@@ -211,6 +213,8 @@ public class TorneoDetalleController {
         colNumero.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().numeroSalida()));
         colNombre.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().jugador().nombreCompleto()));
         colNombre.getStyleClass().add("celda-nombre");
+        // El botón "Quitar / Retirar / Reincorporar" depende del inscrito seleccionado
+        tablaInscritos.getSelectionModel().selectedItemProperty().addListener((obs, antes, ahora) -> actualizarBotonQuitar());
         colClub.setCellValueFactory(c -> new ReadOnlyStringWrapper(Formatos.oGuion(c.getValue().jugador().club())));
         colElo.setCellValueFactory(c -> new ReadOnlyStringWrapper(Formatos.elo(c.getValue().eloAlInscribir())));
         colNombre.prefWidthProperty().bind(tablaInscritos.widthProperty()
@@ -221,6 +225,11 @@ public class TorneoDetalleController {
         colPresente.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue()));
         colPresente.setCellFactory(col -> new TableCell<>() {
             private final CheckBox casilla = new CheckBox();
+            private final Label retirado = new Label("Retirado");
+
+            {
+                retirado.getStyleClass().add("texto-retirado");
+            }
 
             @Override
             protected void updateItem(Inscrito inscrito, boolean vacio) {
@@ -229,7 +238,12 @@ public class TorneoDetalleController {
                     setGraphic(null);
                     return;
                 }
+                if (inscrito.retirado()) {
+                    setGraphic(retirado); // en vez de la casilla
+                    return;
+                }
                 casilla.setSelected(inscrito.presente());
+                casilla.setDisable(torneo.estado() != EstadoTorneo.BORRADOR); // la asistencia es del día de inicio
                 casilla.setOnAction(e -> {
                     inscripciones.marcarPresente(torneo.id(), inscrito.jugadorId(), casilla.isSelected());
                     recargar();
@@ -237,6 +251,25 @@ public class TorneoDetalleController {
                 setGraphic(casilla);
             }
         });
+    }
+
+    /** Borrador: «Quitar». En curso: «Retirar» o «Reincorporar» según el seleccionado. Si no, deshabilitado. */
+    private void actualizarBotonQuitar() {
+        if (torneo == null) {
+            return; // todavía no se ha cargado el torneo
+        }
+        Inscrito sel = tablaInscritos.getSelectionModel().getSelectedItem();
+        EstadoTorneo estado = torneo.estado();
+        if (estado == EstadoTorneo.BORRADOR) {
+            btnQuitar.setText("Quitar");
+            btnQuitar.setDisable(false);
+        } else if (estado == EstadoTorneo.EN_CURSO) {
+            btnQuitar.setText(sel != null && sel.retirado() ? "Reincorporar" : "Retirar");
+            btnQuitar.setDisable(sel == null);
+        } else {
+            btnQuitar.setText("Quitar");
+            btnQuitar.setDisable(true);
+        }
     }
 
     /** Vuelve a leer inscritos y disponibles de la base de datos. */
@@ -251,7 +284,8 @@ public class TorneoDetalleController {
         disponibles.setAll(inscripciones.disponibles(torneo.id()));
 
         long presentes = lista.stream().filter(Inscrito::presente).count();
-        lblConteo.setText(lista.size() + " inscritos · " + presentes + " presentes");
+        long retirados = lista.stream().filter(Inscrito::retirado).count();
+        lblConteo.setText(lista.size() + " inscritos · " + presentes + " presentes" + (retirados > 0 ? " · " + retirados + (retirados == 1 ? " retirado" : " retirados") : ""));
     }
 
     // ---------------------------------------------------------------- rondas
@@ -648,7 +682,28 @@ public class TorneoDetalleController {
         if (i == null) {
             return;
         }
-        ejecutar(() -> inscripciones.quitar(torneo.id(), i.jugadorId()));
+        if (torneo.estado() == EstadoTorneo.BORRADOR) {
+            ejecutar(() -> inscripciones.quitar(torneo.id(), i.jugadorId()));
+        } else if (i.retirado()) {
+            ejecutar(() -> rondas.reincorporar(torneo.id(), i.jugadorId()));
+            cargarRondas();
+        } else {
+            onRetirar(i);
+        }
+    }
+
+    /** Confirma y retira: sus partidas pendientes se dan por perdidas y deja de ser emparejado. */
+    private void onRetirar(Inscrito i) {
+        Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
+                "Sus partidas ya jugadas siguen contando. Las que tenga pendientes se darán por perdidas "
+                        + "por incomparecencia y no se le emparejará en las próximas rondas.",
+                ButtonType.CANCEL, ButtonType.OK);
+        confirmar.setHeaderText("¿Retirar a " + i.jugador().nombreCompleto() + " del torneo?");
+        if (confirmar.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return;
+        }
+        ejecutar(() -> rondas.retirar(torneo.id(), i.jugadorId()));
+        cargarRondas(); // sus partidas pendientes cambiaron
     }
 
     @FXML

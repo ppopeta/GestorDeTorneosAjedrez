@@ -55,8 +55,8 @@
                     <HBox alignment="CENTER_LEFT" spacing="10">
                         <Label fx:id="lblConteo" styleClass="seccion"/>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Button text="Todos presentes" onAction="#onTodosPresentes" styleClass="boton-secundario"/>
-                        <Button fx:id="btnQuitar" text="Quitar" onAction="#onQuitar" styleClass="boton-secundario"/>
+                        <Button fx:id="btnTodosPresentes" text="Todos presentes" onAction="#onTodosPresentes" styleClass="boton-secundario" minWidth="-Infinity"/>
+                        <Button fx:id="btnQuitar" text="Quitar" onAction="#onQuitar" styleClass="boton-secundario" minWidth="-Infinity"/>
                     </HBox>
                     <TableView fx:id="tablaInscritos" VBox.vgrow="ALWAYS">
                         <columns>

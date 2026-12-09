@@ -375,4 +375,73 @@ class RondaServiceTest {
         assertEquals(5, byes.size());
         assertTrue(byes.values().stream().allMatch(v -> v == 2));
     }
+    // ------------------------------------------------------------- retiros
+
+    @Test
+    void unRetiradoNoSeEmparejaEnLasRondasSiguientes() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 8, 8);
+        service.iniciar(t);
+        jugarYCerrar(t, 1);
+
+        long retirado = ids.get(0);
+        service.retirar(t, retirado);
+        service.emparejarSiguiente(t);
+
+        List<Partida> ronda2 = service.listarPartidas(t).stream().filter(p -> p.numeroRonda() == 2).toList();
+        assertEquals(4, ronda2.size()); // 7 jugadores: 3 mesas + 1 bye
+        assertTrue(ronda2.stream().noneMatch(p -> p.blancasId() == retirado
+                || (p.negrasId() != null && p.negrasId() == retirado)));
+        assertTrue(inscripciones.listar(t).stream().anyMatch(i -> i.jugadorId() == retirado && i.retirado()));
+    }
+
+    @Test
+    void alRetirarseSusPartidasPendientesSeDanPorPerdidas() {
+        long t = torneo(SistemaJuego.ROUND_ROBIN);
+        List<Long> ids = inscribir(t, 4, 4); // 3 rondas: el jugador tiene 3 partidas pendientes
+        service.iniciar(t);
+
+        long retirado = ids.get(0);
+        assertEquals(3, service.retirar(t, retirado));
+        for (Partida p : service.listarPartidas(t)) {
+            if (p.blancasId() == retirado) {
+                assertEquals(Resultado.INCOMPARECENCIA_BLANCAS, p.resultado()); // gana el rival (negras)
+            } else if (p.negrasId() == retirado) {
+                assertEquals(Resultado.INCOMPARECENCIA_NEGRAS, p.resultado());
+            }
+        }
+    }
+
+    @Test
+    void lasPartidasYaJugadasDelRetiradoNoCambian() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 6, 6);
+        service.iniciar(t);
+        jugarYCerrar(t, 1); // gana siempre blancas
+        service.retirar(t, ids.get(0));
+        List<Partida> ronda1 = service.listarPartidas(t).stream().filter(p -> p.numeroRonda() == 1).toList();
+        assertTrue(ronda1.stream().allMatch(p -> p.resultado() == Resultado.GANAN_BLANCAS));
+    }
+
+    @Test
+    void unReincorporadoVuelveASerEmparejado() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 6, 6);
+        service.iniciar(t);
+        jugarYCerrar(t, 1);
+        long jugador = ids.get(3);
+        service.retirar(t, jugador);
+        service.reincorporar(t, jugador);
+        service.emparejarSiguiente(t);
+        List<Partida> ronda2 = service.listarPartidas(t).stream().filter(p -> p.numeroRonda() == 2).toList();
+        assertTrue(ronda2.stream().anyMatch(p -> p.blancasId() == jugador
+                || (p.negrasId() != null && p.negrasId() == jugador)));
+    }
+
+    @Test
+    void soloSeRetiraEnUnTorneoEnCurso() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 6, 6);
+        assertThrows(ValidacionException.class, () -> service.retirar(t, ids.get(0))); // en borrador: «Quitar»
+    }
 }

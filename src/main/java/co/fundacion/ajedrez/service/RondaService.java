@@ -17,6 +17,9 @@ import co.fundacion.ajedrez.repository.TorneoRepository;
 import co.fundacion.ajedrez.domain.pairing.Color;
 import co.fundacion.ajedrez.domain.pairing.EmparejadorSuizo;
 import co.fundacion.ajedrez.domain.pairing.HistorialJugador;
+import co.fundacion.ajedrez.repository.RondaRepository.CambioJugadores;
+import java.util.HashMap;
+import java.util.Objects;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
@@ -102,7 +105,7 @@ public class RondaService {
         }
         // 2) Suizo: solo la ronda 1. El color del número 1 se sortea, como en FIDE
         Color colorDelPrimero = azar.nextBoolean() ? Color.BLANCAS : Color.NEGRAS;
-        RondaGenerada r1 = emparejarSuizo(t, jugadores, List.of(), 1, colorDelPrimero);
+        RondaGenerada r1 = emparejarSuizo(t, jugadores, jugadores, List.of(), 1, colorDelPrimero);
         rondas.guardarInicio(torneoId, t.rondas(), List.of(aRondaNueva(r1, jugadores, t)));
     }
 
@@ -125,9 +128,13 @@ public class RondaService {
             throw new ValidacionException(List.of("Ya se emparejaron las " + t.rondas() + " rondas del torneo."));
         }
         int numero = lista.size() + 1;
-        List<Inscrito> jugadores = inscripciones.listar(torneoId).stream().filter(i -> !i.retirado()).toList();
-        RondaGenerada rg = emparejarSuizo(t, jugadores, rondas.listarPartidas(torneoId), numero, Color.BLANCAS);
-        rondas.agregarRonda(torneoId, aRondaNueva(rg, jugadores, t));
+            List<Inscrito> todos = inscripciones.listar(torneoId);
+        List<Inscrito> activos = todos.stream().filter(i -> !i.retirado()).toList(); // los retirados no juegan
+        if (activos.size() < MINIMO_JUGADORES) {
+            throw new ValidacionException(List.of("Quedan menos de " + MINIMO_JUGADORES + " jugadores activos."));
+        }
+        RondaGenerada rg = emparejarSuizo(t, todos, activos, rondas.listarPartidas(torneoId), numero, Color.BLANCAS);
+        rondas.agregarRonda(torneoId, aRondaNueva(rg, activos, t));
         return numero;
     }
 
@@ -141,13 +148,18 @@ public class RondaService {
         return lista.size() < t.rondas() && lista.stream().allMatch(Ronda::cerrada);
     }
 
-    /** Historial + emparejador; si no hay forma de emparejar, lo convierte en un aviso para el árbitro. */
-    private static RondaGenerada emparejarSuizo(Torneo t, List<Inscrito> jugadores, List<Partida> jugadas,
-                                                int numero, Color colorDelPrimero) {
-        List<Long> ids = jugadores.stream().map(Inscrito::jugadorId).toList(); // por número de salida
-        Map<Long, HistorialJugador> historial = HistorialJugador.calcular(ids, jugadas, t.puntuacion());
+    /**
+     * Historial + emparejador; si no hay forma de emparejar, lo convierte en un aviso para el árbitro.
+     *
+     * @param todos   todos los inscritos: el historial necesita a los retirados (jugaron partidas)
+     * @param activos los que se emparejan en esta ronda, por número de salida
+     */
+    private static RondaGenerada emparejarSuizo(Torneo t, List<Inscrito> todos, List<Inscrito> activos,List<Partida> jugadas, int numero, Color colorDelPrimero) {
+        List<Long> idsTodos = todos.stream().map(Inscrito::jugadorId).toList();
+        List<Long> idsActivos = activos.stream().map(Inscrito::jugadorId).toList();
+        Map<Long, HistorialJugador> historial = HistorialJugador.calcular(idsTodos, jugadas, t.puntuacion());
         try {
-            return EmparejadorSuizo.emparejar(ids, historial, numero, colorDelPrimero);
+            return EmparejadorSuizo.emparejar(idsActivos, historial, numero, colorDelPrimero);
         } catch (IllegalStateException e) {
             throw new ValidacionException(List.of(e.getMessage()
                     + " Puedes dar el torneo por terminado o emparejar a mano."));
@@ -230,6 +242,55 @@ public class RondaService {
         return eraLaUltima;
     }
 
+    // ------------------------------------------------------------- retiros
+
+    /**
+     * Retira a un jugador de un torneo en curso. Sus partidas ya jugadas siguen contando; las que
+     * tenga pendientes (rondas abiertas, o todas las que faltan en un round robin) se dan por
+     * perdidas por incomparecencia, y en el suizo ya no se le empareja.
+     *
+     * @return cuántas partidas pendientes se le dieron por perdidas
+     */
+    public int retirar(long torneoId, long jugadorId) {
+        torneoEnCurso(torneoId);
+        Inscrito inscrito = inscrito(torneoId, jugadorId);
+        if (inscrito.retirado()) {
+            throw new ValidacionException(List.of(inscrito.jugador().nombreCompleto() + " ya está retirado."));
+        }
+        int perdidas = 0;
+        for (Partida p : rondas.listarPartidas(torneoId)) {
+            if (!p.pendiente() || p.esBye()) {
+                continue;
+            }
+            if (p.blancasId() == jugadorId) {
+                rondas.actualizarResultado(p.id(), Resultado.INCOMPARECENCIA_BLANCAS);
+                perdidas++;
+            } else if (p.negrasId() == jugadorId) {
+                rondas.actualizarResultado(p.id(), Resultado.INCOMPARECENCIA_NEGRAS);
+                perdidas++;
+            }
+        }
+        inscripciones.marcarRetirado(torneoId, jugadorId, true);
+        return perdidas;
+    }
+
+    /**
+     * Deshace un retiro: en el suizo vuelve a ser emparejado desde la próxima ronda. Las partidas que
+     * se le dieron por perdidas NO se cambian solas: si estaban en una ronda abierta, el árbitro las
+     * puede corregir a mano.
+     */
+    public void reincorporar(long torneoId, long jugadorId) {
+        torneoEnCurso(torneoId);
+        if (!inscrito(torneoId, jugadorId).retirado()) {
+            throw new ValidacionException(List.of("El jugador no está retirado."));
+        }
+        inscripciones.marcarRetirado(torneoId, jugadorId, false);
+    }
+
+    private Inscrito inscrito(long torneoId, long jugadorId) {
+        return inscripciones.listar(torneoId).stream().filter(i -> i.jugadorId() == jugadorId).findFirst()
+                .orElseThrow(() -> new ValidacionException(List.of("El jugador no está inscrito en este torneo.")));
+    }
     private Torneo torneoEnCurso(long torneoId) {
         Torneo t = torneos.buscarPorId(torneoId)
                 .orElseThrow(() -> new ValidacionException(List.of("El torneo no existe.")));
