@@ -444,4 +444,113 @@ class RondaServiceTest {
         List<Long> ids = inscribir(t, 6, 6);
         assertThrows(ValidacionException.class, () -> service.retirar(t, ids.get(0))); // en borrador: «Quitar»
     }
+    // ------------------------------------------------------------- editor manual
+
+    /** Las partidas de una ronda, como texto "blancas-negras" con los ids (o "id-bye"). */
+    private List<String> mesas(long t, int ronda) {
+        return service.listarPartidas(t).stream().filter(p -> p.numeroRonda() == ronda && p.juego() == 1)
+                .map(p -> p.blancasId() + "-" + (p.esBye() ? "bye" : p.negrasId())).toList();
+    }
+
+    @Test
+    void intercambiarDosJugadoresDeMesasDistintas() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        Partida m1 = service.listarPartidas(t).get(0);
+        Partida m2 = service.listarPartidas(t).get(1);
+        long a = m1.blancasId();
+        long b = m2.blancasId();
+
+        service.intercambiar(t, 1, a, b);
+
+        Partida nueva1 = service.listarPartidas(t).get(0);
+        Partida nueva2 = service.listarPartidas(t).get(1);
+        assertEquals(b, nueva1.blancasId());           // b ocupa el lugar de a...
+        assertEquals(m1.negrasId(), nueva1.negrasId());
+        assertEquals(a, nueva2.blancasId());           // ...y a el de b
+        assertEquals(m2.negrasId(), nueva2.negrasId());
+    }
+
+    @Test
+    void intercambiarALosDosDeUnaMesaInvierteLosColores() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        Partida m1 = service.listarPartidas(t).get(0);
+        service.intercambiar(t, 1, m1.blancasId(), m1.negrasId());
+        Partida nueva = service.listarPartidas(t).get(0);
+        assertEquals(m1.negrasId(), nueva.blancasId());
+        assertEquals(m1.blancasId(), (long) nueva.negrasId());
+    }
+
+    @Test
+    void elByeTambienSePuedeMover() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 7, 7);
+        service.iniciar(t);
+        Partida bye = service.listarPartidas(t).stream().filter(Partida::esBye).findFirst().orElseThrow();
+        long conBye = bye.blancasId();
+        long otro = ids.get(0);
+        service.intercambiar(t, 1, conBye, otro);
+        Partida nuevoBye = service.listarPartidas(t).stream().filter(Partida::esBye).findFirst().orElseThrow();
+        assertEquals(otro, nuevoBye.blancasId());
+        assertEquals(Resultado.BYE, nuevoBye.resultado());
+    }
+
+    @Test
+    void avisaSiElIntercambioProvocaUnaRevancha() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        List<Partida> r1 = service.listarPartidas(t);
+        jugarYCerrar(t, 1);
+        service.emparejarSiguiente(t);
+
+        // En la ronda 2, pongo a los rivales de la mesa 1 de la ronda 1 frente a frente otra vez
+        long x = r1.get(0).blancasId();
+        long y = r1.get(0).negrasId();
+        Partida mesaDeX = service.listarPartidas(t).stream()
+                .filter(p -> p.numeroRonda() == 2 && (p.blancasId() == x || p.negrasId() == x)).findFirst().orElseThrow();
+        long rivalDeX = mesaDeX.blancasId() == x ? mesaDeX.negrasId() : mesaDeX.blancasId();
+
+        List<String> avisos = service.revisarIntercambio(t, 2, rivalDeX, y);
+        assertTrue(avisos.stream().anyMatch(a -> a.contains("ya jugaron")), avisos.toString());
+        assertTrue(service.revisarIntercambio(t, 2, x, rivalDeX).isEmpty()); // invertir colores: sin avisos
+    }
+
+    @Test
+    void conResultadosOEnRoundRobinNoSeEdita() {
+        long rr = torneo(SistemaJuego.ROUND_ROBIN);
+        inscribir(rr, 4, 4);
+        service.iniciar(rr);
+        assertFalse(service.sePuedeEditar(rr, 1));
+
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        assertTrue(service.sePuedeEditar(t, 1));
+        Partida p = service.listarPartidas(t).get(0);
+        service.registrarResultado(t, p.id(), Resultado.TABLAS);
+        assertFalse(service.sePuedeEditar(t, 1));
+        assertThrows(ValidacionException.class, () -> service.intercambiar(t, 1, p.blancasId(), p.negrasId()));
+    }
+
+    @Test
+    void enElDobleSuizoSeCambianLaIdaYLaVuelta() {
+        long t = torneo(SistemaJuego.DOBLE_SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        List<String> antes = mesas(t, 1);
+        Partida m1 = service.listarPartidas(t).get(0);
+        Partida m2 = service.listarPartidas(t).get(2); // mesa 2, juego 1
+        service.intercambiar(t, 1, m1.negrasId(), m2.negrasId());
+
+        List<Partida> despues = service.listarPartidas(t);
+        assertEquals(m2.negrasId(), despues.get(0).negrasId());     // ida de la mesa 1
+        assertEquals(m2.negrasId(), (Long) despues.get(1).blancasId()); // vuelta de la mesa 1
+        assertEquals(3, mesas(t, 1).size());
+        assertFalse(antes.equals(mesas(t, 1)));
+    }
+
 }

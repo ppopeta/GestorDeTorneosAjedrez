@@ -50,6 +50,10 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.layout.Region;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.stream.Stream;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
+import javafx.util.StringConverter;
 
 /** Página de un torneo, con pestañas Inscritos · Rondas · Clasificación. */
 public class TorneoDetalleController {
@@ -117,6 +121,8 @@ public class TorneoDetalleController {
     private Button btnEmparejar;
     @FXML
     private Button btnTodosPresentes;
+    @FXML
+    private Button btnIntercambiar;
 
 
     private final TorneoService torneos = AppContext.get().torneos();
@@ -411,6 +417,10 @@ public class TorneoDetalleController {
         btnCerrarRonda.setVisible(enCurso && !cerrada);
         btnCerrarRonda.setManaged(enCurso && !cerrada);
         btnCerrarRonda.setDisable(pendientes > 0);
+        // Suizo: antes de poner resultados, el árbitro puede cambiar los emparejamientos
+        boolean editable = rondas.sePuedeEditar(torneo.id(), numero);
+        btnIntercambiar.setVisible(editable);
+        btnIntercambiar.setManaged(editable);
         // Suizo: cuando todas las rondas jugadas están cerradas, se empareja la siguiente
         boolean emparejar = rondas.faltaEmparejar(torneo.id());
         btnEmparejar.setText("Emparejar ronda " + (rondasActuales.size() + 1));
@@ -652,6 +662,71 @@ public class TorneoDetalleController {
             avisar("No se pudo cerrar la ronda", e);
         }
     }
+    
+    /** Diálogo con dos listas: el árbitro elige a dos jugadores de la ronda y se intercambian. */
+    @FXML
+    private void onIntercambiar() {
+        int numero = rondaVisible;
+        // Los jugadores de la ronda, en orden de mesa (sin repetir: en los dobles cada uno sale dos veces)
+        List<Long> enLaRonda = partidas.stream()
+                .filter(p -> p.numeroRonda() == numero)
+                .flatMap(p -> p.negrasId() == null ? Stream.of(p.blancasId()) : Stream.of(p.blancasId(), p.negrasId()))
+                .distinct().toList();
+        StringConverter<Long> comoNombre = new StringConverter<>() {
+            @Override
+            public String toString(Long id) {
+                return id == null ? "" : nombre(id);
+            }
+
+            @Override
+            public Long fromString(String texto) {
+                return null; // no se escribe a mano
+            }
+        };
+        ComboBox<Long> cmbA = new ComboBox<>(FXCollections.observableArrayList(enLaRonda));
+        ComboBox<Long> cmbB = new ComboBox<>(FXCollections.observableArrayList(enLaRonda));
+        for (ComboBox<Long> c : List.of(cmbA, cmbB)) {
+            c.setConverter(comoNombre);
+            c.setMaxWidth(Double.MAX_VALUE);
+        }
+        Label ayuda = new Label("Cada uno pasa a la mesa y al color del otro. "
+                + "Si eliges a los dos de una misma mesa, se invierten los colores.");
+        ayuda.setWrapText(true);
+        ayuda.setMinHeight(Region.USE_PREF_SIZE); // que el texto largo no se corte con "..."
+        ayuda.getStyleClass().add("nota");
+        VBox contenido = new VBox(10, new Label("Jugador 1"), cmbA, new Label("Jugador 2"), cmbB, ayuda);
+        contenido.setPrefWidth(420);
+
+        Dialog<ButtonType> dialogo = new Dialog<>();
+        dialogo.setTitle("Intercambiar jugadores");
+        dialogo.setHeaderText("Ronda " + numero + ": ¿a quiénes quieres intercambiar?");
+        dialogo.getDialogPane().setContent(contenido);
+        dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        // OK solo se habilita con dos jugadores distintos elegidos
+        dialogo.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(
+                cmbA.valueProperty().isNull().or(cmbB.valueProperty().isNull()).or(cmbA.valueProperty().isEqualTo(cmbB.valueProperty())));
+        if (dialogo.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return;
+        }
+        long a = cmbA.getValue();
+        long b = cmbB.getValue();
+        try {
+            List<String> avisos = rondas.revisarIntercambio(torneo.id(), numero, a, b);
+            if (!avisos.isEmpty()) {
+                Alert confirmar = new Alert(Alert.AlertType.WARNING, String.join("\n", avisos)
+                        + "\n\n¿Intercambiar de todos modos?", ButtonType.CANCEL, ButtonType.OK);
+                confirmar.setHeaderText("Este cambio rompe una regla del suizo");
+                if (confirmar.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+                    return;
+                }
+            }
+            rondas.intercambiar(torneo.id(), numero, a, b);
+        } catch (ValidacionException e) {
+            avisar("No se pudo intercambiar", e);
+        }
+        cargarRondas(numero);
+    }
+    
     @FXML
     private void onEmparejar() {
         try {

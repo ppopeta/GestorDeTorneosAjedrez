@@ -242,6 +242,112 @@ public class RondaService {
         return eraLaUltima;
     }
 
+    // ------------------------------------------------------------- editor manual
+
+    /** ¿Se pueden editar los emparejamientos de esta ronda? (suizo, en curso, ronda abierta y sin resultados) */
+    public boolean sePuedeEditar(long torneoId, int numero) {
+        try {
+            partidasEditables(torneoId, numero);
+            return true;
+        } catch (ValidacionException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Revisa un intercambio SIN hacerlo: devuelve avisos para el árbitro (revanchas, bye repetido).
+     * Lista vacía = el intercambio cumple las reglas.
+     */
+    public List<String> revisarIntercambio(long torneoId, int numero, long a, long b) {
+        List<Partida> deLaRonda = partidasEditables(torneoId, numero);
+        validarJugadores(deLaRonda, a, b);
+        List<Partida> anteriores = rondas.listarPartidas(torneoId).stream()
+                .filter(p -> p.numeroRonda() < numero).toList();
+        Map<Long, String> nombres = new HashMap<>();
+        inscripciones.listar(torneoId).forEach(i -> nombres.put(i.jugadorId(), i.jugador().nombreCompleto()));
+
+        List<String> avisos = new ArrayList<>();
+        for (Partida p : deLaRonda) {
+            if (p.juego() != 1) {
+                continue; // en los dobles, la vuelta tiene a los mismos dos jugadores
+            }
+            long blancas = cambiar(p.blancasId(), a, b);
+            Long negras = p.negrasId() == null ? null : cambiar(p.negrasId(), a, b);
+            if (negras == null && tuvoBye(anteriores, blancas)) {
+                avisos.add(nombres.get(blancas) + " ya tuvo bye en una ronda anterior.");
+            } else if (negras != null && yaJugaron(anteriores, blancas, negras)) {
+                avisos.add(nombres.get(blancas) + " y " + nombres.get(negras) + " ya jugaron entre sí.");
+            }
+        }
+        return avisos;
+    }
+
+    /**
+     * Intercambia el lugar de dos jugadores en una ronda: cada uno pasa a la mesa y al color del otro.
+     * Si están en la misma mesa, equivale a invertir los colores. El bye también se puede mover.
+     * No revisa las reglas: eso lo hace {@link #revisarIntercambio} (el árbitro decide).
+     */
+    public void intercambiar(long torneoId, int numero, long a, long b) {
+        List<Partida> deLaRonda = partidasEditables(torneoId, numero);
+        validarJugadores(deLaRonda, a, b);
+        List<CambioJugadores> cambios = new ArrayList<>();
+        for (Partida p : deLaRonda) {
+            long blancas = cambiar(p.blancasId(), a, b);
+            Long negras = p.negrasId() == null ? null : cambiar(p.negrasId(), a, b);
+            if (blancas != p.blancasId() || !Objects.equals(negras, p.negrasId())) {
+                cambios.add(new CambioJugadores(p.id(), blancas, negras));
+            }
+        }
+        rondas.cambiarJugadores(cambios);
+    }
+
+    /** Partidas de una ronda que se puede editar; si no se puede, explica por qué. */
+    private List<Partida> partidasEditables(long torneoId, int numero) {
+        Torneo t = torneoEnCurso(torneoId);
+        if (t.sistema().esRoundRobin()) {
+            throw new ValidacionException(List.of(
+                    "En round robin los emparejamientos salen de las tablas de Berger y no se editan."));
+        }
+        if (ronda(torneoId, numero).cerrada()) {
+            throw new ValidacionException(List.of("La ronda " + numero + " ya está cerrada."));
+        }
+        List<Partida> deLaRonda = rondas.listarPartidas(torneoId).stream()
+                .filter(p -> p.numeroRonda() == numero).toList();
+        if (deLaRonda.stream().anyMatch(p -> !p.esBye() && !p.pendiente())) {
+            throw new ValidacionException(List.of("Ya hay resultados en la ronda " + numero
+                    + ". Bórralos antes de cambiar los emparejamientos."));
+        }
+        return deLaRonda;
+    }
+
+    private static void validarJugadores(List<Partida> deLaRonda, long a, long b) {
+        if (a == b) {
+            throw new ValidacionException(List.of("Elige dos jugadores distintos."));
+        }
+        for (long id : List.of(a, b)) {
+            boolean juega = deLaRonda.stream().anyMatch(p -> p.blancasId() == id
+                    || (p.negrasId() != null && p.negrasId() == id));
+            if (!juega) {
+                throw new ValidacionException(List.of("Uno de los jugadores no está en esta ronda."));
+            }
+        }
+    }
+
+    /** a ↔ b; cualquier otro id queda igual. */
+    private static long cambiar(long id, long a, long b) {
+        return id == a ? b : id == b ? a : id;
+    }
+
+    private static boolean yaJugaron(List<Partida> partidas, long x, long y) {
+        return partidas.stream().anyMatch(p -> !p.esBye() && p.resultado() != null && p.resultado().cuentaParaElo()
+                && ((p.blancasId() == x && p.negrasId() == y) || (p.blancasId() == y && p.negrasId() == x)));
+    }
+
+    private static boolean tuvoBye(List<Partida> partidas, long id) {
+        return partidas.stream().anyMatch(p -> p.esBye() && p.blancasId() == id);
+    }
+    
+    
     // ------------------------------------------------------------- retiros
 
     /**
