@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import co.fundacion.ajedrez.domain.elo.EloConfig;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import co.fundacion.ajedrez.web.dto.OpcionesTorneoDto;
+import co.fundacion.ajedrez.web.dto.TorneoDatosDto;
+import co.fundacion.ajedrez.web.dto.TorneoFormDto;
 import co.fundacion.ajedrez.domain.model.EstadoTorneo;
 import co.fundacion.ajedrez.domain.model.Jugador;
 import co.fundacion.ajedrez.domain.model.Modalidad;
@@ -119,5 +124,63 @@ class TorneosApiTest {
     @Test
     void unTorneoQueNoExisteEsUnErrorDeValidacion() {
         assertThrows(ValidacionException.class, () -> api.clasificacion(999));
+    }
+    // ---------------------------------------------------------------- formulario
+
+    private static TorneoFormDto suizo(String nombre, double victoria, double tablas, double derrota) {
+        return new TorneoFormDto(nombre, "Sede", "2026-12-12", "", "SUIZO", "RAPIDO", "15+10", 7, true,
+                victoria, tablas, derrota, victoria, List.of("BUCHHOLZ_C1", "BUCHHOLZ"));
+    }
+
+    @Test
+    void lasOpcionesSalenDeLosEnumDeJava() {
+        OpcionesTorneoDto o = api.opciones();
+
+        assertEquals(4, o.sistemas().size());
+        OpcionesTorneoDto.Opcion rr = o.sistemas().stream().filter(s -> s.codigo().equals("ROUND_ROBIN"))
+                .findFirst().orElseThrow();
+        assertTrue(rr.roundRobin());
+        assertEquals(List.of("SONNEBORN_BERGER", "ENCUENTRO_DIRECTO", "VICTORIAS"), rr.porDefecto());
+        assertEquals("Bu-1", o.desempates().get(0).abreviatura());
+    }
+
+    @Test
+    void crearYLeerDevuelvenLoMismoQueSeEnvio() {
+        TorneoDatosDto creado = api.crear(suizo("  Abierto infantil ", 3, 2, 1));
+
+        assertEquals("BORRADOR", creado.estadoCodigo());
+        assertTrue(creado.editable());
+        TorneoFormDto d = api.datos(creado.id()).datos();
+        assertEquals("Abierto infantil", d.nombre());
+        assertEquals("2026-12-12", d.fechaInicio());
+        assertEquals(null, d.fechaFin()); // "" llega como sin fecha
+        assertEquals(3.0, d.victoria());
+        assertEquals(2.0, d.tablas());
+        assertEquals(List.of("BUCHHOLZ_C1", "BUCHHOLZ"), d.desempates());
+    }
+
+    @Test
+    void unaPuntuacionImposibleEsUnErrorDeValidacion() {
+        ValidacionException e = assertThrows(ValidacionException.class, () -> api.crear(suizo("X", 1, 1, 0)));
+        assertTrue(e.errores().get(0).startsWith("Puntuación inválida"));
+    }
+
+    @Test
+    void despuesDeIniciadoNoSePuedeCambiarElSistema() {
+        long t = torneo("Round robin", LocalDate.of(2026, 12, 12));
+        for (String n : List.of("Ana", "Beto")) {
+            long id = jugador(n, "Paz", 1700);
+            inscripciones.inscribir(t, id);
+            inscripciones.marcarPresente(t, id, true);
+        }
+        rondas.iniciar(t);
+
+        TorneoDatosDto datos = api.datos(t);
+        assertFalse(datos.editable());
+        TorneoFormDto d = datos.datos();
+        TorneoFormDto aSuizo = new TorneoFormDto(d.nombre(), d.lugar(), d.fechaInicio(), d.fechaFin(), "SUIZO",
+                d.modalidad(), d.ritmo(), 5, d.valederoElo(), d.victoria(), d.tablas(), d.derrota(), d.bye(),
+                d.desempates());
+        assertThrows(ValidacionException.class, () -> api.actualizar(t, aSuizo));
     }
 }

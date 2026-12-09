@@ -4,6 +4,7 @@ import co.fundacion.ajedrez.infra.AppContext;
 import co.fundacion.ajedrez.service.ValidacionException;
 import co.fundacion.ajedrez.web.api.TorneosApi;
 import co.fundacion.ajedrez.web.dto.JugadorFormDto;
+import co.fundacion.ajedrez.web.dto.TorneoFormDto;
 import co.fundacion.ajedrez.web.api.JugadoresApi;
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
@@ -32,6 +33,10 @@ public final class ServidorWeb {
 
         // ---- torneos
         app.get("/api/torneos", c -> c.json(torneos.listar()));
+        app.get("/api/torneos/opciones", c -> c.json(torneos.opciones())); // antes que {id}: "opciones" no es un número
+        app.get("/api/torneos/{id}", c -> c.json(torneos.datos(id(c))));
+        app.post("/api/torneos", c -> c.status(201).json(torneos.crear(c.bodyAsClass(TorneoFormDto.class))));
+        app.put("/api/torneos/{id}", c -> c.json(torneos.actualizar(id(c), c.bodyAsClass(TorneoFormDto.class))));
         app.get("/api/torneos/{id}/clasificacion", c -> c.json(torneos.clasificacion(id(c))));
     
         // ---- jugadores

@@ -39,3 +39,10 @@ export function mesAnio(fecha: string): string {
   const [anio, mes] = fecha.split('-').map(Number)
   return `${MESES[mes - 1]} ${anio}`
 }
+
+/** La fecha de hoy como "2026-12-09", en la hora local (toISOString usa UTC: de noche daría mañana). */
+export function hoyIso(): string {
+  const d = new Date()
+  const dos = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`
+}

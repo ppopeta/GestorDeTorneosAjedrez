@@ -19,13 +19,13 @@ const visibles = computed(() =>
   anio.value === null ? torneos.value : torneos.value.filter((t) => t.fechaInicio.startsWith(String(anio.value))),
 )
 
-// Qué invita a hacer cada estado. Por ahora todas llevan a la clasificación:
-// en el sprint 6 cada una abrirá su pantalla (rondas, aplicar Elo, editar).
-const acciones: Record<EstadoCodigo, string> = {
-  BORRADOR: 'Editar',
-  EN_CURSO: 'Abrir',
-  FINALIZADO: 'Aplicar Elo',
-  ELO_APLICADO: 'Ver',
+// Qué invita a hacer cada estado y adónde lleva. En el sprint 6 "Abrir" y "Aplicar Elo"
+// tendrán su propia pantalla; por ahora llevan a la clasificación.
+const acciones: Record<EstadoCodigo, { texto: string; ruta: (id: number) => string }> = {
+  BORRADOR: { texto: 'Editar', ruta: (id) => `/torneos/${id}/editar` },
+  EN_CURSO: { texto: 'Abrir', ruta: (id) => `/torneos/${id}/clasificacion` },
+  FINALIZADO: { texto: 'Aplicar Elo', ruta: (id) => `/torneos/${id}/clasificacion` },
+  ELO_APLICADO: { texto: 'Ver', ruta: (id) => `/torneos/${id}/clasificacion` },
 }
 
 onMounted(async () => {
@@ -46,9 +46,7 @@ onMounted(async () => {
       <h1>Torneos</h1>
       <p>Crea, continúa o cierra los torneos de la fundación.</p>
     </div>
-    <button class="boton boton-primario" disabled title="Llega con la pantalla de nuevo torneo">
-      + Nuevo torneo
-    </button>
+    <RouterLink to="/torneos/nuevo" class="boton boton-primario">+ Nuevo torneo</RouterLink>
   </div>
 
   <section class="tarjeta" aria-labelledby="todos">
@@ -88,7 +86,7 @@ onMounted(async () => {
             <td class="num">{{ t.jugadores }}</td>
             <td><EtiquetaEstado :codigo="t.estadoCodigo" /></td>
             <td class="accion">
-              <RouterLink :to="`/torneos/${t.id}/clasificacion`">{{ acciones[t.estadoCodigo] }}</RouterLink>
+              <RouterLink :to="acciones[t.estadoCodigo].ruta(t.id)">{{ acciones[t.estadoCodigo].texto }}</RouterLink>
             </td>
           </tr>
         </tbody>

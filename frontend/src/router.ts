@@ -3,6 +3,7 @@ import TorneosVista from './vistas/TorneosVista.vue'
 import ClasificacionVista from './vistas/torneo/ClasificacionVista.vue'
 import ProximamenteVista from './vistas/ProximamenteVista.vue'
 import JugadoresVista from './vistas/JugadoresVista.vue'
+import TorneoFormularioVista from './vistas/torneo/TorneoFormularioVista.vue'
 
 /**
  * Las pantallas de la app. Modo "hash" (/#/torneos): el servidor solo sirve index.html
@@ -13,6 +14,9 @@ export const router = createRouter({
   routes: [
     { path: '/', redirect: '/torneos' },
     { path: '/torneos', component: TorneosVista },
+    // "nuevo" va antes que ":id": si no, /torneos/nuevo se leería como el torneo con id "nuevo"
+    { path: '/torneos/nuevo', component: TorneoFormularioVista },
+    { path: '/torneos/:id/editar', component: TorneoFormularioVista, props: true },
     // props: true → el :id de la ruta llega como prop "id" a la vista
     { path: '/torneos/:id/clasificacion', component: ClasificacionVista, props: true },
     { path: '/jugadores', component: JugadoresVista },
