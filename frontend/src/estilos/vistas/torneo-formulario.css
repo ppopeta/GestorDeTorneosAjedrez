@@ -1,0 +1,240 @@
+/* Crear / editar torneo (vistas/torneo/TorneoFormularioVista.vue) */
+.titulo {
+  margin-top: 8px;
+}
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.columnas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.reglas {
+  flex: 3 1 480px;
+  min-width: 0;
+  gap: 22px;
+}
+.desempates {
+  flex: 2 1 320px;
+  min-width: 0;
+  gap: 12px;
+}
+
+/* ---- campos */
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.campo {
+  flex: 1 1 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.campo.ancho {
+  flex: 2 1 300px;
+}
+.campo input,
+.campo select {
+  width: 100%;
+  min-height: 42px;
+  font-weight: 400;
+}
+.campo input:disabled,
+.campo select:disabled {
+  background: var(--fondo);
+  color: var(--suave);
+}
+.campo small,
+.ayuda {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--suave);
+}
+input:focus,
+select:focus {
+  outline: 2px solid var(--verde);
+  outline-offset: -1px;
+}
+
+/* ---- tarjetas de sistema */
+.sistemas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sistema {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  margin: 1px; /* compensa el borde de 2px del elegido para que nada salte */
+  padding: 14px 16px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+.sistema strong {
+  font-size: 15px;
+}
+.sistema span {
+  font-size: 13px;
+  color: var(--suave);
+}
+.sistema.elegido {
+  margin: 0;
+  border: 2px solid var(--verde);
+  background: #f1f7f3;
+}
+.sistema:disabled {
+  cursor: default;
+}
+.sistema:disabled:not(.elegido) {
+  opacity: 0.5;
+}
+
+/* ---- valedero */
+.casilla {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+.casilla input {
+  width: 20px;
+  height: 20px;
+  min-height: auto;
+  margin: 0;
+  accent-color: var(--verde);
+}
+.casilla span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.casilla small {
+  font-size: 13px;
+  color: var(--suave);
+}
+
+/* ---- puntuación */
+.puntuacion {
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.puntuacion legend {
+  padding: 0;
+  margin-bottom: 12px;
+}
+.puntuacion .campo {
+  flex: 1 1 90px;
+  font-weight: 400;
+}
+.atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.atajo {
+  padding: 6px 14px;
+  border: 1px solid var(--borde-campo);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.atajo.elegido {
+  border-color: var(--verde);
+  background: var(--verde-claro);
+  color: var(--verde-oscuro);
+  font-weight: 600;
+}
+
+/* ---- desempates */
+.desempates ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.desempates li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+.n {
+  width: 18px;
+  font-weight: 700;
+  color: var(--verde);
+}
+.nombre {
+  flex-grow: 1;
+}
+.mini {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--borde-campo);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.mini:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.agregar {
+  display: flex;
+  gap: 8px;
+}
+.agregar select {
+  flex-grow: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+
+/* ---- avisos y botones */
+.aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.aviso.error {
+  padding-left: 30px;
+  background: #fdecea;
+  color: var(--rojo);
+}
+.aviso.info {
+  background: var(--estado-borrador);
+  color: var(--estado-borrador-texto);
+}
+.botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

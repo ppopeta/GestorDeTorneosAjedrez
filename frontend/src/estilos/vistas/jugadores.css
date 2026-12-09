@@ -1,0 +1,167 @@
+/* Pantalla Jugadores (vistas/JugadoresVista.vue): lista a la izquierda, ficha a la derecha */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Dos columnas que se apilan si la ventana es angosta */
+.columnas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.lista {
+  flex: 3 1 480px;
+  min-width: 0;
+  padding: 20px;
+  gap: 14px;
+}
+.ficha {
+  flex: 2 1 340px;
+  min-width: 0;
+  gap: 18px;
+}
+
+/* ---- filtros */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.campo {
+  flex: 0 1 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--suave);
+}
+.campo.buscar {
+  flex: 1 1 180px;
+}
+.campo input,
+.campo select {
+  width: 100%; /* que el campo se ajuste a su etiqueta, no al revés */
+  min-height: 40px;
+  font-size: 14px;
+}
+
+/* ---- tabla */
+table {
+  min-width: 440px;
+}
+td {
+  padding: 6px 10px;
+}
+th {
+  padding: 8px 10px;
+}
+.nombre {
+  min-height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+.nombre:hover {
+  color: var(--verde);
+}
+.elo {
+  font-weight: 600;
+}
+.elo.suave {
+  font-weight: 400;
+}
+.elegido td,
+tbody tr.elegido:hover td {
+  background: var(--verde-claro);
+}
+
+/* ---- ficha */
+.ficha-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ficha-cabecera p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.pequeno {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.ratings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.rating {
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rating span {
+  font-size: 12px;
+  color: var(--suave);
+}
+.rating strong {
+  font-family: var(--fuente-titulos);
+  font-size: 22px;
+}
+/* La modalidad elegida en "Elo de": borde verde de 2px (y 1px menos de relleno para que no salte) */
+.rating.activo {
+  border: 2px solid var(--verde);
+  padding: 11px;
+}
+.rating.activo span {
+  color: var(--verde-oscuro);
+}
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bloque h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.bloque p {
+  margin: 0;
+  font-size: 13px;
+}
+.extremos {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.torneo {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borde-fila);
+}
+.torneo span:last-child {
+  white-space: nowrap;
+}
+.sube {
+  color: var(--verde-oscuro);
+}
+.baja {
+  color: var(--rojo);
+}

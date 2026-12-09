@@ -1,0 +1,167 @@
+/* Estilos comunes a todas las pantallas: tipografía, tarjetas, botones, tablas. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  font-size: 14px;
+  background: var(--fondo);
+  color: var(--texto);
+}
+a {
+  color: var(--verde);
+}
+a:hover {
+  color: var(--verde-oscuro);
+}
+
+/* ---- títulos */
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+}
+h1 {
+  font-size: 30px;
+  font-weight: 700;
+}
+h2 {
+  font-size: 22px;
+}
+/* Título de una tarjeta ("Todos los torneos"): Inter, más pequeño */
+.titulo-seccion {
+  font-family: var(--fuente);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* ---- encabezado de cada pantalla: título + descripción a la izquierda, acciones a la derecha */
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.encabezado p {
+  margin: 4px 0 0;
+  color: var(--suave);
+}
+
+/* ---- tarjetas */
+.tarjeta {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---- botones (sirve para <button> y para <a> / RouterLink) */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--alto-boton);
+  padding: 0 20px;
+  border-radius: var(--radio-boton);
+  border: 1px solid var(--verde);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.boton-primario {
+  background: var(--verde);
+  color: #fff;
+}
+.boton-primario:hover {
+  background: var(--verde-oscuro);
+  color: #fff;
+}
+.boton-secundario {
+  background: transparent;
+  color: var(--verde);
+}
+/* Botón blanco con borde gris (acciones secundarias: "Importar CSV", "Editar") */
+.boton-neutro {
+  background: #fff;
+  border-color: var(--borde-campo);
+  color: var(--texto);
+}
+.boton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- campos */
+input,
+select {
+  min-height: var(--alto-campo);
+  padding: 0 10px;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio-campo);
+  font: inherit;
+  color: var(--texto);
+  background: #fff;
+}
+
+/* ---- pastilla (etiqueta redondeada); los colores por estado están en componentes/etiqueta-estado.css */
+.pildora {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--estado-cerrado);
+  color: var(--estado-cerrado-texto);
+  font-family: var(--fuente);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- tablas */
+.tabla-contenedor {
+  overflow-x: auto; /* en ventanas angostas la tabla se desplaza en vez de romperse */
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--borde);
+}
+td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--borde-fila);
+}
+tbody tr:hover td {
+  background: #fafbf9;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- textos */
+.suave {
+  color: var(--suave);
+}
+.error {
+  color: var(--rojo);
+}
+/* Solo para lectores de pantalla (p. ej. el encabezado de la columna de acciones) */
+.solo-lector {
+  position: absolute;
+  left: -9999px;
+}

@@ -1,0 +1,122 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { obtenerResumen } from '../api/resumen'
+import { listarTorneos } from '../api/torneos'
+import EtiquetaEstado from '../componentes/EtiquetaEstado.vue'
+import TorneoEnCursoTarjeta from '../componentes/TorneoEnCursoTarjeta.vue'
+import type { Resumen } from '../tipos/Resumen'
+import type { EstadoCodigo, TorneoResumen } from '../tipos/Torneo'
+import { entero, rangoFechas, sistemaConRondas } from '../utilidades/formatos'
+
+const torneos = ref<TorneoResumen[]>([])
+const resumen = ref<Resumen | null>(null)
+const error = ref('')
+const cargando = ref(true)
+
+// Filtro por año: los años que tienen torneos, del más reciente al más antiguo
+const anio = ref<number | null>(null)
+const anios = computed(() =>
+  [...new Set(torneos.value.map((t) => Number(t.fechaInicio.slice(0, 4))))].sort((a, b) => b - a),
+)
+const visibles = computed(() =>
+  anio.value === null ? torneos.value : torneos.value.filter((t) => t.fechaInicio.startsWith(String(anio.value))),
+)
+
+// Qué invita a hacer cada estado y adónde lleva. En el sprint 6 "Abrir" y "Aplicar Elo"
+// tendrán su propia pantalla; por ahora llevan a la clasificación.
+const acciones: Record<EstadoCodigo, { texto: string; ruta: (id: number) => string }> = {
+  BORRADOR: { texto: 'Editar', ruta: (id) => `/torneos/${id}/editar` },
+  EN_CURSO: { texto: 'Abrir', ruta: (id) => `/torneos/${id}/clasificacion` },
+  FINALIZADO: { texto: 'Aplicar Elo', ruta: (id) => `/torneos/${id}/clasificacion` },
+  ELO_APLICADO: { texto: 'Ver', ruta: (id) => `/torneos/${id}/clasificacion` },
+}
+
+onMounted(async () => {
+  try {
+    // Las dos peticiones salen a la vez y se espera a que lleguen ambas
+    const [lista, cifras] = await Promise.all([listarTorneos(), obtenerResumen()])
+    torneos.value = lista
+    resumen.value = cifras
+    anio.value = anios.value[0] ?? null // arranca en el año más reciente
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    cargando.value = false
+  }
+})
+</script>
+
+<template>
+  <div class="encabezado">
+    <div>
+      <h1>Torneos</h1>
+      <p>Crea, continúa o cierra los torneos de la fundación.</p>
+    </div>
+    <RouterLink to="/torneos/nuevo" class="boton boton-primario">+ Nuevo torneo</RouterLink>
+  </div>
+
+  <div v-if="resumen" class="cifras">
+    <div class="tarjeta cifra">
+      <span>Jugadores activos</span>
+      <strong>{{ entero(resumen.jugadoresActivos) }}</strong>
+    </div>
+    <div class="tarjeta cifra">
+      <span>Torneos en {{ resumen.anio }}</span>
+      <strong>{{ entero(resumen.torneosDelAnio) }}</strong>
+    </div>
+    <div class="tarjeta cifra">
+      <span>Partidas valederas para Elo</span>
+      <strong>{{ entero(resumen.partidasElo) }}</strong>
+    </div>
+  </div>
+
+  <TorneoEnCursoTarjeta v-if="resumen?.enCurso" :torneo="resumen.enCurso" />
+
+  <section class="tarjeta" aria-labelledby="todos">
+    <div class="cabecera-tabla">
+      <h2 id="todos" class="titulo-seccion">Todos los torneos</h2>
+      <label v-if="anios.length > 1" class="filtro">
+        Año
+        <select v-model="anio">
+          <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
+        </select>
+      </label>
+    </div>
+
+    <p v-if="error" class="error">{{ error }}</p>
+    <p v-else-if="cargando" class="suave">Cargando…</p>
+    <p v-else-if="torneos.length === 0" class="suave">No hay torneos todavía.</p>
+
+    <div v-else class="tabla-contenedor">
+      <table>
+        <thead>
+          <tr>
+            <th>Torneo</th>
+            <th>Fecha</th>
+            <th>Sistema</th>
+            <th>Modalidad</th>
+            <th class="num">Jugadores</th>
+            <th>Estado</th>
+            <th><span class="solo-lector">Acción</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="t in visibles" :key="t.id">
+            <td class="nombre">{{ t.nombre }}</td>
+            <td class="suave fecha">{{ rangoFechas(t.fechaInicio, t.fechaFin) }}</td>
+            <td class="sistema">{{ sistemaConRondas(t.sistema, t.rondas) }}</td>
+            <td>{{ t.modalidad }}</td>
+            <td class="num">{{ t.jugadores }}</td>
+            <td><EtiquetaEstado :codigo="t.estadoCodigo" /></td>
+            <td class="accion">
+              <RouterLink :to="acciones[t.estadoCodigo].ruta(t.id)">{{ acciones[t.estadoCodigo].texto }}</RouterLink>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</template>
+
+<style scoped src="../estilos/vistas/torneos.css"></style>

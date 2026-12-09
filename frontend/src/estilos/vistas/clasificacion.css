@@ -1,0 +1,13 @@
+/* Pantalla Clasificación (vistas/torneo/ClasificacionVista.vue) */
+.volver {
+  color: var(--verde);
+  font-weight: 600;
+  text-decoration: none;
+}
+.retirado td {
+  color: var(--suave);
+}
+.leyenda {
+  font-size: 13px;
+  margin: 16px 0 0;
+}

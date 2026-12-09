@@ -1,0 +1,46 @@
+/* Tarjeta "En curso" (componentes/TorneoEnCursoTarjeta.vue) */
+.en-curso {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.datos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 260px;
+}
+.datos p {
+  margin: 0;
+}
+.en-curso-pildora {
+  align-self: flex-start;
+  background: var(--estado-en-curso);
+  color: var(--estado-en-curso-texto);
+}
+.progreso {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 260px;
+  max-width: 360px;
+  flex-grow: 1;
+}
+.progreso-textos {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.barra {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--borde);
+  overflow: hidden;
+}
+.relleno {
+  height: 100%;
+  background: var(--verde);
+  transition: width 0.3s;
+}

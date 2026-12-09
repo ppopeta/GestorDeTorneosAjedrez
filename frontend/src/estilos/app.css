@@ -1,0 +1,52 @@
+/* Marco de la app: menú lateral y área de contenido (App.vue) */
+.pagina {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+}
+.menu {
+  background: var(--menu);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.marca {
+  font-family: var(--fuente-titulos);
+  font-size: 19px;
+  font-weight: 700;
+  color: #fff;
+  padding: 4px 12px 24px;
+}
+.menu a {
+  display: block;
+  padding: 12px;
+  border-radius: var(--radio-boton);
+  color: var(--menu-texto);
+  text-decoration: none;
+}
+.menu a:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.menu a.activo {
+  background: var(--verde);
+  color: #fff;
+  font-weight: 600;
+}
+/* Empuja el pie del menú hasta abajo */
+.espacio {
+  flex-grow: 1;
+}
+.pie {
+  font-size: 12px;
+  color: var(--menu-pie);
+  padding: 12px;
+  line-height: 1.5;
+}
+.contenido {
+  min-width: 0; /* deja que las tablas anchas se desplacen dentro y no estiren la página */
+  padding: 32px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
