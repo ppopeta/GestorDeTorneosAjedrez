@@ -21,3 +21,5 @@ Thumbs.db
 frontend/node_modules/
 # Lo genera "npm run build": no se sube, se compila
 src/main/resources/web/
+# Node que descarga frontend-maven-plugin
+frontend/node/
