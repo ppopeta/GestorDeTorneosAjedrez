@@ -1,0 +1,19 @@
+/* Pantalla Torneos (vistas/TorneosVista.vue) */
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.torneo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: inherit;
+  text-decoration: none;
+}
+.torneo:hover {
+  border-color: var(--verde);
+}
+.torneo .pildora {
+  margin-left: auto;
+}

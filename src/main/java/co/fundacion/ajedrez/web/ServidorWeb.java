@@ -40,9 +40,12 @@ public final class ServidorWeb {
                 c -> c.json(clasificacion(c.pathParamAsClass("id", Long.class).get())));
     }
 
-    /** Arranca en un puerto libre (el sistema elige) y devuelve cuál fue. */
+    /**
+     * Arranca y devuelve el puerto. Normalmente el sistema elige uno libre (puerto 0); en desarrollo
+     * se fija con -Dajedrez.puerto=7070 para que Vite (npm run dev) sepa adónde mandar /api.
+     */
     public int iniciar() {
-        app.start("127.0.0.1", 0);
+        app.start("127.0.0.1", Integer.getInteger("ajedrez.puerto", 0));
         return app.port();
     }
 

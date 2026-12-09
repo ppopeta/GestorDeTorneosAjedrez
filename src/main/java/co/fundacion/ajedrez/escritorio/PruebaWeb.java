@@ -24,7 +24,7 @@ public class PruebaWeb extends Application {
     public void start(Stage stage) {
         int puerto = servidor.iniciar();
         WebView web = new WebView();
-        web.getEngine().load("http://127.0.0.1:" + puerto + "/prueba.html");
+        web.getEngine().load("http://127.0.0.1:" + puerto + "/index.html");
         stage.setTitle("Ajedrez Fundación · prueba web (puerto " + puerto + ")");
         stage.setScene(new Scene(web, 1200, 800));
         stage.show();

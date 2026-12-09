@@ -19,6 +19,7 @@
         <junit.version>5.11.3</junit.version>
 
         <main.class>co.fundacion.ajedrez.Launcher</main.class>
+        <ajedrez.puerto>0</ajedrez.puerto>
     </properties>
 
     <dependencies>
@@ -98,7 +99,8 @@
                 <configuration>
                     <mainClass>${main.class}</mainClass>
                     <options>
-                       <option>--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web</option>
+                        <option>--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web</option>
+                        <option>-Dajedrez.puerto=${ajedrez.puerto}</option>
                     </options>
                 </configuration>
             </plugin>

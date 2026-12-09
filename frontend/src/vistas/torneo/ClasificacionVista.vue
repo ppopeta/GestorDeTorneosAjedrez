@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+import { obtenerClasificacion } from '../../api/torneos'
+import type { Clasificacion } from '../../tipos/Torneo'
+import { puntos } from '../../utilidades/formatos'
+
+// Llega desde la ruta /torneos/:id/clasificacion (props: true en router.ts)
+const props = defineProps<{ id: string }>()
+
+const datos = ref<Clasificacion | null>(null)
+const error = ref('')
+
+async function cargar() {
+  try {
+    error.value = ''
+    datos.value = await obtenerClasificacion(props.id)
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
+// immediate: carga al abrir; y vuelve a cargar si cambia el id en la URL
+watch(() => props.id, cargar, { immediate: true })
+</script>
+
+<template>
+  <RouterLink to="/torneos" class="volver">← Torneos</RouterLink>
+  <p v-if="error" class="error">{{ error }}</p>
+
+  <section v-if="datos" class="tarjeta">
+    <h2>
+      {{ datos.torneo }} <span class="pildora">{{ datos.estado }}</span>
+    </h2>
+    <p v-if="datos.filas.length === 0" class="suave">Sin jugadores.</p>
+    <table v-else>
+      <thead>
+        <tr>
+          <th>POS.</th>
+          <th>JUGADOR</th>
+          <th class="num">PTS</th>
+          <th v-for="d in datos.desempates" :key="d.codigo" class="num" :title="d.nombre">
+            {{ d.abreviatura.toUpperCase() }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="f in datos.filas" :key="f.jugadorId" :class="{ retirado: f.retirado }">
+          <td>{{ f.posicion }}</td>
+          <td>
+            <strong>{{ f.nombre }}</strong> ({{ f.elo ?? '—' }})
+            <span v-if="f.retirado" class="suave"> · retirado</span>
+          </td>
+          <td class="num"><strong>{{ puntos(f.puntos) }}</strong></td>
+          <td v-for="d in datos.desempates" :key="d.codigo" class="num">
+            {{ puntos(f.desempates[d.codigo] ?? 0) }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="suave leyenda">
+      Desempates en este orden:
+      <span v-for="(d, i) in datos.desempates" :key="d.codigo">
+        {{ d.abreviatura }} = {{ d.nombre }}<template v-if="i < datos.desempates.length - 1"> · </template>
+      </span>
+    </p>
+  </section>
+</template>
+
+<style scoped src="../../estilos/vistas/clasificacion.css"></style>

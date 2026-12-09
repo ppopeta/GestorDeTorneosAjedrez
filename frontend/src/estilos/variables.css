@@ -1,0 +1,13 @@
+/* Colores y medidas de la app (salen de los prototipos). Se usan con var(--nombre). */
+:root {
+  --fondo: #f4f3ef;
+  --tarjeta: #ffffff;
+  --borde: #e3e1da;
+  --texto: #1f2a33;
+  --suave: #5b6470;
+  --menu: #1f2a33;
+  --verde: #2e6b4f;
+  --verde-claro: #e5f1ea;
+  --rojo: #b42318;
+  --radio: 12px;
+}
