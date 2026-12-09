@@ -176,6 +176,8 @@ public class TorneoDetalleController {
         btnTodosPresentes.setVisible(borrador); // la asistencia solo se marca antes de iniciar
         btnTodosPresentes.setManaged(borrador);
         actualizarBotonQuitar();
+        lstDisponibles.setDisable(!borrador);
+        txtBuscar.setDisable(!borrador);
         if (!borrador) {
             lblAyudaInscribir.setText("El torneo ya inició: no se pueden agregar jugadores.");
         }
