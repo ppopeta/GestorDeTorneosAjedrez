@@ -33,6 +33,28 @@
             <artifactId>javafx-fxml</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+            <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-web</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+
+        <!-- Servidor web local y JSON -->
+        <dependency>
+            <groupId>io.javalin</groupId>
+            <artifactId>javalin</artifactId>
+            <version>6.4.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.18.2</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>2.0.16</version>
+        </dependency>
 
         <!-- Base de datos local (un solo archivo .db) -->
         <dependency>
@@ -76,7 +98,7 @@
                 <configuration>
                     <mainClass>${main.class}</mainClass>
                     <options>
-                        <option>--enable-native-access=ALL-UNNAMED,javafx.graphics</option>
+                       <option>--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web</option>
                     </options>
                 </configuration>
             </plugin>
