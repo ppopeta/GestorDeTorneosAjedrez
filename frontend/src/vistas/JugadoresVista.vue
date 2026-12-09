@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { listarJugadores, obtenerJugador } from '../api/jugadores'
 import GraficaElo from '../componentes/GraficaElo.vue'
+import FormularioJugador from '../componentes/FormularioJugador.vue'
 import type { JugadorDetalle, JugadorResumen, ModalidadCodigo } from '../tipos/Jugador'
 import { mesAnio, puntos, variacion } from '../utilidades/formatos'
 import { normalizar } from '../utilidades/texto'
@@ -57,9 +58,20 @@ const sinRating = computed(() => jugadores.value.filter((j) => elo(j) === null).
 const seleccionado = ref<JugadorDetalle | null>(null)
 const errorFicha = ref('')
 
+// ---- qué muestra la columna derecha: la ficha o el formulario
+const modo = ref<'ficha' | 'nuevo' | 'editar'>('ficha')
+
+/** Al guardar: recarga la lista (el nombre o el Elo pudieron cambiar) y muestra la ficha guardada */
+async function alGuardar(ficha: JugadorDetalle) {
+  jugadores.value = await listarJugadores()
+  seleccionado.value = ficha
+  modo.value = 'ficha'
+}
+
 async function seleccionar(id: number) {
   try {
     errorFicha.value = ''
+    modo.value = 'ficha' // si estaba editando a otro, se cancela
     seleccionado.value = await obtenerJugador(id)
   } catch (e) {
     errorFicha.value = (e as Error).message
@@ -101,7 +113,7 @@ onMounted(async () => {
     </div>
     <div class="acciones">
       <button class="boton boton-neutro" disabled title="Llega en un próximo paso">Importar CSV</button>
-      <button class="boton boton-primario" disabled title="Llega en el próximo paso">+ Nuevo jugador</button>
+      <button class="boton boton-primario" :disabled="modo !== 'ficha'" @click="modo = 'nuevo'">+ Nuevo jugador</button>
     </div>
   </div>
 
@@ -164,7 +176,16 @@ onMounted(async () => {
 
     <!-- ======== ficha ======== -->
     <aside class="tarjeta ficha" aria-label="Ficha del jugador">
-      <p v-if="errorFicha" class="error">{{ errorFicha }}</p>
+      <!-- :key hace que el formulario se cree de nuevo (vacío o con otros datos) cada vez que se abre -->
+      <FormularioJugador
+        v-if="modo !== 'ficha'"
+        :key="modo + (seleccionado?.id ?? '')"
+        :jugador="modo === 'editar' ? seleccionado : null"
+        @guardado="alGuardar"
+        @cancelar="modo = 'ficha'"
+      />
+
+      <p v-else-if="errorFicha" class="error">{{ errorFicha }}</p>
       <p v-else-if="!seleccionado" class="suave">Elige un jugador de la lista.</p>
 
       <template v-else>
@@ -176,7 +197,7 @@ onMounted(async () => {
               <template v-if="seleccionado.edad !== null"> · {{ seleccionado.edad }} años</template>
             </p>
           </div>
-          <button class="boton boton-neutro pequeno" disabled title="Llega en el próximo paso">Editar</button>
+          <button class="boton boton-neutro pequeno" @click="modo = 'editar'">Editar</button>
         </div>
 
         <div class="ratings">

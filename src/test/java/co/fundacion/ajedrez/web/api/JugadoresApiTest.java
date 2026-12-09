@@ -22,6 +22,10 @@ import co.fundacion.ajedrez.repository.TorneoRepository;
 import co.fundacion.ajedrez.service.EloService;
 import co.fundacion.ajedrez.service.InscripcionService;
 import co.fundacion.ajedrez.service.JugadorService;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import co.fundacion.ajedrez.web.dto.DuplicadoDto;
+import co.fundacion.ajedrez.web.dto.JugadorFormDto;
 import co.fundacion.ajedrez.service.RondaService;
 import co.fundacion.ajedrez.service.TorneoService;
 import co.fundacion.ajedrez.service.ValidacionException;
@@ -126,5 +130,59 @@ class JugadoresApiTest {
     @Test
     void unJugadorQueNoExisteEsUnErrorDeValidacion() {
         assertThrows(ValidacionException.class, () -> api.detalle(999));
+    }
+    // ---------------------------------------------------------------- formulario
+
+    private static JugadorFormDto form(String nombres, String apellidos, String documento, String nacimiento,
+                                       Integer rapido, boolean confirmar) {
+        return new JugadorFormDto(nombres, apellidos, documento, nacimiento, "F", "  ", null, null, true,
+                null, rapido, null, confirmar);
+    }
+
+    @Test
+    void crearConvierteElFormularioYDevuelveLaFicha() {
+        JugadorDetalleDto ficha = api.crear(form("  laura ", "GÓMEZ", "1061", "2014-05-20", 1750, false));
+
+        assertEquals("Laura Gómez", ficha.nombre()); // el servicio capitaliza
+        assertEquals("2014-05-20", ficha.fechaNacimiento());
+        assertNull(ficha.club()); // "  " llega como null
+        assertEquals(1750, ficha.ratings().get(1).elo());
+        assertEquals(1600, ficha.ratings().get(0).elo()); // sin Elo clásico → Elo inicial
+    }
+
+    @Test
+    void losDuplicadosSeAvisanAntesDeGuardar() {
+        long ana = jugador("Ana", "Paz", LocalDate.of(2015, 3, 2), 1700);
+
+        List<DuplicadoDto> mismoNombre = api.duplicados(null, form("Ana", "Paz", null, null, null, false));
+        assertEquals(1, mismoNombre.size());
+        assertEquals(ana, mismoNombre.get(0).id());
+        assertEquals(false, mismoNombre.get(0).bloqueante());
+
+        // Editando a la misma Ana no se compara consigo misma
+        assertTrue(api.duplicados(ana, form("Ana", "Paz", null, null, null, false)).isEmpty());
+
+        // Sin confirmar no guarda; confirmando sí
+        assertThrows(ValidacionException.class, () -> api.crear(form("Ana", "Paz", null, null, null, false)));
+        api.crear(form("Ana", "Paz", null, null, null, true));
+        assertEquals(2, api.listar().size());
+    }
+
+    @Test
+    void actualizarCambiaLosDatosYRespetaElEloQueYaSeCalcula() {
+        long id = jugador("Ana", "Paz", LocalDate.of(2015, 3, 2), 1700);
+
+        JugadorDetalleDto ficha = api.actualizar(id, form("Ana María", "Paz", "99", "2015-03-02", 1720, false));
+
+        assertEquals("Ana María Paz", ficha.nombre());
+        assertEquals("99", ficha.documento());
+        assertEquals(1720, ficha.ratings().get(1).elo()); // sin partidas valederas todavía se puede corregir
+    }
+
+    @Test
+    void unaFechaMalEscritaEsUnErrorDeValidacionYNoUnaExcepcionCualquiera() {
+        ValidacionException e = assertThrows(ValidacionException.class,
+                () -> api.crear(form("Ana", "Paz", null, "02/03/2015", null, false)));
+        assertEquals(List.of("La fecha de nacimiento no es válida."), e.errores());
     }
 }

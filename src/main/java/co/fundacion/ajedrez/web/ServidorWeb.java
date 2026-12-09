@@ -3,6 +3,7 @@ package co.fundacion.ajedrez.web;
 import co.fundacion.ajedrez.infra.AppContext;
 import co.fundacion.ajedrez.service.ValidacionException;
 import co.fundacion.ajedrez.web.api.TorneosApi;
+import co.fundacion.ajedrez.web.dto.JugadorFormDto;
 import co.fundacion.ajedrez.web.api.JugadoresApi;
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
@@ -36,6 +37,11 @@ public final class ServidorWeb {
         // ---- jugadores
         app.get("/api/jugadores", c -> c.json(jugadores.listar()));
         app.get("/api/jugadores/{id}", c -> c.json(jugadores.detalle(id(c))));
+        app.post("/api/jugadores", c -> c.status(201).json(jugadores.crear(c.bodyAsClass(JugadorFormDto.class))));
+        app.put("/api/jugadores/{id}", c -> c.json(jugadores.actualizar(id(c), c.bodyAsClass(JugadorFormDto.class))));
+        // ?id=5 cuando se está editando (para no compararlo consigo mismo)
+        app.post("/api/jugadores/duplicados", c -> c.json(jugadores.duplicados(
+                c.queryParamAsClass("id", Long.class).allowNullable().get(), c.bodyAsClass(JugadorFormDto.class))));
     }
 
     /** El {id} de la ruta como número (si no es un número, Javalin responde 400 solo). */

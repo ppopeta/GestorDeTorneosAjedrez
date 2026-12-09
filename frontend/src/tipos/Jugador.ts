@@ -51,3 +51,28 @@ export interface JugadorDetalle {
   ratings: Rating[] // siempre las tres, en orden: clásico, rápido, blitz
   historial: RegistroHistorial[] // del más reciente al más antiguo
 }
+
+/** Lo que envía el formulario (igual a JugadorFormDto). Textos vacíos = sin dato. */
+export interface JugadorFormulario {
+  nombres: string
+  apellidos: string
+  documento: string
+  fechaNacimiento: string // "" o "2015-03-02" (lo que da <input type="date">)
+  sexo: '' | 'M' | 'F'
+  club: string
+  fideId: string
+  telefono: string
+  activo: boolean
+  // null = usar el Elo inicial de la fundación
+  clasico: number | null
+  rapido: number | null
+  blitz: number | null
+  confirmarDuplicados: boolean
+}
+
+export interface Duplicado {
+  id: number
+  nombre: string
+  motivo: string
+  bloqueante: boolean // true = mismo documento, no se puede guardar
+}

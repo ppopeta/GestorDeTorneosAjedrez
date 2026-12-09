@@ -1,0 +1,104 @@
+/* Formulario de jugador (componentes/FormularioJugador.vue) */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Campos en fila que bajan de línea si no caben */
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.campo {
+  flex: 1 1 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--suave);
+}
+.campo.corto {
+  flex: 0 1 120px;
+}
+.campo input,
+.campo select {
+  width: 100%;
+  min-height: 40px;
+  font-size: 14px;
+}
+.campo input:disabled {
+  background: var(--fondo);
+  color: var(--suave);
+}
+.campo small {
+  font-size: 11px;
+}
+input:focus,
+select:focus {
+  outline: 2px solid var(--verde);
+  outline-offset: -1px;
+}
+
+.elos {
+  margin: 0;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+.elos legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ayuda {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--suave);
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.casilla input {
+  min-height: auto;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--verde);
+}
+
+/* ---- avisos */
+.aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.aviso.error {
+  padding-left: 30px;
+  background: #fdecea;
+  color: var(--rojo);
+}
+.aviso.advertencia {
+  background: var(--estado-pendiente);
+  color: var(--estado-pendiente-texto);
+}
+.aviso.advertencia p {
+  margin: 0;
+  font-weight: 600;
+}
+.aviso.advertencia ul {
+  margin: 6px 0 12px;
+  padding-left: 18px;
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}

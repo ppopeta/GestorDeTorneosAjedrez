@@ -12,6 +12,12 @@ import co.fundacion.ajedrez.web.dto.JugadorDetalleDto;
 import co.fundacion.ajedrez.web.dto.JugadorDetalleDto.HistorialDto;
 import co.fundacion.ajedrez.web.dto.JugadorDetalleDto.RatingDto;
 import co.fundacion.ajedrez.web.dto.JugadorResumenDto;
+import co.fundacion.ajedrez.domain.model.Sexo;
+import co.fundacion.ajedrez.web.dto.DuplicadoDto;
+import co.fundacion.ajedrez.web.dto.JugadorFormDto;
+import java.time.format.DateTimeParseException;
+import java.util.EnumMap;
+import java.util.Map;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -55,6 +61,69 @@ public class JugadoresApi {
                 j.fideId(), j.telefono(), j.activo(), j.categoria().toString(), ratings, historial);
     }
 
+    /**
+     * POST /api/jugadores/duplicados — el formulario pregunta antes de guardar.
+     *
+     * @param id el jugador que se está editando (para no compararlo consigo mismo); null si es nuevo
+     */
+    public List<DuplicadoDto> duplicados(Long id, JugadorFormDto form) {
+        return jugadores.buscarDuplicados(jugador(id, form)).stream()
+                .map(d -> new DuplicadoDto(d.existente().id(), d.existente().nombreCompleto(), d.motivo(),
+                        d.bloqueante()))
+                .toList();
+    }
+
+    /** POST /api/jugadores — devuelve la ficha del jugador creado. */
+    public JugadorDetalleDto crear(JugadorFormDto form) {
+        Jugador creado = jugadores.crear(jugador(null, form), elos(form), form.confirmarDuplicados());
+        return detalle(creado.id());
+    }
+
+    /** PUT /api/jugadores/{id} — devuelve la ficha actualizada. */
+    public JugadorDetalleDto actualizar(long id, JugadorFormDto form) {
+        jugadores.actualizar(jugador(id, form), elos(form), form.confirmarDuplicados());
+        return detalle(id);
+    }
+
+    /** Formulario → modelo. Los textos vacíos se guardan como null. */
+    private static Jugador jugador(Long id, JugadorFormDto f) {
+        return new Jugador(id, f.nombres(), f.apellidos(), vacioANull(f.documento()), fecha(f.fechaNacimiento()),
+                sexo(f.sexo()), vacioANull(f.club()), vacioANull(f.fideId()), vacioANull(f.telefono()), f.activo());
+    }
+
+    private static Map<Modalidad, Integer> elos(JugadorFormDto f) {
+        Map<Modalidad, Integer> elos = new EnumMap<>(Modalidad.class);
+        elos.put(Modalidad.CLASICO, f.clasico());
+        elos.put(Modalidad.RAPIDO, f.rapido());
+        elos.put(Modalidad.BLITZ, f.blitz());
+        return elos;
+    }
+
+    private static LocalDate fecha(String texto) {
+        if (vacioANull(texto) == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(texto.trim());
+        } catch (DateTimeParseException e) {
+            throw new ValidacionException(List.of("La fecha de nacimiento no es válida."));
+        }
+    }
+
+    private static Sexo sexo(String texto) {
+        if (vacioANull(texto) == null) {
+            return null;
+        }
+        try {
+            return Sexo.valueOf(texto.trim());
+        } catch (IllegalArgumentException e) {
+            throw new ValidacionException(List.of("El sexo debe ser M o F."));
+        }
+    }
+
+    private static String vacioANull(String s) {
+        return s == null || s.isBlank() ? null : s;
+    }
     private static JugadorResumenDto resumen(JugadorConRatings jr) {
         Jugador j = jr.jugador();
         return new JugadorResumenDto(j.id(), j.nombreCompleto(), j.documento(), j.club(), j.categoria().toString(),

@@ -20,3 +20,12 @@ export async function pedir<T>(url: string, opciones?: RequestInit): Promise<T> 
   }
   return datos as T
 }
+
+/** Envía un objeto como JSON (POST, PUT…) y devuelve la respuesta convertida al tipo T. */
+export function enviar<T>(url: string, metodo: 'POST' | 'PUT', cuerpo: unknown): Promise<T> {
+  return pedir<T>(url, {
+    method: metodo,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+  })
+}
