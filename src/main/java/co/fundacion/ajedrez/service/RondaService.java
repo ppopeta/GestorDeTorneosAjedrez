@@ -18,6 +18,8 @@ import co.fundacion.ajedrez.domain.pairing.Color;
 import co.fundacion.ajedrez.domain.pairing.EmparejadorSuizo;
 import co.fundacion.ajedrez.domain.pairing.HistorialJugador;
 import co.fundacion.ajedrez.repository.RondaRepository.CambioJugadores;
+import co.fundacion.ajedrez.domain.clasificacion.Clasificacion;
+import co.fundacion.ajedrez.domain.clasificacion.FilaClasificacion;
 import java.util.HashMap;
 import java.util.Objects;
 import java.util.Map;
@@ -420,4 +422,17 @@ public class RondaService {
     public List<Partida> listarPartidas(long torneoId) {
         return rondas.listarPartidas(torneoId);
     }
+    
+    /**
+     * Tabla de posiciones con los resultados que haya hasta ahora (las partidas pendientes no cuentan).
+     * Incluye a los retirados: sus partidas jugadas siguen valiendo.
+     */
+    public List<FilaClasificacion> clasificacion(long torneoId) {
+        Torneo t = torneos.buscarPorId(torneoId)
+                .orElseThrow(() -> new ValidacionException(List.of("El torneo no existe.")));
+        List<Long> ids = inscripciones.listar(torneoId).stream().map(Inscrito::jugadorId).toList();
+        return Clasificacion.calcular(ids, rondas.listarPartidas(torneoId), t.puntuacion(), t.desempates());
+    }
+
+
 }

@@ -109,12 +109,13 @@
             </VBox>
         </Tab>
 
-        <!-- Pestaña 3: clasificación (sprint 4) -->
         <Tab text="Clasificación">
-            <VBox styleClass="contenido-pestana">
-                <Label text="La tabla de posiciones con desempates llega en el sprint 4."
-                       styleClass="subtitulo"/>
-            </VBox>
+        <VBox styleClass="contenido-pestana" spacing="12">
+            <Label fx:id="lblClasificacion" styleClass="seccion"/>
+            <!-- Las columnas se arman en el controlador: dependen de los desempates del torneo -->
+            <TableView fx:id="tablaClasificacion" VBox.vgrow="ALWAYS"/>
+            <Label fx:id="lblLeyenda" styleClass="nota" wrapText="true"/>
+        </VBox>
         </Tab>
     </TabPane>
 </VBox>
