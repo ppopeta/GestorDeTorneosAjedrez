@@ -55,8 +55,8 @@
                     <HBox alignment="CENTER_LEFT" spacing="10">
                         <Label fx:id="lblConteo" styleClass="seccion"/>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Button text="Todos presentes" onAction="#onTodosPresentes" styleClass="boton-secundario"/>
-                        <Button fx:id="btnQuitar" text="Quitar" onAction="#onQuitar" styleClass="boton-secundario"/>
+                        <Button fx:id="btnTodosPresentes" text="Todos presentes" onAction="#onTodosPresentes" styleClass="boton-secundario" minWidth="-Infinity"/>
+                        <Button fx:id="btnQuitar" text="Quitar" onAction="#onQuitar" styleClass="boton-secundario" minWidth="-Infinity"/>
                     </HBox>
                     <TableView fx:id="tablaInscritos" VBox.vgrow="ALWAYS">
                         <columns>
@@ -84,7 +84,11 @@
                     <ScrollPane fitToHeight="true" styleClass="barra-rondas-scroll" minHeight="56">
                         <HBox fx:id="barraRondas" spacing="6" styleClass="barra-rondas"/>
                     </ScrollPane>
+                    <HBox alignment="CENTER_LEFT" spacing="10">
                     <Label fx:id="lblRonda" styleClass="seccion"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnIntercambiar" text="Intercambiar jugadores" onAction="#onIntercambiar"  styleClass="boton-secundario" minWidth="-Infinity" visible="false" managed="false"/>
+                    </HBox>
                     <TableView fx:id="tablaPartidas" VBox.vgrow="ALWAYS">
                         <columns>
                             <TableColumn fx:id="colMesa" text="MESA" prefWidth="70"/>
@@ -98,6 +102,8 @@
                                text="Pulsa el resultado de cada mesa; se guarda al instante. «⋯» tiene incomparecencias y borrar."/>
                         <Button fx:id="btnCerrarRonda" onAction="#onCerrarRonda" styleClass="boton-primario"
                                 minWidth="-Infinity"/>
+                        <Button fx:id="btnEmparejar" onAction="#onEmparejar" styleClass="boton-primario"
+                                minWidth="-Infinity" visible="false" managed="false"/>
                     </HBox>
                 </VBox>
             </VBox>

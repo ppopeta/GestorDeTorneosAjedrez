@@ -50,6 +50,10 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.layout.Region;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.stream.Stream;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
+import javafx.util.StringConverter;
 
 /** Página de un torneo, con pestañas Inscritos · Rondas · Clasificación. */
 public class TorneoDetalleController {
@@ -113,6 +117,12 @@ public class TorneoDetalleController {
     private Label lblAyudaRonda;
     @FXML
     private Button btnCerrarRonda;
+    @FXML
+    private Button btnEmparejar;
+    @FXML
+    private Button btnTodosPresentes;
+    @FXML
+    private Button btnIntercambiar;
 
 
     private final TorneoService torneos = AppContext.get().torneos();
@@ -146,7 +156,7 @@ public class TorneoDetalleController {
         btnIniciar.managedProperty().bind(btnIniciar.visibleProperty());
     }
 
-    private void cargar(long torneoId) {
+    private void cargar(long torneoId) {  
         torneo = torneos.buscar(torneoId).orElseThrow();
         lblNombre.setText(torneo.nombre());
         lblEstado.setText(torneo.estado().toString());
@@ -159,13 +169,13 @@ public class TorneoDetalleController {
                 + (torneo.valederoElo() ? " · Valedero para Elo" : " · No valedero")
                 + (torneo.lugar() == null || torneo.lugar().isEmpty() ? "" : " · " + torneo.lugar()));
 
-        // Inscribir y quitar solo se permiten en borrador
+        // Inscribir y quitar solo se permiten en borrador; en curso, el mismo botón sirve para retirar
         boolean borrador = torneo.estado() == EstadoTorneo.BORRADOR;
         btnIniciar.setVisible(borrador);
         btnInscribir.setDisable(!borrador);
-        btnQuitar.setDisable(!borrador);
-        lstDisponibles.setDisable(!borrador);
-        txtBuscar.setDisable(!borrador);
+        btnTodosPresentes.setVisible(borrador); // la asistencia solo se marca antes de iniciar
+        btnTodosPresentes.setManaged(borrador);
+        actualizarBotonQuitar();
         if (!borrador) {
             lblAyudaInscribir.setText("El torneo ya inició: no se pueden agregar jugadores.");
         }
@@ -209,6 +219,8 @@ public class TorneoDetalleController {
         colNumero.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().numeroSalida()));
         colNombre.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().jugador().nombreCompleto()));
         colNombre.getStyleClass().add("celda-nombre");
+        // El botón "Quitar / Retirar / Reincorporar" depende del inscrito seleccionado
+        tablaInscritos.getSelectionModel().selectedItemProperty().addListener((obs, antes, ahora) -> actualizarBotonQuitar());
         colClub.setCellValueFactory(c -> new ReadOnlyStringWrapper(Formatos.oGuion(c.getValue().jugador().club())));
         colElo.setCellValueFactory(c -> new ReadOnlyStringWrapper(Formatos.elo(c.getValue().eloAlInscribir())));
         colNombre.prefWidthProperty().bind(tablaInscritos.widthProperty()
@@ -219,6 +231,11 @@ public class TorneoDetalleController {
         colPresente.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue()));
         colPresente.setCellFactory(col -> new TableCell<>() {
             private final CheckBox casilla = new CheckBox();
+            private final Label retirado = new Label("Retirado");
+
+            {
+                retirado.getStyleClass().add("texto-retirado");
+            }
 
             @Override
             protected void updateItem(Inscrito inscrito, boolean vacio) {
@@ -227,7 +244,12 @@ public class TorneoDetalleController {
                     setGraphic(null);
                     return;
                 }
+                if (inscrito.retirado()) {
+                    setGraphic(retirado); // en vez de la casilla
+                    return;
+                }
                 casilla.setSelected(inscrito.presente());
+                casilla.setDisable(torneo.estado() != EstadoTorneo.BORRADOR); // la asistencia es del día de inicio
                 casilla.setOnAction(e -> {
                     inscripciones.marcarPresente(torneo.id(), inscrito.jugadorId(), casilla.isSelected());
                     recargar();
@@ -235,6 +257,25 @@ public class TorneoDetalleController {
                 setGraphic(casilla);
             }
         });
+    }
+
+    /** Borrador: «Quitar». En curso: «Retirar» o «Reincorporar» según el seleccionado. Si no, deshabilitado. */
+    private void actualizarBotonQuitar() {
+        if (torneo == null) {
+            return; // todavía no se ha cargado el torneo
+        }
+        Inscrito sel = tablaInscritos.getSelectionModel().getSelectedItem();
+        EstadoTorneo estado = torneo.estado();
+        if (estado == EstadoTorneo.BORRADOR) {
+            btnQuitar.setText("Quitar");
+            btnQuitar.setDisable(false);
+        } else if (estado == EstadoTorneo.EN_CURSO) {
+            btnQuitar.setText(sel != null && sel.retirado() ? "Reincorporar" : "Retirar");
+            btnQuitar.setDisable(sel == null);
+        } else {
+            btnQuitar.setText("Quitar");
+            btnQuitar.setDisable(true);
+        }
     }
 
     /** Vuelve a leer inscritos y disponibles de la base de datos. */
@@ -249,7 +290,8 @@ public class TorneoDetalleController {
         disponibles.setAll(inscripciones.disponibles(torneo.id()));
 
         long presentes = lista.stream().filter(Inscrito::presente).count();
-        lblConteo.setText(lista.size() + " inscritos · " + presentes + " presentes");
+        long retirados = lista.stream().filter(Inscrito::retirado).count();
+        lblConteo.setText(lista.size() + " inscritos · " + presentes + " presentes" + (retirados > 0 ? " · " + retirados + (retirados == 1 ? " retirado" : " retirados") : ""));
     }
 
     // ---------------------------------------------------------------- rondas
@@ -375,10 +417,21 @@ public class TorneoDetalleController {
         btnCerrarRonda.setVisible(enCurso && !cerrada);
         btnCerrarRonda.setManaged(enCurso && !cerrada);
         btnCerrarRonda.setDisable(pendientes > 0);
+        // Suizo: antes de poner resultados, el árbitro puede cambiar los emparejamientos
+        boolean editable = rondas.sePuedeEditar(torneo.id(), numero);
+        btnIntercambiar.setVisible(editable);
+        btnIntercambiar.setManaged(editable);
+        // Suizo: cuando todas las rondas jugadas están cerradas, se empareja la siguiente
+        boolean emparejar = rondas.faltaEmparejar(torneo.id());
+        btnEmparejar.setText("Emparejar ronda " + (rondasActuales.size() + 1));
+        btnEmparejar.setVisible(emparejar);
+        btnEmparejar.setManaged(emparejar);
+
         String comoLeer = torneoDoble()
                 ? "Resultados como A – B. En la ida A lleva blancas; en la vuelta, negras."
                 : "Pulsa el resultado de cada mesa; se guarda al instante.";
         lblAyudaRonda.setText(!enCurso ? "El torneo ya terminó: los resultados son de solo lectura."
+                : emparejar ? "Ronda cerrada. Empareja la siguiente cuando los jugadores estén listos."
                 : cerrada ? "Esta ronda está cerrada: sus resultados ya no se pueden cambiar."
                 : comoLeer + " «⋯» tiene incomparecencias y borrar.");
     }
@@ -567,6 +620,8 @@ public class TorneoDetalleController {
 
         // Casilla para sortear los números de salida (lo habitual en un round robin FIDE)
         CheckBox sortear = new CheckBox("Sortear los números de salida (si no, se numeran por Elo)");
+        sortear.setVisible(torneo.sistema().esRoundRobin()); // en el suizo siempre se numera por Elo
+        sortear.setManaged(torneo.sistema().esRoundRobin());
         Label texto = new Label(msg.toString());
         texto.setWrapText(true);
         texto.setMinHeight(Region.USE_PREF_SIZE); // que el texto largo no se corte con "..."
@@ -607,6 +662,80 @@ public class TorneoDetalleController {
             avisar("No se pudo cerrar la ronda", e);
         }
     }
+    
+    /** Diálogo con dos listas: el árbitro elige a dos jugadores de la ronda y se intercambian. */
+    @FXML
+    private void onIntercambiar() {
+        int numero = rondaVisible;
+        // Los jugadores de la ronda, en orden de mesa (sin repetir: en los dobles cada uno sale dos veces)
+        List<Long> enLaRonda = partidas.stream()
+                .filter(p -> p.numeroRonda() == numero)
+                .flatMap(p -> p.negrasId() == null ? Stream.of(p.blancasId()) : Stream.of(p.blancasId(), p.negrasId()))
+                .distinct().toList();
+        StringConverter<Long> comoNombre = new StringConverter<>() {
+            @Override
+            public String toString(Long id) {
+                return id == null ? "" : nombre(id);
+            }
+
+            @Override
+            public Long fromString(String texto) {
+                return null; // no se escribe a mano
+            }
+        };
+        ComboBox<Long> cmbA = new ComboBox<>(FXCollections.observableArrayList(enLaRonda));
+        ComboBox<Long> cmbB = new ComboBox<>(FXCollections.observableArrayList(enLaRonda));
+        for (ComboBox<Long> c : List.of(cmbA, cmbB)) {
+            c.setConverter(comoNombre);
+            c.setMaxWidth(Double.MAX_VALUE);
+        }
+        Label ayuda = new Label("Cada uno pasa a la mesa y al color del otro. "
+                + "Si eliges a los dos de una misma mesa, se invierten los colores.");
+        ayuda.setWrapText(true);
+        ayuda.setMinHeight(Region.USE_PREF_SIZE); // que el texto largo no se corte con "..."
+        ayuda.getStyleClass().add("nota");
+        VBox contenido = new VBox(10, new Label("Jugador 1"), cmbA, new Label("Jugador 2"), cmbB, ayuda);
+        contenido.setPrefWidth(420);
+
+        Dialog<ButtonType> dialogo = new Dialog<>();
+        dialogo.setTitle("Intercambiar jugadores");
+        dialogo.setHeaderText("Ronda " + numero + ": ¿a quiénes quieres intercambiar?");
+        dialogo.getDialogPane().setContent(contenido);
+        dialogo.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        // OK solo se habilita con dos jugadores distintos elegidos
+        dialogo.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(
+                cmbA.valueProperty().isNull().or(cmbB.valueProperty().isNull()).or(cmbA.valueProperty().isEqualTo(cmbB.valueProperty())));
+        if (dialogo.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return;
+        }
+        long a = cmbA.getValue();
+        long b = cmbB.getValue();
+        try {
+            List<String> avisos = rondas.revisarIntercambio(torneo.id(), numero, a, b);
+            if (!avisos.isEmpty()) {
+                Alert confirmar = new Alert(Alert.AlertType.WARNING, String.join("\n", avisos)
+                        + "\n\n¿Intercambiar de todos modos?", ButtonType.CANCEL, ButtonType.OK);
+                confirmar.setHeaderText("Este cambio rompe una regla del suizo");
+                if (confirmar.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+                    return;
+                }
+            }
+            rondas.intercambiar(torneo.id(), numero, a, b);
+        } catch (ValidacionException e) {
+            avisar("No se pudo intercambiar", e);
+        }
+        cargarRondas(numero);
+    }
+    
+    @FXML
+    private void onEmparejar() {
+        try {
+            int numero = rondas.emparejarSiguiente(torneo.id());
+            cargarRondas(numero); // muestra la ronda recién emparejada
+        } catch (ValidacionException e) {
+            avisar("No se pudo emparejar", e);
+        }
+    }
 
     private static void avisar(String titulo, ValidacionException e) {
         Alert alerta = new Alert(Alert.AlertType.WARNING, String.join("\n", e.errores()));
@@ -628,7 +757,28 @@ public class TorneoDetalleController {
         if (i == null) {
             return;
         }
-        ejecutar(() -> inscripciones.quitar(torneo.id(), i.jugadorId()));
+        if (torneo.estado() == EstadoTorneo.BORRADOR) {
+            ejecutar(() -> inscripciones.quitar(torneo.id(), i.jugadorId()));
+        } else if (i.retirado()) {
+            ejecutar(() -> rondas.reincorporar(torneo.id(), i.jugadorId()));
+            cargarRondas();
+        } else {
+            onRetirar(i);
+        }
+    }
+
+    /** Confirma y retira: sus partidas pendientes se dan por perdidas y deja de ser emparejado. */
+    private void onRetirar(Inscrito i) {
+        Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
+                "Sus partidas ya jugadas siguen contando. Las que tenga pendientes se darán por perdidas "
+                        + "por incomparecencia y no se le emparejará en las próximas rondas.",
+                ButtonType.CANCEL, ButtonType.OK);
+        confirmar.setHeaderText("¿Retirar a " + i.jugador().nombreCompleto() + " del torneo?");
+        if (confirmar.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return;
+        }
+        ejecutar(() -> rondas.retirar(torneo.id(), i.jugadorId()));
+        cargarRondas(); // sus partidas pendientes cambiaron
     }
 
     @FXML

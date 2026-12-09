@@ -14,11 +14,18 @@ import co.fundacion.ajedrez.repository.RondaRepository;
 import co.fundacion.ajedrez.repository.RondaRepository.PartidaNueva;
 import co.fundacion.ajedrez.repository.RondaRepository.RondaNueva;
 import co.fundacion.ajedrez.repository.TorneoRepository;
+import co.fundacion.ajedrez.domain.pairing.Color;
+import co.fundacion.ajedrez.domain.pairing.EmparejadorSuizo;
+import co.fundacion.ajedrez.domain.pairing.HistorialJugador;
+import co.fundacion.ajedrez.repository.RondaRepository.CambioJugadores;
+import java.util.HashMap;
+import java.util.Objects;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** Iniciar el torneo (generar rondas) y consultar rondas y partidas. */
+/** Iniciar el torneo, emparejar rondas (round robin y suizo), resultados y consultas. */
 public class RondaService {
 
     public static final int MINIMO_JUGADORES = 2;
@@ -42,9 +49,10 @@ public class RondaService {
     }
 
     /**
-     * Inicia un torneo round robin:
-     *   1. quita a los inscritos ausentes y renumera a los presentes por Elo;
-     *   2. genera TODAS las rondas con las tablas de Berger;
+     * Inicia un torneo:
+     *   1. quita a los inscritos ausentes, toma su Elo de hoy y los numera (por Elo o sorteo);
+     *   2. round robin: genera TODAS las rondas con las tablas de Berger;
+     *      suizo: empareja solo la ronda 1 (las demás, con {@link #emparejarSiguiente});
      *   3. las guarda y pasa el torneo a EN_CURSO (todo en una transacción).
      */
     public void iniciar(long torneoId) {
@@ -63,14 +71,15 @@ public class RondaService {
         if (t.estado() != EstadoTorneo.BORRADOR) {
             throw new ValidacionException(List.of("El torneo ya fue iniciado."));
         }
-        if (!t.sistema().esRoundRobin()) {
-            throw new ValidacionException(List.of("Por ahora solo se pueden iniciar torneos round robin; "
-                    + "el sistema suizo llega en el sprint 3."));
-        }
         long presentes = inscripciones.listar(torneoId).stream().filter(Inscrito::presente).count();
         if (presentes < MINIMO_JUGADORES) {
             throw new ValidacionException(List.of("Se necesitan al menos " + MINIMO_JUGADORES
                     + " jugadores presentes para iniciar (hay " + presentes + ")."));
+        }
+        if (!t.sistema().esRoundRobin() && t.rondas() > presentes - 1) {
+            throw new ValidacionException(List.of("Con " + presentes + " jugadores un suizo puede tener como "
+                    + "máximo " + (presentes - 1) + " rondas (cada uno tiene " + (presentes - 1)
+                    + " rivales posibles). Edita el torneo y baja el número de rondas."));
         }
 
         // 1) Fuera los ausentes, foto del Elo de HOY y números 1..n (por Elo o por sorteo)
@@ -85,32 +94,101 @@ public class RondaService {
         }
         List<Inscrito> jugadores = inscripciones.listar(torneoId); // ya ordenados por número de salida
 
-        // 2) Tablas de Berger (una vuelta) con números de salida → 3) convertir números en ids reales.
-        //    En el doble round robin cada mesa juega ida y vuelta en la misma ronda: 2 partidas,
-        //    la segunda con los colores invertidos. El bye vale por las dos.
+        // 2) Round robin: todas las rondas de una vez (tablas de Berger, con números de salida)
+        if (t.sistema().esRoundRobin()) {
+            List<RondaNueva> nuevas = new ArrayList<>();
+            for (RondaGenerada rg : TablasBerger.generar(jugadores.size(), false)) {
+                nuevas.add(aRondaNueva(rg, jugadores, t));
+            }
+            rondas.guardarInicio(torneoId, nuevas.size(), nuevas);
+            return;
+        }
+        // 2) Suizo: solo la ronda 1. El color del número 1 se sortea, como en FIDE
+        Color colorDelPrimero = azar.nextBoolean() ? Color.BLANCAS : Color.NEGRAS;
+        RondaGenerada r1 = emparejarSuizo(t, jugadores, jugadores, List.of(), 1, colorDelPrimero);
+        rondas.guardarInicio(torneoId, t.rondas(), List.of(aRondaNueva(r1, jugadores, t)));
+    }
+
+    /**
+     * Suizo: empareja la siguiente ronda a partir de los resultados de las anteriores.
+     * Exige que todas las rondas jugadas estén cerradas y que todavía falten rondas.
+     *
+     * @return el número de la ronda emparejada
+     */
+    public int emparejarSiguiente(long torneoId) {
+        Torneo t = torneoEnCurso(torneoId);
+        if (t.sistema().esRoundRobin()) {
+            throw new ValidacionException(List.of("En round robin todas las rondas se emparejan al iniciar."));
+        }
+        List<Ronda> lista = rondas.listarRondas(torneoId);
+        if (!lista.stream().allMatch(Ronda::cerrada)) {
+            throw new ValidacionException(List.of("Primero hay que cerrar la ronda en juego."));
+        }
+        if (lista.size() >= t.rondas()) {
+            throw new ValidacionException(List.of("Ya se emparejaron las " + t.rondas() + " rondas del torneo."));
+        }
+        int numero = lista.size() + 1;
+            List<Inscrito> todos = inscripciones.listar(torneoId);
+        List<Inscrito> activos = todos.stream().filter(i -> !i.retirado()).toList(); // los retirados no juegan
+        if (activos.size() < MINIMO_JUGADORES) {
+            throw new ValidacionException(List.of("Quedan menos de " + MINIMO_JUGADORES + " jugadores activos."));
+        }
+        RondaGenerada rg = emparejarSuizo(t, todos, activos, rondas.listarPartidas(torneoId), numero, Color.BLANCAS);
+        rondas.agregarRonda(torneoId, aRondaNueva(rg, activos, t));
+        return numero;
+    }
+
+    /** ¿Hay que emparejar otra ronda del suizo? (todas las jugadas cerradas y faltan rondas) */
+    public boolean faltaEmparejar(long torneoId) {
+        Torneo t = torneos.buscarPorId(torneoId).orElse(null);
+        if (t == null || t.estado() != EstadoTorneo.EN_CURSO || t.sistema().esRoundRobin()) {
+            return false;
+        }
+        List<Ronda> lista = rondas.listarRondas(torneoId);
+        return lista.size() < t.rondas() && lista.stream().allMatch(Ronda::cerrada);
+    }
+
+    /**
+     * Historial + emparejador; si no hay forma de emparejar, lo convierte en un aviso para el árbitro.
+     *
+     * @param todos   todos los inscritos: el historial necesita a los retirados (jugaron partidas)
+     * @param activos los que se emparejan en esta ronda, por número de salida
+     */
+    private static RondaGenerada emparejarSuizo(Torneo t, List<Inscrito> todos, List<Inscrito> activos,List<Partida> jugadas, int numero, Color colorDelPrimero) {
+        List<Long> idsTodos = todos.stream().map(Inscrito::jugadorId).toList();
+        List<Long> idsActivos = activos.stream().map(Inscrito::jugadorId).toList();
+        Map<Long, HistorialJugador> historial = HistorialJugador.calcular(idsTodos, jugadas, t.puntuacion());
+        try {
+            return EmparejadorSuizo.emparejar(idsActivos, historial, numero, colorDelPrimero);
+        } catch (IllegalStateException e) {
+            throw new ValidacionException(List.of(e.getMessage()
+                    + " Puedes dar el torneo por terminado o emparejar a mano."));
+        }
+    }
+
+    /**
+     * Convierte números de salida en ids reales. En los sistemas "doble" cada mesa juega ida y vuelta
+     * en la misma ronda: 2 partidas, la segunda con los colores invertidos. El bye vale por las dos.
+     */
+    private static RondaNueva aRondaNueva(RondaGenerada rg, List<Inscrito> jugadores, Torneo t) {
         int partidasPorMesa = t.sistema().partidasPorRonda();
-        List<RondaNueva> nuevas = new ArrayList<>();
-        for (RondaGenerada rg : TablasBerger.generar(jugadores.size(), false)) {
-            List<PartidaNueva> partidas = new ArrayList<>();
-            for (Emparejamiento e : rg.mesas()) {
-                long blancas = jugadores.get(e.blancas() - 1).jugadorId();
-                Long negras = e.esBye() ? null : jugadores.get(e.negras() - 1).jugadorId();
-                for (int juego = 1; juego <= partidasPorMesa; juego++) {
-                    if (e.esBye()) {
-                        partidas.add(new PartidaNueva(e.mesa(), juego, blancas, null, Resultado.BYE));
-                    } else if (juego == 1) {
-                        partidas.add(new PartidaNueva(e.mesa(), 1, blancas, negras, null));
-                    } else {
-                        partidas.add(new PartidaNueva(e.mesa(), 2, negras, blancas, null)); // la vuelta
-                    }
+        List<PartidaNueva> partidas = new ArrayList<>();
+        for (Emparejamiento e : rg.mesas()) {
+            long blancas = jugadores.get(e.blancas() - 1).jugadorId();
+            Long negras = e.esBye() ? null : jugadores.get(e.negras() - 1).jugadorId();
+            for (int juego = 1; juego <= partidasPorMesa; juego++) {
+                if (e.esBye()) {
+                    partidas.add(new PartidaNueva(e.mesa(), juego, blancas, null, Resultado.BYE));
+                } else if (juego == 1) {
+                    partidas.add(new PartidaNueva(e.mesa(), 1, blancas, negras, null));
+                } else {
+                    partidas.add(new PartidaNueva(e.mesa(), 2, negras, blancas, null)); // la vuelta
                 }
             }
-            nuevas.add(new RondaNueva(rg.numero(), partidas));
         }
-        rondas.guardarInicio(torneoId, nuevas);
+        return new RondaNueva(rg.numero(), partidas);
     }
     // ------------------------------------------------------------- resultados
-
     /**
      * Registra el resultado de una partida (o lo borra si {@code resultado} es null).
      * Solo en torneos en curso y en rondas que no estén cerradas.
@@ -140,7 +218,7 @@ public class RondaService {
      * @return true si con esto el torneo terminó
      */
     public boolean cerrarRonda(long torneoId, int numero) {
-        torneoEnCurso(torneoId);
+        Torneo t = torneoEnCurso(torneoId);
         List<Ronda> lista = rondas.listarRondas(torneoId);
         Ronda ronda = ronda(torneoId, numero);
         if (ronda.cerrada()) {
@@ -157,13 +235,168 @@ public class RondaService {
         }
         rondas.cambiarEstadoRonda(ronda.id(), "CERRADA");
 
-        boolean eraLaUltima = lista.stream().allMatch(r -> r.numero() <= numero);
+        boolean eraLaUltima = numero >= t.rondas(); // en suizo las rondas siguientes aún no existen
         if (eraLaUltima) {
             torneos.cambiarEstado(torneoId, EstadoTorneo.FINALIZADO);
         }
         return eraLaUltima;
     }
 
+    // ------------------------------------------------------------- editor manual
+
+    /** ¿Se pueden editar los emparejamientos de esta ronda? (suizo, en curso, ronda abierta y sin resultados) */
+    public boolean sePuedeEditar(long torneoId, int numero) {
+        try {
+            partidasEditables(torneoId, numero);
+            return true;
+        } catch (ValidacionException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Revisa un intercambio SIN hacerlo: devuelve avisos para el árbitro (revanchas, bye repetido).
+     * Lista vacía = el intercambio cumple las reglas.
+     */
+    public List<String> revisarIntercambio(long torneoId, int numero, long a, long b) {
+        List<Partida> deLaRonda = partidasEditables(torneoId, numero);
+        validarJugadores(deLaRonda, a, b);
+        List<Partida> anteriores = rondas.listarPartidas(torneoId).stream()
+                .filter(p -> p.numeroRonda() < numero).toList();
+        Map<Long, String> nombres = new HashMap<>();
+        inscripciones.listar(torneoId).forEach(i -> nombres.put(i.jugadorId(), i.jugador().nombreCompleto()));
+
+        List<String> avisos = new ArrayList<>();
+        for (Partida p : deLaRonda) {
+            if (p.juego() != 1) {
+                continue; // en los dobles, la vuelta tiene a los mismos dos jugadores
+            }
+            long blancas = cambiar(p.blancasId(), a, b);
+            Long negras = p.negrasId() == null ? null : cambiar(p.negrasId(), a, b);
+            if (negras == null && tuvoBye(anteriores, blancas)) {
+                avisos.add(nombres.get(blancas) + " ya tuvo bye en una ronda anterior.");
+            } else if (negras != null && yaJugaron(anteriores, blancas, negras)) {
+                avisos.add(nombres.get(blancas) + " y " + nombres.get(negras) + " ya jugaron entre sí.");
+            }
+        }
+        return avisos;
+    }
+
+    /**
+     * Intercambia el lugar de dos jugadores en una ronda: cada uno pasa a la mesa y al color del otro.
+     * Si están en la misma mesa, equivale a invertir los colores. El bye también se puede mover.
+     * No revisa las reglas: eso lo hace {@link #revisarIntercambio} (el árbitro decide).
+     */
+    public void intercambiar(long torneoId, int numero, long a, long b) {
+        List<Partida> deLaRonda = partidasEditables(torneoId, numero);
+        validarJugadores(deLaRonda, a, b);
+        List<CambioJugadores> cambios = new ArrayList<>();
+        for (Partida p : deLaRonda) {
+            long blancas = cambiar(p.blancasId(), a, b);
+            Long negras = p.negrasId() == null ? null : cambiar(p.negrasId(), a, b);
+            if (blancas != p.blancasId() || !Objects.equals(negras, p.negrasId())) {
+                cambios.add(new CambioJugadores(p.id(), blancas, negras));
+            }
+        }
+        rondas.cambiarJugadores(cambios);
+    }
+
+    /** Partidas de una ronda que se puede editar; si no se puede, explica por qué. */
+    private List<Partida> partidasEditables(long torneoId, int numero) {
+        Torneo t = torneoEnCurso(torneoId);
+        if (t.sistema().esRoundRobin()) {
+            throw new ValidacionException(List.of(
+                    "En round robin los emparejamientos salen de las tablas de Berger y no se editan."));
+        }
+        if (ronda(torneoId, numero).cerrada()) {
+            throw new ValidacionException(List.of("La ronda " + numero + " ya está cerrada."));
+        }
+        List<Partida> deLaRonda = rondas.listarPartidas(torneoId).stream()
+                .filter(p -> p.numeroRonda() == numero).toList();
+        if (deLaRonda.stream().anyMatch(p -> !p.esBye() && !p.pendiente())) {
+            throw new ValidacionException(List.of("Ya hay resultados en la ronda " + numero
+                    + ". Bórralos antes de cambiar los emparejamientos."));
+        }
+        return deLaRonda;
+    }
+
+    private static void validarJugadores(List<Partida> deLaRonda, long a, long b) {
+        if (a == b) {
+            throw new ValidacionException(List.of("Elige dos jugadores distintos."));
+        }
+        for (long id : List.of(a, b)) {
+            boolean juega = deLaRonda.stream().anyMatch(p -> p.blancasId() == id
+                    || (p.negrasId() != null && p.negrasId() == id));
+            if (!juega) {
+                throw new ValidacionException(List.of("Uno de los jugadores no está en esta ronda."));
+            }
+        }
+    }
+
+    /** a ↔ b; cualquier otro id queda igual. */
+    private static long cambiar(long id, long a, long b) {
+        return id == a ? b : id == b ? a : id;
+    }
+
+    private static boolean yaJugaron(List<Partida> partidas, long x, long y) {
+        return partidas.stream().anyMatch(p -> !p.esBye() && p.resultado() != null && p.resultado().cuentaParaElo()
+                && ((p.blancasId() == x && p.negrasId() == y) || (p.blancasId() == y && p.negrasId() == x)));
+    }
+
+    private static boolean tuvoBye(List<Partida> partidas, long id) {
+        return partidas.stream().anyMatch(p -> p.esBye() && p.blancasId() == id);
+    }
+    
+    
+    // ------------------------------------------------------------- retiros
+
+    /**
+     * Retira a un jugador de un torneo en curso. Sus partidas ya jugadas siguen contando; las que
+     * tenga pendientes (rondas abiertas, o todas las que faltan en un round robin) se dan por
+     * perdidas por incomparecencia, y en el suizo ya no se le empareja.
+     *
+     * @return cuántas partidas pendientes se le dieron por perdidas
+     */
+    public int retirar(long torneoId, long jugadorId) {
+        torneoEnCurso(torneoId);
+        Inscrito inscrito = inscrito(torneoId, jugadorId);
+        if (inscrito.retirado()) {
+            throw new ValidacionException(List.of(inscrito.jugador().nombreCompleto() + " ya está retirado."));
+        }
+        int perdidas = 0;
+        for (Partida p : rondas.listarPartidas(torneoId)) {
+            if (!p.pendiente() || p.esBye()) {
+                continue;
+            }
+            if (p.blancasId() == jugadorId) {
+                rondas.actualizarResultado(p.id(), Resultado.INCOMPARECENCIA_BLANCAS);
+                perdidas++;
+            } else if (p.negrasId() == jugadorId) {
+                rondas.actualizarResultado(p.id(), Resultado.INCOMPARECENCIA_NEGRAS);
+                perdidas++;
+            }
+        }
+        inscripciones.marcarRetirado(torneoId, jugadorId, true);
+        return perdidas;
+    }
+
+    /**
+     * Deshace un retiro: en el suizo vuelve a ser emparejado desde la próxima ronda. Las partidas que
+     * se le dieron por perdidas NO se cambian solas: si estaban en una ronda abierta, el árbitro las
+     * puede corregir a mano.
+     */
+    public void reincorporar(long torneoId, long jugadorId) {
+        torneoEnCurso(torneoId);
+        if (!inscrito(torneoId, jugadorId).retirado()) {
+            throw new ValidacionException(List.of("El jugador no está retirado."));
+        }
+        inscripciones.marcarRetirado(torneoId, jugadorId, false);
+    }
+
+    private Inscrito inscrito(long torneoId, long jugadorId) {
+        return inscripciones.listar(torneoId).stream().filter(i -> i.jugadorId() == jugadorId).findFirst()
+                .orElseThrow(() -> new ValidacionException(List.of("El jugador no está inscrito en este torneo.")));
+    }
     private Torneo torneoEnCurso(long torneoId) {
         Torneo t = torneos.buscarPorId(torneoId)
                 .orElseThrow(() -> new ValidacionException(List.of("El torneo no existe.")));

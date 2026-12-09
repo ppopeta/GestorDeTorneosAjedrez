@@ -445,3 +445,10 @@
     -fx-padding: 0;
     -fx-shape: null;
 }
+
+/* ---------- Inscritos retirados ---------- */
+.texto-retirado {
+    -fx-text-fill: #B42318;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
