@@ -1,4 +1,26 @@
 /* Pantalla Torneos (vistas/TorneosVista.vue) */
+
+/* ---- las tres cifras de arriba */
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); /* 3 columnas; menos si no caben */
+  gap: 16px;
+}
+.cifra {
+  padding: 20px;
+  gap: 6px;
+}
+.cifra span {
+  font-size: 13px;
+  color: var(--suave);
+}
+.cifra strong {
+  font-family: var(--fuente-titulos);
+  font-size: 32px;
+  font-weight: 700;
+}
+
+/* ---- tabla */
 .cabecera-tabla {
   display: flex;
   flex-wrap: wrap;
@@ -19,8 +41,9 @@ table {
 .nombre {
   font-weight: 600;
 }
-/* Fechas, número de jugadores y acción no se parten en dos líneas */
+/* Fecha, sistema y acción no se parten en dos líneas */
 .fecha,
+.sistema,
 .accion {
   white-space: nowrap;
 }

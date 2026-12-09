@@ -5,6 +5,8 @@ import co.fundacion.ajedrez.service.ValidacionException;
 import co.fundacion.ajedrez.web.api.TorneosApi;
 import co.fundacion.ajedrez.web.dto.JugadorFormDto;
 import co.fundacion.ajedrez.web.dto.TorneoFormDto;
+import co.fundacion.ajedrez.web.api.ResumenApi;
+import java.time.LocalDate;
 import co.fundacion.ajedrez.web.api.JugadoresApi;
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
@@ -24,12 +26,15 @@ public final class ServidorWeb {
     public ServidorWeb(AppContext ctx) {
         TorneosApi torneos = new TorneosApi(ctx.torneos(), ctx.inscripciones(), ctx.rondas());
         JugadoresApi jugadores = new JugadoresApi(ctx.jugadores(), ctx.elo());
+        ResumenApi resumen = new ResumenApi(ctx.torneos(), ctx.inscripciones(), ctx.rondas(), ctx.jugadores());
 
         this.app = Javalin.create(config -> config.staticFiles.add("/web", Location.CLASSPATH));
 
         // Un error de validación del servicio llega al navegador como 400 con la lista de mensajes
         app.exception(ValidacionException.class,
                 (e, c) -> c.status(400).json(Map.of("errores", e.errores())));
+        // ---- resumen (tarjetas de la pantalla Torneos)
+        app.get("/api/resumen", c -> c.json(resumen.resumen(LocalDate.now())));
 
         // ---- torneos
         app.get("/api/torneos", c -> c.json(torneos.listar()));

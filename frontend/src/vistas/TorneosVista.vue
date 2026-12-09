@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import { obtenerResumen } from '../api/resumen'
 import { listarTorneos } from '../api/torneos'
 import EtiquetaEstado from '../componentes/EtiquetaEstado.vue'
+import TorneoEnCursoTarjeta from '../componentes/TorneoEnCursoTarjeta.vue'
+import type { Resumen } from '../tipos/Resumen'
 import type { EstadoCodigo, TorneoResumen } from '../tipos/Torneo'
-import { rangoFechas, sistemaConRondas } from '../utilidades/formatos'
+import { entero, rangoFechas, sistemaConRondas } from '../utilidades/formatos'
 
 const torneos = ref<TorneoResumen[]>([])
+const resumen = ref<Resumen | null>(null)
 const error = ref('')
 const cargando = ref(true)
 
@@ -30,7 +34,10 @@ const acciones: Record<EstadoCodigo, { texto: string; ruta: (id: number) => stri
 
 onMounted(async () => {
   try {
-    torneos.value = await listarTorneos()
+    // Las dos peticiones salen a la vez y se espera a que lleguen ambas
+    const [lista, cifras] = await Promise.all([listarTorneos(), obtenerResumen()])
+    torneos.value = lista
+    resumen.value = cifras
     anio.value = anios.value[0] ?? null // arranca en el año más reciente
   } catch (e) {
     error.value = (e as Error).message
@@ -48,6 +55,23 @@ onMounted(async () => {
     </div>
     <RouterLink to="/torneos/nuevo" class="boton boton-primario">+ Nuevo torneo</RouterLink>
   </div>
+
+  <div v-if="resumen" class="cifras">
+    <div class="tarjeta cifra">
+      <span>Jugadores activos</span>
+      <strong>{{ entero(resumen.jugadoresActivos) }}</strong>
+    </div>
+    <div class="tarjeta cifra">
+      <span>Torneos en {{ resumen.anio }}</span>
+      <strong>{{ entero(resumen.torneosDelAnio) }}</strong>
+    </div>
+    <div class="tarjeta cifra">
+      <span>Partidas valederas para Elo</span>
+      <strong>{{ entero(resumen.partidasElo) }}</strong>
+    </div>
+  </div>
+
+  <TorneoEnCursoTarjeta v-if="resumen?.enCurso" :torneo="resumen.enCurso" />
 
   <section class="tarjeta" aria-labelledby="todos">
     <div class="cabecera-tabla">
@@ -81,7 +105,7 @@ onMounted(async () => {
           <tr v-for="t in visibles" :key="t.id">
             <td class="nombre">{{ t.nombre }}</td>
             <td class="suave fecha">{{ rangoFechas(t.fechaInicio, t.fechaFin) }}</td>
-            <td>{{ sistemaConRondas(t.sistema, t.rondas) }}</td>
+            <td class="sistema">{{ sistemaConRondas(t.sistema, t.rondas) }}</td>
             <td>{{ t.modalidad }}</td>
             <td class="num">{{ t.jugadores }}</td>
             <td><EtiquetaEstado :codigo="t.estadoCodigo" /></td>

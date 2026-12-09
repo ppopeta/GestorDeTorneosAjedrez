@@ -46,3 +46,8 @@ export function hoyIso(): string {
   const dos = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`
 }
+
+/** 1204 → "1.204" (separador de miles como se escribe en Colombia). */
+export function entero(n: number): string {
+  return n.toLocaleString('es-CO')
+}
