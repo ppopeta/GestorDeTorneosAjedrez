@@ -12,6 +12,12 @@ import co.fundacion.ajedrez.repository.InscripcionRepository;
 import co.fundacion.ajedrez.repository.JugadorRepository;
 import co.fundacion.ajedrez.repository.RondaRepository;
 import co.fundacion.ajedrez.repository.TorneoRepository;
+import co.fundacion.ajedrez.domain.model.Categoria;
+import co.fundacion.ajedrez.domain.model.JugadorConRatings;
+import co.fundacion.ajedrez.domain.model.Modalidad;
+import co.fundacion.ajedrez.domain.model.Rating;
+import co.fundacion.ajedrez.domain.model.Sexo;
+import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -85,6 +91,34 @@ public class EloService {
         }
         elo.aplicar(torneoId, t.modalidad(), t.fechaFin() != null ? t.fechaFin() : t.fechaInicio(), aplicados);
         return aplicados;
+    }
+    /**
+     * Ranking de la fundación en una modalidad: jugadores activos con Elo, de mayor a menor.
+     * A igualdad de Elo comparten posición y se ordenan por apellidos.
+     *
+     * @param categoria       null = todas
+     * @param sexo            null = todos
+     * @param soloConPartidas true = solo quienes ya jugaron partidas valederas en la fundación
+     *                        (así no aparece una lista larga de jugadores con el 1600 inicial)
+     */
+    public List<FilaRanking> ranking(Modalidad modalidad, Categoria categoria, Sexo sexo, boolean soloConPartidas) {
+        List<JugadorConRatings> lista = jugadores.listar(true).stream() // ya viene por apellidos
+                .filter(j -> j.rating(modalidad).tieneRating())
+                .filter(j -> !soloConPartidas || j.rating(modalidad).partidasJugadas() > 0)
+                .filter(j -> categoria == null || j.jugador().categoria() == categoria)
+                .filter(j -> sexo == null || j.jugador().sexo() == sexo)
+                .sorted(Comparator.comparing((JugadorConRatings j) -> j.elo(modalidad)).reversed())
+                .toList();
+
+        List<FilaRanking> filas = new ArrayList<>();
+        for (int i = 0; i < lista.size(); i++) {
+            JugadorConRatings j = lista.get(i);
+            Rating r = j.rating(modalidad);
+            boolean empataConElAnterior = i > 0 && filas.get(i - 1).elo() == r.elo();
+            int posicion = empataConElAnterior ? filas.get(i - 1).posicion() : i + 1;
+            filas.add(new FilaRanking(posicion, j.jugador(), r.elo(), r.partidasJugadas(), r.eloMaximo()));
+        }
+        return filas;
     }
 
     /** Historial de Elo de un jugador, del más reciente al más antiguo. */

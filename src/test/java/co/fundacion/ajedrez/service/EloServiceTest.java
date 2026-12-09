@@ -6,12 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import co.fundacion.ajedrez.domain.elo.CambioElo;
 import co.fundacion.ajedrez.domain.elo.EloConfig;
+import co.fundacion.ajedrez.domain.model.Categoria;
 import co.fundacion.ajedrez.domain.model.EstadoTorneo;
 import co.fundacion.ajedrez.domain.model.Jugador;
 import co.fundacion.ajedrez.domain.model.Modalidad;
 import co.fundacion.ajedrez.domain.model.Partida;
 import co.fundacion.ajedrez.domain.model.Puntuacion;
 import co.fundacion.ajedrez.domain.model.Resultado;
+import co.fundacion.ajedrez.domain.model.Sexo;
 import co.fundacion.ajedrez.domain.model.SistemaJuego;
 import co.fundacion.ajedrez.domain.model.Torneo;
 import co.fundacion.ajedrez.infra.Database;
@@ -174,5 +176,59 @@ class EloServiceTest {
         elo.aplicar(t);
         assertEquals(1850 + variacion, eloHoy(ids.get(0)));
         assertEquals(1850, elo.historial(ids.get(0)).get(0).eloAntes());
+    }
+    // ------------------------------------------------------------- ranking
+
+    /** Crea un jugador con Elo en rápido (sin partidas jugadas). */
+    private long jugador(String apellido, int eloRapido, Sexo sexo, LocalDate nacimiento, boolean activo) {
+        Map<Modalidad, Integer> elos = new EnumMap<>(Modalidad.class);
+        elos.put(Modalidad.RAPIDO, eloRapido);
+        return jugadores.crear(new Jugador(null, "Jugador", apellido, null, nacimiento, sexo, null, null, null, activo),
+                elos, true).id();
+    }
+
+    private List<String> apellidos(List<FilaRanking> filas) {
+        return filas.stream().map(f -> f.jugador().apellidos()).toList();
+    }
+
+    @Test
+    void elRankingOrdenaPorEloYLosEmpatadosCompartenPosicion() {
+        jugador("Daza", 1600, null, null, true);
+        jugador("Bravo", 1750, null, null, true);
+        jugador("Arias", 1900, null, null, true);
+        jugador("Cruz", 1750, null, null, true);
+
+        List<FilaRanking> r = elo.ranking(Modalidad.RAPIDO, null, null, false);
+        assertEquals(List.of("Arias", "Bravo", "Cruz", "Daza"), apellidos(r)); // Bravo y Cruz por apellido
+        assertEquals(List.of(1, 2, 2, 4), r.stream().map(FilaRanking::posicion).toList());
+    }
+
+    @Test
+    void elRankingFiltraPorSexoYCategoriaYNoMuestraInactivos() {
+        LocalDate nina = LocalDate.of(2016, 3, 10);
+        LocalDate adulto = LocalDate.of(1990, 3, 10);
+        jugador("Paz", 1700, Sexo.F, nina, true);
+        jugador("Rios", 1800, Sexo.M, nina, true);
+        jugador("Mora", 1650, Sexo.F, adulto, true);
+        jugador("Lara", 2000, Sexo.F, nina, false); // inactiva
+
+        assertEquals(List.of("Paz", "Mora"), apellidos(elo.ranking(Modalidad.RAPIDO, null, Sexo.F, false)));
+        Categoria infantil = Categoria.de(nina);
+        assertEquals(List.of("Rios", "Paz"), apellidos(elo.ranking(Modalidad.RAPIDO, infantil, null, false)));
+        assertEquals(List.of("Paz"), apellidos(elo.ranking(Modalidad.RAPIDO, infantil, Sexo.F, false)));
+    }
+
+    @Test
+    void soloConPartidasMuestraSoloAQuienesYaJugaronEnLaFundacion() {
+        long t = torneo(true);
+        iniciarConCuatro(t); // 4 jugadores que van a jugar
+        jugador("Nuevo", 1600, null, null, true); // nunca ha jugado
+        jugarTodo(t);
+        elo.aplicar(t);
+
+        List<FilaRanking> conPartidas = elo.ranking(Modalidad.RAPIDO, null, null, true);
+        assertEquals(4, conPartidas.size());
+        assertTrue(conPartidas.stream().allMatch(f -> f.partidas() == 3));
+        assertEquals(5, elo.ranking(Modalidad.RAPIDO, null, null, false).size());
     }
 }
