@@ -5,3 +5,24 @@ export function puntos(p: number): string {
   if (p === entero) return String(entero)
   return entero === 0 ? '½' : `${entero}½`
 }
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+/**
+ * Fechas de un torneo, cortas como en el prototipo:
+ * "2026-11-01" + "2026-11-29" → "1–29 nov"; sin fin o el mismo día → "30 ago";
+ * meses distintos → "28 nov – 2 dic". El año va aparte (filtro por año).
+ */
+export function rangoFechas(inicio: string, fin: string | null): string {
+  // "2026-11-01" → [2026, 11, 1]. No uso new Date(): con zona horaria podría correrse un día.
+  const [, m1, d1] = inicio.split('-').map(Number)
+  if (!fin || fin === inicio) return `${d1} ${MESES[m1 - 1]}`
+  const [, m2, d2] = fin.split('-').map(Number)
+  if (m1 === m2) return `${d1}–${d2} ${MESES[m1 - 1]}`
+  return `${d1} ${MESES[m1 - 1]} – ${d2} ${MESES[m2 - 1]}`
+}
+
+/** "Suizo" + 7 → "Suizo · 7 r."; en round robin las rondas salen solas, no se muestran. */
+export function sistemaConRondas(sistema: string, rondas: number): string {
+  return sistema.toLowerCase().includes('suizo') ? `${sistema} · ${rondas} r.` : sistema
+}

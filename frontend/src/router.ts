@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import TorneosVista from './vistas/TorneosVista.vue'
 import ClasificacionVista from './vistas/torneo/ClasificacionVista.vue'
+import ProximamenteVista from './vistas/ProximamenteVista.vue'
 
 /**
  * Las pantallas de la app. Modo "hash" (/#/torneos): el servidor solo sirve index.html
@@ -13,5 +14,10 @@ export const router = createRouter({
     { path: '/torneos', component: TorneosVista },
     // props: true → el :id de la ruta llega como prop "id" a la vista
     { path: '/torneos/:id/clasificacion', component: ClasificacionVista, props: true },
+
+    // Secciones que aún no existen en la web: props fijas → la misma vista con otro título
+    { path: '/jugadores', component: ProximamenteVista, props: { titulo: 'Jugadores' } },
+    { path: '/ranking', component: ProximamenteVista, props: { titulo: 'Ranking Elo' } },
+    { path: '/configuracion', component: ProximamenteVista, props: { titulo: 'Configuración' } },
   ],
 })

@@ -1,0 +1,10 @@
+/* Pantalla provisional (vistas/ProximamenteVista.vue) */
+.proximamente {
+  align-items: center;
+  padding: 48px 24px;
+  color: var(--suave);
+  text-align: center;
+}
+.proximamente p {
+  margin: 0;
+}

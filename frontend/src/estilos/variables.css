@@ -1,13 +1,46 @@
-/* Colores y medidas de la app (salen de los prototipos). Se usan con var(--nombre). */
+/* Colores, fuentes y medidas de la app. Salen de los prototipos (Main.dc.html).
+   Se usan con var(--nombre): si un color cambia, se cambia solo aquí. */
 :root {
-  --fondo: #f4f3ef;
+  /* fuentes */
+  --fuente: 'Inter', system-ui, sans-serif;
+  --fuente-titulos: 'Space Grotesk', 'Inter', sans-serif;
+
+  /* superficies */
+  --fondo: #f4f5f2;
   --tarjeta: #ffffff;
-  --borde: #e3e1da;
-  --texto: #1f2a33;
+  --borde: #e1e4de;
+  --borde-fila: #eef0eb;
+  --borde-campo: #cdd2ca;
+
+  /* texto */
+  --texto: #1f2933;
   --suave: #5b6470;
-  --menu: #1f2a33;
-  --verde: #2e6b4f;
-  --verde-claro: #e5f1ea;
+
+  /* menú lateral */
+  --menu: #1f2933;
+  --menu-texto: #c9d1d9;
+  --menu-pie: #9aa5b1;
+
+  /* marca */
+  --verde: #2e6a4f;
+  --verde-oscuro: #1f4d38;
+  --verde-claro: #e3efe8;
   --rojo: #b42318;
+
+  /* pastillas de estado: fondo / texto */
+  --estado-borrador: #e7f1fb;
+  --estado-borrador-texto: #1d4f86;
+  --estado-en-curso: #e3efe8;
+  --estado-en-curso-texto: #1f4d38;
+  --estado-pendiente: #fbf0da;
+  --estado-pendiente-texto: #7a4f00;
+  --estado-cerrado: #eef0eb;
+  --estado-cerrado-texto: #3e4752;
+
+  /* medidas */
   --radio: 12px;
+  --radio-boton: 8px;
+  --radio-campo: 6px;
+  --alto-boton: 44px;
+  --alto-campo: 36px;
 }

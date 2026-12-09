@@ -1,19 +1,37 @@
 /* Pantalla Torneos (vistas/TorneosVista.vue) */
-.lista {
+.cabecera-tabla {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
 }
-.torneo {
+.filtro {
   display: flex;
   align-items: center;
-  gap: 16px;
-  color: inherit;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--suave);
+}
+table {
+  min-width: 720px;
+}
+.nombre {
+  font-weight: 600;
+}
+/* Fechas, número de jugadores y acción no se parten en dos líneas */
+.fecha,
+.accion {
+  white-space: nowrap;
+}
+.accion {
+  text-align: right;
+}
+.accion a {
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
 }
-.torneo:hover {
-  border-color: var(--verde);
-}
-.torneo .pildora {
-  margin-left: auto;
+.accion a:hover {
+  text-decoration: underline;
 }
