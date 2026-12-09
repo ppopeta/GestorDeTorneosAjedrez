@@ -552,5 +552,22 @@ class RondaServiceTest {
         assertEquals(3, mesas(t, 1).size());
         assertFalse(antes.equals(mesas(t, 1)));
     }
+    // ------------------------------------------------------------- clasificación
+
+    @Test
+    void laClasificacionOrdenaPorPuntosEIncluyeALosRetirados() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 6, 6);
+        service.iniciar(t);
+        jugarYCerrar(t, 1); // gana siempre blancas
+        service.retirar(t, ids.get(5));
+
+        var tabla = service.clasificacion(t);
+        assertEquals(6, tabla.size()); // el retirado sigue en la tabla
+        for (int i = 1; i < tabla.size(); i++) {
+            assertTrue(tabla.get(i - 1).puntos() >= tabla.get(i).puntos());
+        }
+        assertEquals(3, tabla.stream().filter(f -> f.puntos() == 1.0).count()); // 3 ganadores de la ronda 1
+    }
 
 }

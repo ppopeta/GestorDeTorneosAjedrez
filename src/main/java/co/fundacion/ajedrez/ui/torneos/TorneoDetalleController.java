@@ -54,6 +54,9 @@ import java.util.stream.Stream;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.util.StringConverter;
+import co.fundacion.ajedrez.domain.clasificacion.FilaClasificacion;
+import co.fundacion.ajedrez.domain.model.Desempate;
+import java.util.function.Function;
 
 /** Página de un torneo, con pestañas Inscritos · Rondas · Clasificación. */
 public class TorneoDetalleController {
@@ -123,6 +126,12 @@ public class TorneoDetalleController {
     private Button btnTodosPresentes;
     @FXML
     private Button btnIntercambiar;
+    @FXML
+    private Label lblClasificacion;
+    @FXML
+    private TableView<FilaClasificacion> tablaClasificacion;
+    @FXML
+    private Label lblLeyenda;
 
 
     private final TorneoService torneos = AppContext.get().torneos();
@@ -362,6 +371,7 @@ public class TorneoDetalleController {
         }
         partidas = rondas.listarPartidas(torneo.id());
         List<Ronda> lista = rondas.listarRondas(torneo.id());
+        cargarClasificacion(lista); // cada resultado nuevo cambia la tabla
 
         boolean hayRondas = !lista.isEmpty();
         lblSinRondas.setVisible(!hayRondas);
@@ -606,7 +616,62 @@ public class TorneoDetalleController {
             return r == null ? "—" : r.toString();
         }
     }    
+    // ---------------------------------------------------------------- clasificación
 
+    /** Arma las columnas (según los desempates del torneo) y llena la tabla de posiciones. */
+    private void cargarClasificacion(List<Ronda> lista) {
+        if (torneo.estado() == EstadoTorneo.BORRADOR) {
+            lblClasificacion.setText("La clasificación aparecerá cuando empiece el torneo.");
+            tablaClasificacion.getColumns().clear();
+            tablaClasificacion.getItems().clear();
+            lblLeyenda.setText("");
+            return;
+        }
+        long cerradas = lista.stream().filter(Ronda::cerrada).count();
+        lblClasificacion.setText(torneo.estado() == EstadoTorneo.FINALIZADO
+                ? "Clasificación final"
+                : "Clasificación provisional · " + cerradas + " de " + torneo.rondas() + " rondas cerradas");
+
+        TableColumn<FilaClasificacion, String> colPos = columna("POS.", 60,
+                f -> String.valueOf(f.posicion()));
+        TableColumn<FilaClasificacion, String> colJugador = columna("JUGADOR", 300, f -> {
+            Inscrito i = inscritoPorId.get(f.jugadorId());
+            return nombre(f.jugadorId()) + (i != null && i.retirado() ? "  · retirado" : "");
+        });
+        colJugador.getStyleClass().add("celda-nombre");
+        colJugador.setMinWidth(200);
+        TableColumn<FilaClasificacion, String> colPts = columna("PTS", 70, f -> Formatos.puntos(f.puntos()));
+        colPts.getStyleClass().add("celda-nombre"); // en negrita, como los nombres
+
+        tablaClasificacion.getColumns().setAll(List.of(colPos, colJugador, colPts));
+        StringBuilder leyenda = new StringBuilder("Desempates en este orden: ");
+        for (Desempate d : torneo.desempates()) {
+            tablaClasificacion.getColumns().add(columna(d.abreviatura().toUpperCase(Locale.ROOT), 80,
+                    f -> Formatos.puntos(f.desempate(d))));
+            leyenda.append(d.abreviatura()).append(" = ").append(d).append(" · ");
+        }
+        lblLeyenda.setText(leyenda.substring(0, leyenda.length() - 3)); // quita el último " · "
+
+        // La columna del nombre se queda con el espacio que sobra
+        double fijas = tablaClasificacion.getColumns().stream()
+                .filter(c -> c != colJugador).mapToDouble(TableColumn::getPrefWidth).sum();
+        colJugador.prefWidthProperty().bind(tablaClasificacion.widthProperty().subtract(fijas + 18));
+
+        tablaClasificacion.setItems(FXCollections.observableArrayList(rondas.clasificacion(torneo.id())));
+    }
+
+    /** Una columna de texto de la clasificación. */
+    private static TableColumn<FilaClasificacion, String> columna(String titulo, double ancho,
+            Function<FilaClasificacion, String> valor) {
+        TableColumn<FilaClasificacion, String> c = new TableColumn<>(titulo);
+        c.setPrefWidth(ancho);
+        c.setMinWidth(ancho); // que JavaFX no las encoja: la que se estira es la del nombre
+        c.setSortable(false); // el orden lo dan los desempates, no se reordena con clic
+        c.setCellValueFactory(x -> new ReadOnlyStringWrapper(valor.apply(x.getValue())));
+        return c;
+    }
+    
+    
     // ---------------------------------------------------------------- acciones
 
     @FXML
