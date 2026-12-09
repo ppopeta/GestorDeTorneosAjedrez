@@ -115,6 +115,7 @@
                 </configuration>
                 <executions>
                     <execution>
+                        <?m2e ignore?>  
                         <id>instalar-node</id>
                         <goals>
                             <goal>install-node-and-npm</goal>
@@ -122,6 +123,7 @@
                         <phase>prepare-package</phase>
                     </execution>
                     <execution>
+                        <?m2e ignore?>
                         <id>npm-install</id>
                         <goals>
                             <goal>npm</goal>

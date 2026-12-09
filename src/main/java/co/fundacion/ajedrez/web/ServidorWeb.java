@@ -3,6 +3,7 @@ package co.fundacion.ajedrez.web;
 import co.fundacion.ajedrez.infra.AppContext;
 import co.fundacion.ajedrez.service.ValidacionException;
 import co.fundacion.ajedrez.web.api.TorneosApi;
+import co.fundacion.ajedrez.web.api.JugadoresApi;
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
 import java.util.Map;
@@ -20,6 +21,7 @@ public final class ServidorWeb {
 
     public ServidorWeb(AppContext ctx) {
         TorneosApi torneos = new TorneosApi(ctx.torneos(), ctx.inscripciones(), ctx.rondas());
+        JugadoresApi jugadores = new JugadoresApi(ctx.jugadores(), ctx.elo());
 
         this.app = Javalin.create(config -> config.staticFiles.add("/web", Location.CLASSPATH));
 
@@ -30,6 +32,10 @@ public final class ServidorWeb {
         // ---- torneos
         app.get("/api/torneos", c -> c.json(torneos.listar()));
         app.get("/api/torneos/{id}/clasificacion", c -> c.json(torneos.clasificacion(id(c))));
+    
+        // ---- jugadores
+        app.get("/api/jugadores", c -> c.json(jugadores.listar()));
+        app.get("/api/jugadores/{id}", c -> c.json(jugadores.detalle(id(c))));
     }
 
     /** El {id} de la ruta como número (si no es un número, Javalin responde 400 solo). */

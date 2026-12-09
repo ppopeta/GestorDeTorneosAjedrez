@@ -87,6 +87,12 @@ h2 {
   background: transparent;
   color: var(--verde);
 }
+/* Botón blanco con borde gris (acciones secundarias: "Importar CSV", "Editar") */
+.boton-neutro {
+  background: #fff;
+  border-color: var(--borde-campo);
+  color: var(--texto);
+}
 .boton:disabled {
   opacity: 0.5;
   cursor: default;

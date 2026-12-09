@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Casos de uso de jugadores: listar, validar, detectar duplicados (RF-25) y guardar. */
 public class JugadorService {
@@ -53,6 +54,10 @@ public class JugadorService {
 
     public List<JugadorConRatings> listarTodos() {
         return repo.listar(false);
+    }
+    /** Un jugador con su Elo en las tres modalidades (vacío si no existe). */
+    public Optional<JugadorConRatings> buscar(long id) {
+        return repo.buscarPorId(id);
     }
 
     /**

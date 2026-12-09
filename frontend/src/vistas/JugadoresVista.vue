@@ -1,0 +1,224 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { listarJugadores, obtenerJugador } from '../api/jugadores'
+import GraficaElo from '../componentes/GraficaElo.vue'
+import type { JugadorDetalle, JugadorResumen, ModalidadCodigo } from '../tipos/Jugador'
+import { mesAnio, puntos, variacion } from '../utilidades/formatos'
+import { normalizar } from '../utilidades/texto'
+
+const jugadores = ref<JugadorResumen[]>([])
+const error = ref('')
+const cargando = ref(true)
+
+// ---- filtros
+const busqueda = ref('')
+const categoria = ref('') // '' = todas
+const modalidad = ref<ModalidadCodigo>('RAPIDO')
+
+const MODALIDADES: { codigo: ModalidadCodigo; texto: string }[] = [
+  { codigo: 'CLASICO', texto: 'Clásico' },
+  { codigo: 'RAPIDO', texto: 'Rápido' },
+  { codigo: 'BLITZ', texto: 'Blitz' },
+]
+
+/** El Elo del jugador en la modalidad elegida: RAPIDO → j.rapido */
+function elo(j: JugadorResumen): number | null {
+  return j[modalidad.value.toLowerCase() as 'clasico' | 'rapido' | 'blitz']
+}
+
+// Las categorías que existen entre los jugadores, en el orden en que aparecen las edades
+const ORDEN_CATEGORIAS = ['Sub-8', 'Sub-10', 'Sub-12', 'Sub-14', 'Sub-16', 'Sub-18', 'Mayores', '—']
+const categorias = computed(() =>
+  ORDEN_CATEGORIAS.filter((c) => jugadores.value.some((j) => j.categoria === c)),
+)
+
+const visibles = computed(() => {
+  const texto = normalizar(busqueda.value)
+  return jugadores.value
+    .filter((j) => categoria.value === '' || j.categoria === categoria.value)
+    .filter(
+      (j) =>
+        texto === '' ||
+        normalizar(j.nombre).includes(texto) ||
+        normalizar(j.documento).includes(texto) ||
+        normalizar(j.club).includes(texto),
+    )
+    .sort((a, b) => {
+      // Más Elo primero; los sin rating al final; empates por nombre
+      const ea = elo(a) ?? -1
+      const eb = elo(b) ?? -1
+      return eb - ea || a.nombre.localeCompare(b.nombre)
+    })
+})
+
+const sinRating = computed(() => jugadores.value.filter((j) => elo(j) === null).length)
+
+// ---- ficha del jugador seleccionado
+const seleccionado = ref<JugadorDetalle | null>(null)
+const errorFicha = ref('')
+
+async function seleccionar(id: number) {
+  try {
+    errorFicha.value = ''
+    seleccionado.value = await obtenerJugador(id)
+  } catch (e) {
+    errorFicha.value = (e as Error).message
+  }
+}
+
+// Historial solo de la modalidad elegida, del más antiguo al más reciente (así se dibuja)
+const historialModalidad = computed(() =>
+  (seleccionado.value?.historial ?? []).filter((h) => h.modalidadCodigo === modalidad.value).reverse(),
+)
+// Últimos 6 torneos: el Elo antes del primero y el Elo después de cada uno
+const valoresGrafica = computed(() => {
+  const h = historialModalidad.value.slice(-6)
+  if (h.length === 0) return []
+  return [h[0].eloAntes ?? h[0].eloDespues, ...h.map((r) => r.eloDespues)]
+})
+const ultimosTorneos = computed(() => historialModalidad.value.slice(-3).reverse())
+const nombreModalidad = computed(() => MODALIDADES.find((m) => m.codigo === modalidad.value)!.texto)
+
+onMounted(async () => {
+  try {
+    jugadores.value = await listarJugadores()
+    if (visibles.value.length > 0) await seleccionar(visibles.value[0].id)
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    cargando.value = false
+  }
+})
+</script>
+
+<template>
+  <div class="encabezado">
+    <div>
+      <h1>Jugadores</h1>
+      <p v-if="!cargando && !error">
+        {{ jugadores.length }} activos · {{ sinRating }} sin rating en {{ nombreModalidad.toLowerCase() }}
+      </p>
+    </div>
+    <div class="acciones">
+      <button class="boton boton-neutro" disabled title="Llega en un próximo paso">Importar CSV</button>
+      <button class="boton boton-primario" disabled title="Llega en el próximo paso">+ Nuevo jugador</button>
+    </div>
+  </div>
+
+  <p v-if="error" class="error">{{ error }}</p>
+
+  <div v-else class="columnas">
+    <!-- ======== lista ======== -->
+    <section class="tarjeta lista" aria-label="Lista de jugadores">
+      <div class="filtros">
+        <label class="campo buscar">
+          Buscar
+          <input v-model="busqueda" type="search" placeholder="Nombre, documento o club" />
+        </label>
+        <label class="campo">
+          Categoría
+          <select v-model="categoria">
+            <option value="">Todas</option>
+            <option v-for="c in categorias" :key="c" :value="c">{{ c }}</option>
+          </select>
+        </label>
+        <label class="campo">
+          Elo de
+          <select v-model="modalidad">
+            <option v-for="m in MODALIDADES" :key="m.codigo" :value="m.codigo">{{ m.texto }}</option>
+          </select>
+        </label>
+      </div>
+
+      <p v-if="cargando" class="suave">Cargando…</p>
+      <p v-else-if="visibles.length === 0" class="suave">Ningún jugador coincide con la búsqueda.</p>
+
+      <div v-else class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Club</th>
+              <th>Cat.</th>
+              <th class="num">Elo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="j in visibles"
+              :key="j.id"
+              :class="{ elegido: seleccionado?.id === j.id }"
+            >
+              <td>
+                <!-- Un botón (y no un clic en la fila) para que también funcione con el teclado -->
+                <button type="button" class="nombre" @click="seleccionar(j.id)">{{ j.nombre }}</button>
+              </td>
+              <td class="suave">{{ j.club ?? '—' }}</td>
+              <td>{{ j.categoria }}</td>
+              <td class="num elo" :class="{ suave: elo(j) === null }">{{ elo(j) ?? 'Sin rating' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======== ficha ======== -->
+    <aside class="tarjeta ficha" aria-label="Ficha del jugador">
+      <p v-if="errorFicha" class="error">{{ errorFicha }}</p>
+      <p v-else-if="!seleccionado" class="suave">Elige un jugador de la lista.</p>
+
+      <template v-else>
+        <div class="ficha-cabecera">
+          <div>
+            <h2>{{ seleccionado.nombre }}</h2>
+            <p class="suave">
+              {{ seleccionado.club ?? 'Sin club' }} · {{ seleccionado.categoria }}
+              <template v-if="seleccionado.edad !== null"> · {{ seleccionado.edad }} años</template>
+            </p>
+          </div>
+          <button class="boton boton-neutro pequeno" disabled title="Llega en el próximo paso">Editar</button>
+        </div>
+
+        <div class="ratings">
+          <div
+            v-for="r in seleccionado.ratings"
+            :key="r.modalidadCodigo"
+            class="rating"
+            :class="{ activo: r.modalidadCodigo === modalidad }"
+          >
+            <span>{{ r.modalidad }}</span>
+            <strong>{{ r.elo ?? 'Sin rating' }}</strong>
+          </div>
+        </div>
+
+        <div class="bloque">
+          <h3>Evolución Elo {{ nombreModalidad.toLowerCase() }} (últimos 6 torneos)</h3>
+          <template v-if="valoresGrafica.length >= 2">
+            <GraficaElo
+              :valores="valoresGrafica"
+              :descripcion="`Evolución del Elo ${nombreModalidad.toLowerCase()} de ${seleccionado.nombre}`"
+            />
+            <div class="extremos suave">
+              <span>{{ mesAnio(historialModalidad.slice(-6)[0].fecha) }}</span>
+              <span>{{ mesAnio(historialModalidad[historialModalidad.length - 1].fecha) }}</span>
+            </div>
+          </template>
+          <p v-else class="suave">Aún no ha jugado torneos valederos en esta modalidad.</p>
+        </div>
+
+        <div v-if="ultimosTorneos.length > 0" class="bloque">
+          <h3>Últimos torneos</h3>
+          <div v-for="h in ultimosTorneos" :key="h.torneoId" class="torneo">
+            <span>{{ h.torneo }}</span>
+            <span class="suave">
+              {{ puntos(h.puntos) }} pts ·
+              <strong :class="{ sube: h.variacion > 0, baja: h.variacion < 0 }">{{ variacion(h.variacion) }}</strong>
+            </span>
+          </div>
+        </div>
+      </template>
+    </aside>
+  </div>
+</template>
+
+<style scoped src="../estilos/vistas/jugadores.css"></style>

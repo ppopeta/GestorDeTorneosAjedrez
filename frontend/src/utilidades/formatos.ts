@@ -26,3 +26,16 @@ export function rangoFechas(inicio: string, fin: string | null): string {
 export function sistemaConRondas(sistema: string, rondas: number): string {
   return sistema.toLowerCase().includes('suizo') ? `${sistema} · ${rondas} r.` : sistema
 }
+
+/** Variación de Elo con signo: 17 → "+17", -12 → "−12" (signo menos tipográfico), 0 → "0". */
+export function variacion(v: number): string {
+  if (v > 0) return `+${v}`
+  if (v < 0) return `−${Math.abs(v)}`
+  return '0'
+}
+
+/** "2026-11-29" → "nov 2026" (para los extremos de la gráfica). */
+export function mesAnio(fecha: string): string {
+  const [anio, mes] = fecha.split('-').map(Number)
+  return `${MESES[mes - 1]} ${anio}`
+}
