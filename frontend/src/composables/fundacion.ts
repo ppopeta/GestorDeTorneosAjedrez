@@ -15,6 +15,8 @@ const fundacion = ref<Fundacion>({ nombre: 'Ajedrez Fundación', ciudad: null, l
 async function cargarFundacion() {
   try {
     fundacion.value = (await obtenerConfiguracion()).fundacion
+    // El título de la página es también el de la ventana de la app (App.java lo copia)
+    document.title = fundacion.value.nombre
   } catch {
     // Si falla, el menú se queda con el nombre por defecto: no vale la pena mostrar un error
   }
