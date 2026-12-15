@@ -47,6 +47,7 @@ const pestanas = computed(() => [
   { ruta: 'inscritos', texto: `Inscritos (${torneo.value?.jugadores ?? 0})` },
   { ruta: 'rondas', texto: 'Rondas' },
   { ruta: 'clasificacion', texto: 'Clasificación' },
+  { ruta: 'elo', texto: 'Cierre y Elo' },
 ])
 </script>
 
@@ -75,4 +76,4 @@ const pestanas = computed(() => [
   <RouterView v-if="torneo" />
 </template>
 
-<style scoped src="../../estilos/vistas/torneo.css"></style>
+<style scoped src="../../estilos/vistas/torneo.css"></style>

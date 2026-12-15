@@ -1,0 +1,11 @@
+/* Botón de dos pasos (componentes/BotonConfirmar.vue) */
+.confirmacion {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pregunta {
+  font-size: 13px;
+  font-weight: 600;
+}

@@ -153,6 +153,13 @@ tbody tr:hover td {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- enlace "← Volver" arriba del título */
+.volver {
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 /* ---- textos */
 .suave {
   color: var(--suave);
@@ -164,4 +171,4 @@ tbody tr:hover td {
 .solo-lector {
   position: absolute;
   left: -9999px;
-}
+}

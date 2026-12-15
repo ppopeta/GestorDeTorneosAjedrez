@@ -22,3 +22,14 @@ export const marcarPresente = (torneoId: number | string, jugadorId: number, pre
 
 export const marcarTodos = (torneoId: number | string, presente: boolean) =>
   enviar<Inscrito[]>(`${base(torneoId)}/presentes`, 'PUT', { presente })
+/** Respuesta de retirar: cuántas partidas pendientes se le dieron por perdidas y la lista nueva */
+export interface Retiro {
+  partidasPerdidas: number
+  inscritos: Inscrito[]
+}
+
+export const retirarJugador = (torneoId: number | string, jugadorId: number) =>
+  enviar<Retiro>(`${base(torneoId)}/${jugadorId}/retirar`, 'POST', {})
+
+export const reincorporarJugador = (torneoId: number | string, jugadorId: number) =>
+  enviar<Retiro>(`${base(torneoId)}/${jugadorId}/reincorporar`, 'POST', {})

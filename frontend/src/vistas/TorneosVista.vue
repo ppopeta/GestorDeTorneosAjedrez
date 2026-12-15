@@ -23,12 +23,11 @@ const visibles = computed(() =>
   anio.value === null ? torneos.value : torneos.value.filter((t) => t.fechaInicio.startsWith(String(anio.value))),
 )
 
-// Qué invita a hacer cada estado y adónde lleva. "Abrir" llevará a la ronda en juego y
-// "Aplicar Elo" a su pantalla cuando existan (sprint 6).
+// Qué invita a hacer cada estado y adónde lleva
 const acciones: Record<EstadoCodigo, { texto: string; ruta: (id: number) => string }> = {
   BORRADOR: { texto: 'Inscribir', ruta: (id) => `/torneos/${id}/inscritos` },
-  EN_CURSO: { texto: 'Abrir', ruta: (id) => `/torneos/${id}/clasificacion` },
-  FINALIZADO: { texto: 'Aplicar Elo', ruta: (id) => `/torneos/${id}/clasificacion` },
+  EN_CURSO: { texto: 'Abrir', ruta: (id) => `/torneos/${id}/rondas` },
+  FINALIZADO: { texto: 'Aplicar Elo', ruta: (id) => `/torneos/${id}/elo` },
   ELO_APLICADO: { texto: 'Ver', ruta: (id) => `/torneos/${id}/clasificacion` },
 }
 
@@ -121,4 +120,4 @@ onMounted(async () => {
   </section>
 </template>
 
-<style scoped src="../estilos/vistas/torneos.css"></style>
+<style scoped src="../estilos/vistas/torneos.css"></style>

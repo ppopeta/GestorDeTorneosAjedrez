@@ -1,4 +1,28 @@
 /* Pestaña Inscritos (vistas/torneo/InscritosVista.vue) */
+
+/* ---- iniciar */
+.iniciar {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-color: var(--verde);
+}
+.iniciar p {
+  margin: 4px 0 10px;
+}
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.retiro {
+  text-align: right;
+  white-space: nowrap;
+}
 .columnas {
   display: flex;
   flex-wrap: wrap;
@@ -118,9 +142,16 @@ input[type='checkbox'] {
 
 .aviso {
   margin: 0;
-  padding: 12px 14px 12px 30px;
+  padding: 12px 14px;
   border-radius: 8px;
   font-size: 13px;
+}
+.aviso.error {
+  padding-left: 30px;
   background: #fdecea;
   color: var(--rojo);
 }
+.aviso.ok {
+  background: var(--verde-claro);
+  color: var(--verde-oscuro);
+}

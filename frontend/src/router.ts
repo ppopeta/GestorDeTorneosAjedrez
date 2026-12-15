@@ -2,8 +2,10 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import JugadoresVista from './vistas/JugadoresVista.vue'
 import ProximamenteVista from './vistas/ProximamenteVista.vue'
 import TorneosVista from './vistas/TorneosVista.vue'
+import CierreEloVista from './vistas/torneo/CierreEloVista.vue'
 import ClasificacionVista from './vistas/torneo/ClasificacionVista.vue'
 import InscritosVista from './vistas/torneo/InscritosVista.vue'
+import RondasVista from './vistas/torneo/RondasVista.vue'
 import TorneoFormularioVista from './vistas/torneo/TorneoFormularioVista.vue'
 import TorneoVista from './vistas/torneo/TorneoVista.vue'
 
@@ -29,8 +31,9 @@ export const router = createRouter({
       children: [
         { path: '', redirect: (ruta) => `/torneos/${ruta.params.id}/inscritos` },
         { path: 'inscritos', component: InscritosVista, props: true },
-        { path: 'rondas', component: ProximamenteVista },
+        { path: 'rondas', component: RondasVista, props: true },
         { path: 'clasificacion', component: ClasificacionVista, props: true },
+        { path: 'elo', component: CierreEloVista, props: true },
       ],
     },
 
@@ -40,4 +43,4 @@ export const router = createRouter({
     { path: '/ranking', component: ProximamenteVista, props: { titulo: 'Ranking Elo' } },
     { path: '/configuracion', component: ProximamenteVista, props: { titulo: 'Configuración' } },
   ],
-})
+})
