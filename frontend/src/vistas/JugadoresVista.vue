@@ -86,9 +86,9 @@ async function seleccionar(id: number) {
 const historialModalidad = computed(() =>
   (seleccionado.value?.historial ?? []).filter((h) => h.modalidadCodigo === modalidad.value).reverse(),
 )
-// Últimos 6 torneos: el Elo antes del primero y el Elo después de cada uno
+// Todos sus torneos de la modalidad: el Elo antes del primero y el Elo después de cada uno
 const valoresGrafica = computed(() => {
-  const h = historialModalidad.value.slice(-6)
+  const h = historialModalidad.value
   if (h.length === 0) return []
   return [h[0].eloAntes ?? h[0].eloDespues, ...h.map((r) => r.eloDespues)]
 })
@@ -208,27 +208,41 @@ onMounted(async () => {
         </div>
 
         <div class="ratings">
-          <div
+          <!-- Clic en una tarjeta = cambiar "Elo de" (la lista, la gráfica y los torneos cambian con ella) -->
+          <button
             v-for="r in seleccionado.ratings"
             :key="r.modalidadCodigo"
+            type="button"
             class="rating"
             :class="{ activo: r.modalidadCodigo === modalidad }"
+            :aria-pressed="r.modalidadCodigo === modalidad"
+            :title="`Ver el Elo ${r.modalidad.toLowerCase()}`"
+            @click="modalidad = r.modalidadCodigo"
           >
             <span>{{ r.modalidad }}</span>
             <strong>{{ r.elo ?? 'Sin rating' }}</strong>
-          </div>
+          </button>
         </div>
 
         <div class="bloque">
-          <h3>Evolución Elo {{ nombreModalidad.toLowerCase() }} (últimos 6 torneos)</h3>
+          <h3>
+            Evolución Elo {{ nombreModalidad.toLowerCase() }}
+            <template v-if="historialModalidad.length > 0">
+              ({{ historialModalidad.length }} {{ historialModalidad.length === 1 ? 'torneo' : 'torneos' }})
+            </template>
+          </h3>
           <template v-if="valoresGrafica.length >= 2">
             <GraficaElo
               :valores="valoresGrafica"
               :descripcion="`Evolución del Elo ${nombreModalidad.toLowerCase()} de ${seleccionado.nombre}`"
             />
+            <!-- Debajo de cada punta: la fecha y el Elo (el primero es el que traía antes de su primer torneo) -->
             <div class="extremos suave">
-              <span>{{ mesAnio(historialModalidad.slice(-6)[0].fecha) }}</span>
-              <span>{{ mesAnio(historialModalidad[historialModalidad.length - 1].fecha) }}</span>
+              <span>{{ mesAnio(historialModalidad[0].fecha) }} · {{ valoresGrafica[0] }}</span>
+              <span>
+                {{ mesAnio(historialModalidad[historialModalidad.length - 1].fecha) }} ·
+                <strong>{{ valoresGrafica[valoresGrafica.length - 1] }}</strong>
+              </span>
             </div>
           </template>
           <p v-else class="suave">Aún no ha jugado torneos valederos en esta modalidad.</p>

@@ -8,8 +8,8 @@ import { variacion } from '../utilidades/formatos'
 
 /** Ranking Elo de la fundación por modalidad, con filtros de categoría, sexo y club. */
 const MODALIDADES: { codigo: ModalidadCodigo; texto: string }[] = [
-  { codigo: 'RAPIDO', texto: 'Rápido' },
   { codigo: 'CLASICO', texto: 'Clásico' },
+  { codigo: 'RAPIDO', texto: 'Rápido' },
   { codigo: 'BLITZ', texto: 'Blitz' },
 ]
 // Los códigos son los del enum Categoria de Java
