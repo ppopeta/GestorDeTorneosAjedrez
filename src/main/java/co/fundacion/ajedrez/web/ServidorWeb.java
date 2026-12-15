@@ -7,6 +7,7 @@ import co.fundacion.ajedrez.web.api.EloApi;
 import co.fundacion.ajedrez.web.api.InscripcionesApi;
 import co.fundacion.ajedrez.web.api.JugadoresApi;
 import co.fundacion.ajedrez.web.api.RankingApi;
+import co.fundacion.ajedrez.web.api.RespaldosApi;
 import co.fundacion.ajedrez.web.api.ResumenApi;
 import co.fundacion.ajedrez.web.api.RondasApi;
 import co.fundacion.ajedrez.web.api.TorneosApi;
@@ -16,6 +17,7 @@ import co.fundacion.ajedrez.web.dto.InscribirDto;
 import co.fundacion.ajedrez.web.dto.IntercambioDto;
 import co.fundacion.ajedrez.web.dto.JugadorFormDto;
 import co.fundacion.ajedrez.web.dto.PresenteDto;
+import co.fundacion.ajedrez.web.dto.RespaldosDto;
 import co.fundacion.ajedrez.web.dto.ResultadoDto;
 import co.fundacion.ajedrez.web.dto.TorneoFormDto;
 import io.javalin.Javalin;
@@ -38,8 +40,9 @@ public final class ServidorWeb {
         TorneosApi torneos = new TorneosApi(ctx.torneos(), ctx.inscripciones(), ctx.rondas());
         JugadoresApi jugadores = new JugadoresApi(ctx.jugadores(), ctx.elo());
         InscripcionesApi inscritos = new InscripcionesApi(ctx.inscripciones());
-        RondasApi rondas = new RondasApi(ctx.torneos(), ctx.rondas(), ctx.inscripciones());
-        EloApi elo = new EloApi(ctx.torneos(), ctx.inscripciones(), ctx.rondas(), ctx.elo());
+        RondasApi rondas = new RondasApi(ctx.torneos(), ctx.rondas(), ctx.inscripciones(), ctx.respaldos());
+        EloApi elo = new EloApi(ctx.torneos(), ctx.inscripciones(), ctx.rondas(), ctx.elo(), ctx.respaldos());
+        RespaldosApi respaldos = new RespaldosApi(ctx.respaldos());
         RankingApi ranking = new RankingApi(ctx.elo());
         ConfiguracionApi configuracion = new ConfiguracionApi(ctx.configuracion());
         ResumenApi resumen = new ResumenApi(ctx.torneos(), ctx.inscripciones(), ctx.rondas(), ctx.jugadores());
@@ -109,6 +112,12 @@ public final class ServidorWeb {
         app.put("/api/configuracion/fundacion",
                 c -> c.json(configuracion.guardarFundacion(c.bodyAsClass(ConfiguracionDto.FundacionDto.class))));
 
+        // ---- copias de seguridad
+        app.get("/api/respaldos", c -> c.json(respaldos.listar()));
+        app.post("/api/respaldos", c -> c.json(respaldos.crear()));
+        app.post("/api/respaldos/restaurar",
+                c -> c.json(respaldos.restaurar(c.bodyAsClass(RespaldosDto.RestaurarDto.class).archivo())));
+
         // ---- jugadores
         app.get("/api/jugadores", c -> c.json(jugadores.listar()));
         app.get("/api/jugadores/{id}", c -> c.json(jugadores.detalle(id(c))));
@@ -144,4 +153,4 @@ public final class ServidorWeb {
     public void detener() {
         app.stop();
     }
-}
+}

@@ -225,3 +225,17 @@ tr.vuelta td {
 .vacio p {
   margin: 0;
 }
+
+/* Botones a la derecha de la barra: editar e imprimir */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* En el papel, las mesas pendientes sin el fondo amarillo */
+@media print {
+  .pendiente td {
+    background: none;
+  }
+}

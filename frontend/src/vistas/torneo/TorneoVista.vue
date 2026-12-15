@@ -52,7 +52,7 @@ const pestanas = computed(() => [
 </script>
 
 <template>
-  <div class="cabecera">
+  <div class="cabecera no-imprimir">
     <RouterLink to="/torneos" class="volver">← Torneos</RouterLink>
     <p v-if="error" class="error">{{ error }}</p>
     <template v-if="torneo">
@@ -67,7 +67,7 @@ const pestanas = computed(() => [
     </template>
   </div>
 
-  <nav v-if="torneo" class="pestanas" aria-label="Secciones del torneo">
+  <nav v-if="torneo" class="pestanas no-imprimir" aria-label="Secciones del torneo">
     <!-- RouterLink pone la clase "router-link-active" sola cuando la ruta coincide -->
     <RouterLink v-for="p in pestanas" :key="p.ruta" :to="`/torneos/${id}/${p.ruta}`">{{ p.texto }}</RouterLink>
   </nav>
@@ -76,4 +76,4 @@ const pestanas = computed(() => [
   <RouterView v-if="torneo" />
 </template>
 
-<style scoped src="../../estilos/vistas/torneo.css"></style>
+<style scoped src="../../estilos/vistas/torneo.css"></style>

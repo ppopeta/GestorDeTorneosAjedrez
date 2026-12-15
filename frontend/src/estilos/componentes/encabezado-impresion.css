@@ -1,0 +1,47 @@
+/* Encabezado de los reportes impresos (componentes/EncabezadoImpresion.vue) */
+.encabezado-impresion {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+  border-bottom: 2px solid #1f2a24;
+}
+.fundacion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fundacion div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fundacion strong {
+  font-family: var(--fuente-titulos);
+  font-size: 16px;
+}
+.fundacion span {
+  font-size: 12px;
+  color: var(--suave);
+}
+.logo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+.reporte {
+  text-align: right;
+}
+.reporte h1 {
+  font-size: 20px;
+}
+.reporte p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.reporte small {
+  font-size: 11px;
+  color: var(--suave);
+}

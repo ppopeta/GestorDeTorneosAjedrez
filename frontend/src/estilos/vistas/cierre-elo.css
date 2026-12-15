@@ -88,3 +88,9 @@ td.fuerte {
   display: flex;
   justify-content: flex-end;
 }
+
+/* Fila de arriba con el botón Imprimir, a la derecha */
+.barra {
+  display: flex;
+  justify-content: flex-end;
+}

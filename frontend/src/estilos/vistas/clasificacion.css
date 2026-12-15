@@ -5,4 +5,9 @@
 .leyenda {
   font-size: 13px;
   margin: 16px 0 0;
-}
+}
+/* Fila de arriba con el botón Imprimir, a la derecha */
+.barra {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -134,3 +134,71 @@ input:focus {
   background: #fdecea;
   color: var(--rojo);
 }
+
+/* ---- copias de seguridad */
+.copias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.copias li {
+  display: flex;
+  flex-wrap: wrap; /* la pregunta "¿Volver a esta copia?…" baja a otra línea si no cabe */
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borde-fila);
+}
+.copias li:last-child {
+  border-bottom: none;
+}
+.copia-datos {
+  flex: 1 1 180px; /* ocupa lo que sobra; el botón Restaurar se queda a la derecha */
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+.copia-datos .suave {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+/* :deep llega a los botones de adentro de BotonConfirmar ("No" / "Sí, restaurar") */
+.copias :deep(.boton) {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.copias :deep(.pregunta) {
+  font-size: 12px;
+}
+/* Botón con aspecto de enlace ("Ver las 20", "Abrir carpeta") */
+.enlace {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--verde);
+  cursor: pointer;
+}
+.enlace:hover {
+  color: var(--verde-oscuro);
+}
+.ubicacion {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ubicacion code {
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.ubicacion .enlace {
+  margin-left: 6px;
+  font-size: 12px;
+}

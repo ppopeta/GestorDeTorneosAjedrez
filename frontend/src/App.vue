@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { usarFundacion } from './composables/fundacion'
+import { usarUltimaCopia } from './composables/ultimaCopia'
+import { cuando } from './utilidades/formatos'
 
 // La ruta actual: sirve para marcar en el menú la sección en la que estamos
 const ruta = useRoute()
@@ -9,6 +11,11 @@ const ruta = useRoute()
 // Nombre y logo de la fundación (se cambian en Configuración)
 const { fundacion, cargarFundacion } = usarFundacion()
 onMounted(cargarFundacion)
+
+// La última copia de seguridad (pie del menú). Se vuelve a pedir al cambiar de pantalla, porque
+// cerrar una ronda o aplicar el Elo crean una copia nueva.
+const { ultimaCopia, cargarUltimaCopia } = usarUltimaCopia()
+watch(() => ruta.path, cargarUltimaCopia, { immediate: true })
 
 // Las secciones del menú. "activo" también en subrutas: /torneos/3/clasificacion → Torneos
 const secciones = [
@@ -35,7 +42,10 @@ const secciones = [
         {{ s.texto }}
       </RouterLink>
       <div class="espacio"></div>
-      <div class="pie">Funciona sin internet</div>
+      <div class="pie">
+        <template v-if="ultimaCopia">Última copia: {{ cuando(ultimaCopia.fecha) }}<br /></template>
+        Funciona sin internet
+      </div>
     </nav>
     <main class="contenido">
       <RouterView />

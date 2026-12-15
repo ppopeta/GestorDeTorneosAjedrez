@@ -51,3 +51,33 @@ export function hoyIso(): string {
 export function entero(n: number): string {
   return n.toLocaleString('es-CO')
 }
+/** 17 → "5:00 p. m.", 9 → "9:00 a. m." (hora de 12 horas, como se usa en Colombia). */
+export function hora(d: Date): string {
+  const h = d.getHours()
+  const minutos = String(d.getMinutes()).padStart(2, '0')
+  return `${h % 12 === 0 ? 12 : h % 12}:${minutos} ${h < 12 ? 'a. m.' : 'p. m.'}`
+}
+
+/**
+ * Fecha y hora cortas, relativas a hoy:
+ * "Hoy, 5:42 p. m." · "Ayer, 9:10 a. m." · "12 dic, 3:05 p. m." · "12 dic 2025, 3:05 p. m."
+ */
+export function cuando(fecha: Date | string): string {
+  const d = typeof fecha === 'string' ? new Date(fecha) : fecha
+  const hoy = new Date()
+  const ayer = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1)
+  const mismoDia = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+
+  if (mismoDia(d, hoy)) return `Hoy, ${hora(d)}`
+  if (mismoDia(d, ayer)) return `Ayer, ${hora(d)}`
+  const anio = d.getFullYear() === hoy.getFullYear() ? '' : ` ${d.getFullYear()}`
+  return `${d.getDate()} ${MESES[d.getMonth()]}${anio}, ${hora(d)}`
+}
+
+/** Tamaño de un archivo: 812 → "812 B", 184320 → "180 KB", 1258291 → "1,2 MB". */
+export function tamano(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
+}

@@ -11,6 +11,8 @@ import {
   revisarIntercambio,
 } from '../../api/rondas'
 import BotonConfirmar from '../../componentes/BotonConfirmar.vue'
+import BotonImprimir from '../../componentes/BotonImprimir.vue'
+import EncabezadoImpresion from '../../componentes/EncabezadoImpresion.vue'
 import { usarTorneoActual } from '../../composables/torneoActual'
 import type { CodigoResultado, JugadorMesa, PartidaMesa, RondasTorneo } from '../../tipos/Rondas'
 import { puntos } from '../../utilidades/formatos'
@@ -167,8 +169,13 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
   </section>
 
   <template v-else-if="datos && ronda">
+    <EncabezadoImpresion
+      :titulo="torneo?.nombre ?? 'Rondas'"
+      :subtitulo="`Ronda ${numero} de ${datos.totalRondas} · ${ronda.cerrada ? 'resultados' : 'emparejamientos'}`"
+    />
+
     <!-- ======== barra: rondas y acciones ======== -->
-    <div class="barra">
+    <div class="barra no-imprimir">
       <div class="selector" role="group" aria-label="Rondas">
         <button
           v-for="r in datos.rondas"
@@ -184,19 +191,23 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
         </button>
         <button v-for="f in futuras" :key="f" type="button" class="chip futura" disabled>R{{ f }}</button>
       </div>
-      <button
-        v-if="ronda.editable"
-        type="button"
-        class="boton boton-neutro pequeno"
-        :class="{ activo: editando }"
-        @click="alternarEditor"
-      >
-        {{ editando ? 'Terminar de editar' : 'Editar emparejamientos' }}
-      </button>
+      <div class="acciones">
+        <button
+          v-if="ronda.editable"
+          type="button"
+          class="boton boton-neutro pequeno"
+          :class="{ activo: editando }"
+          @click="alternarEditor"
+        >
+          {{ editando ? 'Terminar de editar' : 'Editar emparejamientos' }}
+        </button>
+        <!-- Impresa sirve para pegar en la sala: con los resultados en blanco para anotarlos -->
+        <BotonImprimir v-if="!editando" />
+      </div>
     </div>
 
     <!-- ======== editor manual ======== -->
-    <div v-if="editando" class="aviso editor" role="status">
+    <div v-if="editando" class="aviso editor no-imprimir" role="status">
       <template v-if="!segundo">
         <strong>Editor de emparejamientos.</strong>
         {{ primero ? `Elegiste a ${primero.nombre}. Ahora elige con quién cambia de lugar.` : 'Haz clic en dos jugadores para que cambien de lugar (mesa y color).' }}
@@ -280,6 +291,8 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
                     <option value="">Sin jugar…</option>
                     <option v-for="s in SIN_JUGAR" :key="s.codigo" :value="s.codigo">{{ s.texto }}</option>
                   </select>
+                  <!-- En el papel: el resultado, o una línea para anotarlo a mano -->
+                  <strong class="solo-impresion">{{ p.resultadoTexto ?? '_______' }}</strong>
                 </div>
                 <strong v-else class="fijo">{{ p.resultadoTexto ?? '—' }}</strong>
               </td>
@@ -303,7 +316,7 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
       </div>
 
       <!-- ======== pie: progreso y cerrar ======== -->
-      <div class="pie">
+      <div class="pie no-imprimir">
         <div v-if="!ronda.cerrada">
           <strong>{{ ronda.partidasConRival - ronda.pendientes }} de {{ ronda.partidasConRival }}</strong>
           <span class="suave"> resultados registrados · se guardan al hacer clic</span>

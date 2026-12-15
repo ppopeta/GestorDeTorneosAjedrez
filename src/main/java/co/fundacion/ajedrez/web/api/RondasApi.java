@@ -8,6 +8,7 @@ import co.fundacion.ajedrez.domain.model.SistemaJuego;
 import co.fundacion.ajedrez.domain.model.Torneo;
 import co.fundacion.ajedrez.domain.pairing.HistorialJugador;
 import co.fundacion.ajedrez.service.InscripcionService;
+import co.fundacion.ajedrez.service.Respaldador;
 import co.fundacion.ajedrez.service.RondaService;
 import co.fundacion.ajedrez.service.TorneoService;
 import co.fundacion.ajedrez.service.ValidacionException;
@@ -31,11 +32,20 @@ public class RondasApi {
     private final TorneoService torneos;
     private final RondaService rondas;
     private final InscripcionService inscripciones;
+    private final Respaldador respaldos;
 
+    /** Sin copias de seguridad (lo usan los tests). */
     public RondasApi(TorneoService torneos, RondaService rondas, InscripcionService inscripciones) {
+        this(torneos, rondas, inscripciones, Respaldador.NINGUNO);
+    }
+
+    /** @param respaldos se le pide una copia cada vez que se cierra una ronda */
+    public RondasApi(TorneoService torneos, RondaService rondas, InscripcionService inscripciones,
+                     Respaldador respaldos) {
         this.torneos = torneos;
         this.rondas = rondas;
         this.inscripciones = inscripciones;
+        this.respaldos = respaldos;
     }
 
     /** GET /api/torneos/{id}/rondas */
@@ -77,6 +87,7 @@ public class RondasApi {
     /** POST /api/torneos/{id}/rondas/{numero}/cerrar — si era la última, el torneo queda FINALIZADO */
     public RondasDto cerrar(long torneoId, int numero) {
         rondas.cerrarRonda(torneoId, numero);
+        respaldos.respaldar("Cierre de ronda " + numero + " · " + torneo(torneoId).nombre());
         return rondas(torneoId);
     }
 

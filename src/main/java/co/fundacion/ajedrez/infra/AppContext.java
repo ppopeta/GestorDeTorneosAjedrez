@@ -12,6 +12,7 @@ import co.fundacion.ajedrez.repository.EloRepository;
 import co.fundacion.ajedrez.service.EloService;
 import co.fundacion.ajedrez.repository.ConfiguracionRepository;
 import co.fundacion.ajedrez.service.ConfiguracionService;
+import co.fundacion.ajedrez.service.RespaldoService;
 
 /**
  * Arma los objetos compartidos de la aplicación (base de datos, repositorios, servicios) una sola vez.
@@ -29,11 +30,13 @@ public final class AppContext {
     private final RondaService rondaService;
     private final EloService eloService;
     private final ConfiguracionService configuracionService;
+    private final RespaldoService respaldoService;
 
     private AppContext(AppPaths paths) {
         this.paths = paths;
         this.database = new Database(paths.baseDeDatos());
         this.database.migrar();
+        this.respaldoService = new RespaldoService(database, paths.respaldos());
         // Las reglas del Elo se leen de Configuración cada vez que se usan (configuracion::eloConfig)
         this.configuracionService = new ConfiguracionService(new ConfiguracionRepository(database));
         ConfiguracionService configuracion = this.configuracionService;
@@ -86,6 +89,10 @@ public final class AppContext {
     public RondaService rondas() {
         return rondaService;
     }
+    public RespaldoService respaldos() {
+        return respaldoService;
+    }
+
     public ConfiguracionService configuracion() {
         return configuracionService;
     }

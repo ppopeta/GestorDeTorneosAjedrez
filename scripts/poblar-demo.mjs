@@ -8,7 +8,7 @@
  *
  * Uso (ver README de la carpeta scripts):
  *   1. Arrancar la app con una base aparte y el puerto fijo:
- *        mvn javafx:run "-Dmain.class=co.fundacion.ajedrez.escritorio.PruebaWebLauncher" "-Dajedrez.puerto=7070" "-Dajedrez.home=D:\proyectos\ajedrez-demo"
+ *        mvn javafx:run "-Dajedrez.puerto=7070" "-Dajedrez.home=D:\proyectos\ajedrez-demo"
  *   2. En otra terminal, desde la raíz del proyecto:
  *        node scripts/poblar-demo.mjs
  *
