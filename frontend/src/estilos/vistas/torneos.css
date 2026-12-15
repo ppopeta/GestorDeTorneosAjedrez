@@ -38,8 +38,14 @@
 table {
   min-width: 720px;
 }
-.nombre {
+.nombre a {
   font-weight: 600;
+  color: var(--texto);
+  text-decoration: none;
+}
+.nombre a:hover {
+  color: var(--verde);
+  text-decoration: underline;
 }
 /* Fecha, sistema y acción no se parten en dos líneas */
 .fecha,

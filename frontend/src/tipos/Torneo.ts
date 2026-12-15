@@ -13,6 +13,21 @@ export interface TorneoResumen {
   jugadores: number
   estadoCodigo: EstadoCodigo
   estado: string
+  lugar: string | null
+  ritmo: string | null
+  valederoElo: boolean
+}
+
+/** Un jugador inscrito en un torneo (igual a InscritoDto) */
+export interface Inscrito {
+  jugadorId: number
+  numero: number | null // número de salida: 1 = el de más Elo
+  nombre: string
+  club: string | null
+  categoria: string
+  elo: number | null // Elo con que se inscribió, en la modalidad del torneo
+  presente: boolean
+  retirado: boolean
 }
 
 export interface Desempate {

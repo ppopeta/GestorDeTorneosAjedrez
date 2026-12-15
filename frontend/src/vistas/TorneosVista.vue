@@ -23,10 +23,10 @@ const visibles = computed(() =>
   anio.value === null ? torneos.value : torneos.value.filter((t) => t.fechaInicio.startsWith(String(anio.value))),
 )
 
-// Qué invita a hacer cada estado y adónde lleva. En el sprint 6 "Abrir" y "Aplicar Elo"
-// tendrán su propia pantalla; por ahora llevan a la clasificación.
+// Qué invita a hacer cada estado y adónde lleva. "Abrir" llevará a la ronda en juego y
+// "Aplicar Elo" a su pantalla cuando existan (sprint 6).
 const acciones: Record<EstadoCodigo, { texto: string; ruta: (id: number) => string }> = {
-  BORRADOR: { texto: 'Editar', ruta: (id) => `/torneos/${id}/editar` },
+  BORRADOR: { texto: 'Inscribir', ruta: (id) => `/torneos/${id}/inscritos` },
   EN_CURSO: { texto: 'Abrir', ruta: (id) => `/torneos/${id}/clasificacion` },
   FINALIZADO: { texto: 'Aplicar Elo', ruta: (id) => `/torneos/${id}/clasificacion` },
   ELO_APLICADO: { texto: 'Ver', ruta: (id) => `/torneos/${id}/clasificacion` },
@@ -103,7 +103,9 @@ onMounted(async () => {
         </thead>
         <tbody>
           <tr v-for="t in visibles" :key="t.id">
-            <td class="nombre">{{ t.nombre }}</td>
+            <td class="nombre">
+              <RouterLink :to="`/torneos/${t.id}`">{{ t.nombre }}</RouterLink>
+            </td>
             <td class="suave fecha">{{ rangoFechas(t.fechaInicio, t.fechaFin) }}</td>
             <td class="sistema">{{ sistemaConRondas(t.sistema, t.rondas) }}</td>
             <td>{{ t.modalidad }}</td>

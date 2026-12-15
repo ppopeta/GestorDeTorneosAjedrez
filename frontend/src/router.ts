@@ -1,9 +1,11 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import JugadoresVista from './vistas/JugadoresVista.vue'
+import ProximamenteVista from './vistas/ProximamenteVista.vue'
 import TorneosVista from './vistas/TorneosVista.vue'
 import ClasificacionVista from './vistas/torneo/ClasificacionVista.vue'
-import ProximamenteVista from './vistas/ProximamenteVista.vue'
-import JugadoresVista from './vistas/JugadoresVista.vue'
+import InscritosVista from './vistas/torneo/InscritosVista.vue'
 import TorneoFormularioVista from './vistas/torneo/TorneoFormularioVista.vue'
+import TorneoVista from './vistas/torneo/TorneoVista.vue'
 
 /**
  * Las pantallas de la app. Modo "hash" (/#/torneos): el servidor solo sirve index.html
@@ -17,9 +19,23 @@ export const router = createRouter({
     // "nuevo" va antes que ":id": si no, /torneos/nuevo se leería como el torneo con id "nuevo"
     { path: '/torneos/nuevo', component: TorneoFormularioVista },
     { path: '/torneos/:id/editar', component: TorneoFormularioVista, props: true },
-    // props: true → el :id de la ruta llega como prop "id" a la vista
-    { path: '/torneos/:id/clasificacion', component: ClasificacionVista, props: true },
+
+    // La página del torneo: cabecera + pestañas. Cada pestaña es una ruta HIJA que se dibuja
+    // dentro del <RouterView /> de TorneoVista. props: true → el :id llega como prop a cada una.
+    {
+      path: '/torneos/:id',
+      component: TorneoVista,
+      props: true,
+      children: [
+        { path: '', redirect: (ruta) => `/torneos/${ruta.params.id}/inscritos` },
+        { path: 'inscritos', component: InscritosVista, props: true },
+        { path: 'rondas', component: ProximamenteVista },
+        { path: 'clasificacion', component: ClasificacionVista, props: true },
+      ],
+    },
+
     { path: '/jugadores', component: JugadoresVista },
+
     // Secciones que aún no existen en la web: props fijas → la misma vista con otro título
     { path: '/ranking', component: ProximamenteVista, props: { titulo: 'Ranking Elo' } },
     { path: '/configuracion', component: ProximamenteVista, props: { titulo: 'Configuración' } },

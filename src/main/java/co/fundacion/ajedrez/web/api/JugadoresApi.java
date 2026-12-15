@@ -124,7 +124,8 @@ public class JugadoresApi {
     private static String vacioANull(String s) {
         return s == null || s.isBlank() ? null : s;
     }
-    private static JugadorResumenDto resumen(JugadorConRatings jr) {
+    /** También lo usa {@link InscripcionesApi} para la lista de disponibles. */
+    static JugadorResumenDto resumen(JugadorConRatings jr) {
         Jugador j = jr.jugador();
         return new JugadorResumenDto(j.id(), j.nombreCompleto(), j.documento(), j.club(), j.categoria().toString(),
                 jr.elo(Modalidad.CLASICO), jr.elo(Modalidad.RAPIDO), jr.elo(Modalidad.BLITZ));

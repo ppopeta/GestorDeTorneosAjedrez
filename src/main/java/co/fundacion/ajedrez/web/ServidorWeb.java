@@ -2,14 +2,17 @@ package co.fundacion.ajedrez.web;
 
 import co.fundacion.ajedrez.infra.AppContext;
 import co.fundacion.ajedrez.service.ValidacionException;
-import co.fundacion.ajedrez.web.api.TorneosApi;
-import co.fundacion.ajedrez.web.dto.JugadorFormDto;
-import co.fundacion.ajedrez.web.dto.TorneoFormDto;
-import co.fundacion.ajedrez.web.api.ResumenApi;
-import java.time.LocalDate;
+import co.fundacion.ajedrez.web.api.InscripcionesApi;
 import co.fundacion.ajedrez.web.api.JugadoresApi;
+import co.fundacion.ajedrez.web.api.ResumenApi;
+import co.fundacion.ajedrez.web.api.TorneosApi;
+import co.fundacion.ajedrez.web.dto.InscribirDto;
+import co.fundacion.ajedrez.web.dto.JugadorFormDto;
+import co.fundacion.ajedrez.web.dto.PresenteDto;
+import co.fundacion.ajedrez.web.dto.TorneoFormDto;
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
+import java.time.LocalDate;
 import java.util.Map;
 
 /**
@@ -26,6 +29,7 @@ public final class ServidorWeb {
     public ServidorWeb(AppContext ctx) {
         TorneosApi torneos = new TorneosApi(ctx.torneos(), ctx.inscripciones(), ctx.rondas());
         JugadoresApi jugadores = new JugadoresApi(ctx.jugadores(), ctx.elo());
+        InscripcionesApi inscritos = new InscripcionesApi(ctx.inscripciones());
         ResumenApi resumen = new ResumenApi(ctx.torneos(), ctx.inscripciones(), ctx.rondas(), ctx.jugadores());
 
         this.app = Javalin.create(config -> config.staticFiles.add("/web", Location.CLASSPATH));
@@ -33,6 +37,7 @@ public final class ServidorWeb {
         // Un error de validación del servicio llega al navegador como 400 con la lista de mensajes
         app.exception(ValidacionException.class,
                 (e, c) -> c.status(400).json(Map.of("errores", e.errores())));
+
         // ---- resumen (tarjetas de la pantalla Torneos)
         app.get("/api/resumen", c -> c.json(resumen.resumen(LocalDate.now())));
 
@@ -42,8 +47,20 @@ public final class ServidorWeb {
         app.get("/api/torneos/{id}", c -> c.json(torneos.datos(id(c))));
         app.post("/api/torneos", c -> c.status(201).json(torneos.crear(c.bodyAsClass(TorneoFormDto.class))));
         app.put("/api/torneos/{id}", c -> c.json(torneos.actualizar(id(c), c.bodyAsClass(TorneoFormDto.class))));
+        app.get("/api/torneos/{id}/resumen", c -> c.json(torneos.resumen(id(c))));
         app.get("/api/torneos/{id}/clasificacion", c -> c.json(torneos.clasificacion(id(c))));
-    
+
+        // ---- inscripciones (pestaña Inscritos)
+        app.get("/api/torneos/{id}/inscritos", c -> c.json(inscritos.listar(id(c))));
+        app.get("/api/torneos/{id}/disponibles", c -> c.json(inscritos.disponibles(id(c))));
+        app.post("/api/torneos/{id}/inscritos",
+                c -> c.json(inscritos.inscribir(id(c), c.bodyAsClass(InscribirDto.class).jugadorId())));
+        app.put("/api/torneos/{id}/inscritos/presentes",
+                c -> c.json(inscritos.marcarTodos(id(c), c.bodyAsClass(PresenteDto.class).presente())));
+        app.put("/api/torneos/{id}/inscritos/{jugadorId}/presente", c -> c.json(inscritos.marcarPresente(
+                id(c), jugadorId(c), c.bodyAsClass(PresenteDto.class).presente())));
+        app.delete("/api/torneos/{id}/inscritos/{jugadorId}", c -> c.json(inscritos.quitar(id(c), jugadorId(c))));
+
         // ---- jugadores
         app.get("/api/jugadores", c -> c.json(jugadores.listar()));
         app.get("/api/jugadores/{id}", c -> c.json(jugadores.detalle(id(c))));
@@ -57,6 +74,10 @@ public final class ServidorWeb {
     /** El {id} de la ruta como número (si no es un número, Javalin responde 400 solo). */
     private static long id(io.javalin.http.Context c) {
         return c.pathParamAsClass("id", Long.class).get();
+    }
+
+    private static long jugadorId(io.javalin.http.Context c) {
+        return c.pathParamAsClass("jugadorId", Long.class).get();
     }
 
     /**

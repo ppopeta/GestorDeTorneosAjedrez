@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import { obtenerClasificacion } from '../../api/torneos'
 import type { Clasificacion } from '../../tipos/Torneo'
 import { puntos } from '../../utilidades/formatos'
 
-// Llega desde la ruta /torneos/:id/clasificacion (props: true en router.ts)
+// Pestaña "Clasificación" de la página del torneo. El :id llega de la ruta (props: true en router.ts)
 const props = defineProps<{ id: string }>()
 
 const datos = ref<Clasificacion | null>(null)
@@ -25,39 +24,37 @@ watch(() => props.id, cargar, { immediate: true })
 </script>
 
 <template>
-  <RouterLink to="/torneos" class="volver">← Torneos</RouterLink>
   <p v-if="error" class="error">{{ error }}</p>
 
   <section v-if="datos" class="tarjeta">
-    <h2>
-      {{ datos.torneo }} <span class="pildora">{{ datos.estado }}</span>
-    </h2>
     <p v-if="datos.filas.length === 0" class="suave">Sin jugadores.</p>
-    <table v-else>
-      <thead>
-        <tr>
-          <th>POS.</th>
-          <th>JUGADOR</th>
-          <th class="num">PTS</th>
-          <th v-for="d in datos.desempates" :key="d.codigo" class="num" :title="d.nombre">
-            {{ d.abreviatura.toUpperCase() }}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="f in datos.filas" :key="f.jugadorId" :class="{ retirado: f.retirado }">
-          <td>{{ f.posicion }}</td>
-          <td>
-            <strong>{{ f.nombre }}</strong> ({{ f.elo ?? '—' }})
-            <span v-if="f.retirado" class="suave"> · retirado</span>
-          </td>
-          <td class="num"><strong>{{ puntos(f.puntos) }}</strong></td>
-          <td v-for="d in datos.desempates" :key="d.codigo" class="num">
-            {{ puntos(f.desempates[d.codigo] ?? 0) }}
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div v-else class="tabla-contenedor">
+      <table>
+        <thead>
+          <tr>
+            <th>Pos.</th>
+            <th>Jugador</th>
+            <th class="num">Pts</th>
+            <th v-for="d in datos.desempates" :key="d.codigo" class="num" :title="d.nombre">
+              {{ d.abreviatura }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="f in datos.filas" :key="f.jugadorId" :class="{ retirado: f.retirado }">
+            <td>{{ f.posicion }}</td>
+            <td>
+              <strong>{{ f.nombre }}</strong> ({{ f.elo ?? '—' }})
+              <span v-if="f.retirado" class="suave"> · retirado</span>
+            </td>
+            <td class="num"><strong>{{ puntos(f.puntos) }}</strong></td>
+            <td v-for="d in datos.desempates" :key="d.codigo" class="num">
+              {{ puntos(f.desempates[d.codigo] ?? 0) }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <p class="suave leyenda">
       Desempates en este orden:
       <span v-for="(d, i) in datos.desempates" :key="d.codigo">

@@ -55,6 +55,10 @@ public class TorneosApi {
                 .map(this::resumen)
                 .toList();
     }
+    /** GET /api/torneos/{id}/resumen — la cabecera de la página del torneo. */
+    public TorneoResumenDto resumen(long torneoId) {
+        return resumen(torneo(torneoId));
+    }
 
     /** GET /api/torneos/{id}/clasificacion */
     public ClasificacionDto clasificacion(long torneoId) {
@@ -153,7 +157,7 @@ public class TorneosApi {
         return new TorneoResumenDto(t.id(), t.nombre(), t.fechaInicio().toString(),
                 t.fechaFin() == null ? null : t.fechaFin().toString(),
                 t.sistema().toString(), t.modalidad().toString(), t.rondas(), jugadores,
-                t.estado().name(), t.estado().toString());
+                t.estado().name(), t.estado().toString(), t.lugar(), t.ritmo(), t.valederoElo());
     }
 
     private static FilaDto fila(FilaClasificacion f, Inscrito i, List<Desempate> orden) {
