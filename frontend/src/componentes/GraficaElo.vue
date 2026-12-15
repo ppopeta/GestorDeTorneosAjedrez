@@ -3,7 +3,7 @@ import { computed } from 'vue'
 
 /**
  * Línea de evolución del Elo. Recibe los valores en orden (del más antiguo al más reciente)
- * y los dibuja en un SVG de 320 × 90 que se estira al ancho disponible.
+ * y los dibuja en un SVG de 320 × 90 que se estira a todo el ancho disponible.
  */
 const props = defineProps<{ valores: number[]; descripcion: string }>()
 
@@ -30,10 +30,18 @@ const puntos = computed(() => {
 </script>
 
 <template>
-  <svg :viewBox="`0 0 ${ANCHO} ${ALTO}`" class="grafica" role="img" :aria-label="descripcion">
+  <!-- preserveAspectRatio="none": la línea se estira a todo el ancho de la tarjeta (sin esto queda
+       centrada y más corta cuando la tarjeta es más ancha que 320) -->
+  <svg
+    :viewBox="`0 0 ${ANCHO} ${ALTO}`"
+    preserveAspectRatio="none"
+    class="grafica"
+    role="img"
+    :aria-label="descripcion"
+  >
     <line x1="0" :y1="ALTO - 1" :x2="ANCHO" :y2="ALTO - 1" class="base" />
     <polyline v-if="puntos" :points="puntos" class="linea" />
   </svg>
 </template>
 
-<style scoped src="../estilos/componentes/grafica-elo.css"></style>
+<style scoped src="../estilos/componentes/grafica-elo.css"></style>

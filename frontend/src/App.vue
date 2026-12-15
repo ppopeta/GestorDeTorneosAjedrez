@@ -1,8 +1,14 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { usarFundacion } from './composables/fundacion'
 
 // La ruta actual: sirve para marcar en el menú la sección en la que estamos
 const ruta = useRoute()
+
+// Nombre y logo de la fundación (se cambian en Configuración)
+const { fundacion, cargarFundacion } = usarFundacion()
+onMounted(cargarFundacion)
 
 // Las secciones del menú. "activo" también en subrutas: /torneos/3/clasificacion → Torneos
 const secciones = [
@@ -16,7 +22,10 @@ const secciones = [
 <template>
   <div class="pagina">
     <nav class="menu" aria-label="Menú principal">
-      <div class="marca">Ajedrez Fundación</div>
+      <div class="marca">
+        <img v-if="fundacion.logo" :src="fundacion.logo" alt="" class="logo" />
+        <span>{{ fundacion.nombre }}</span>
+      </div>
       <RouterLink
         v-for="s in secciones"
         :key="s.ruta"

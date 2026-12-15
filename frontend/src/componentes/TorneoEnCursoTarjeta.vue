@@ -52,11 +52,10 @@ const porcentaje = computed(() =>
       </div>
     </div>
 
-    <!-- En el sprint 6 llevará a la pantalla de la ronda; por ahora, a la clasificación -->
-    <RouterLink :to="`/torneos/${torneo.id}/clasificacion`" class="boton boton-secundario">
+    <RouterLink :to="`/torneos/${torneo.id}/rondas`" class="boton boton-secundario">
       {{ torneo.rondaActual > 0 ? `Continuar ronda ${torneo.rondaActual}` : 'Abrir torneo' }}
     </RouterLink>
   </section>
 </template>
 
-<style scoped src="../estilos/componentes/torneo-en-curso.css"></style>
+<style scoped src="../estilos/componentes/torneo-en-curso.css"></style>

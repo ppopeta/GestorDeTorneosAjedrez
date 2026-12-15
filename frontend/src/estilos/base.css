@@ -107,7 +107,31 @@ select {
   border-radius: var(--radio-campo);
   font: inherit;
   color: var(--texto);
-  background: #fff;
+  background-color: #fff;
+}
+/* Las listas desplegables: sin el estilo del sistema (en la ventana de la app se ve anticuado)
+   y con una flecha propia, dibujada en SVG dentro del CSS (no hace falta internet ni un archivo) */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235b6470' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 12px 8px;
+  cursor: pointer;
+}
+select:hover {
+  border-color: #9aa5b1;
+}
+select:focus {
+  outline: 2px solid var(--verde);
+  outline-offset: -1px;
+}
+select:disabled {
+  background-color: var(--fondo);
+  color: var(--suave);
+  cursor: default;
 }
 
 /* ---- pastilla (etiqueta redondeada); los colores por estado están en componentes/etiqueta-estado.css */
@@ -153,6 +177,13 @@ tbody tr:hover td {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- enlace "← Volver" arriba del título */
+.volver {
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 /* ---- textos */
 .suave {
   color: var(--suave);
@@ -164,4 +195,4 @@ tbody tr:hover td {
 .solo-lector {
   position: absolute;
   left: -9999px;
-}
+}

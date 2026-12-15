@@ -4,6 +4,9 @@ import { enviar, pedir } from './cliente'
 // Rutas relativas ("api/..." sin "/" al inicio): funcionan con base './'
 export const listarTorneos = () => pedir<TorneoResumen[]>('api/torneos')
 
+/** La cabecera de la página del torneo */
+export const obtenerResumenTorneo = (id: number | string) => pedir<TorneoResumen>(`api/torneos/${id}/resumen`)
+
 export const obtenerClasificacion = (torneoId: number | string) =>
   pedir<Clasificacion>(`api/torneos/${torneoId}/clasificacion`)
 

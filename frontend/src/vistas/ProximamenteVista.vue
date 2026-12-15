@@ -1,10 +1,11 @@
 <script setup lang="ts">
-// Pantalla provisional para las secciones del menú que todavía están en JavaFX
-defineProps<{ titulo: string }>()
+// Pantalla provisional para lo que todavía está en JavaFX.
+// Sin título cuando se usa como pestaña (la página del torneo ya tiene el suyo)
+defineProps<{ titulo?: string }>()
 </script>
 
 <template>
-  <div class="encabezado">
+  <div v-if="titulo" class="encabezado">
     <h1>{{ titulo }}</h1>
   </div>
   <section class="tarjeta proximamente">

@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /** Cálculo y aplicación del Elo de los torneos, e historial de cada jugador. */
 public class EloService {
@@ -31,10 +32,17 @@ public class EloService {
     private final RondaRepository rondas;
     private final JugadorRepository jugadores;
     private final EloRepository elo;
-    private final EloConfig config;
+    private final Supplier<EloConfig> config;
 
+    /** Con reglas fijas (lo usan los tests). */
     public EloService(TorneoRepository torneos, InscripcionRepository inscripciones, RondaRepository rondas,
                       JugadorRepository jugadores, EloRepository elo, EloConfig config) {
+        this(torneos, inscripciones, rondas, jugadores, elo, () -> config);
+    }
+
+    /** Con reglas que se leen de Configuración cada vez que se calcula. */
+    public EloService(TorneoRepository torneos, InscripcionRepository inscripciones, RondaRepository rondas,
+                      JugadorRepository jugadores, EloRepository elo, Supplier<EloConfig> config) {
         this.torneos = torneos;
         this.inscripciones = inscripciones;
         this.rondas = rondas;
@@ -56,7 +64,7 @@ public class EloService {
         for (Inscrito i : inscripciones.listar(torneoId)) { // por número de salida
             eloAlInicio.put(i.jugadorId(), i.eloAlInscribir());
         }
-        return EloTorneo.calcular(eloAlInicio, rondas.listarPartidas(torneoId), config);
+        return EloTorneo.calcular(eloAlInicio, rondas.listarPartidas(torneoId), config.get());
     }
 
     /**
@@ -86,7 +94,7 @@ public class EloService {
             }
             Integer hoy = jugadores.buscarPorId(c.jugadorId()).map(j -> j.elo(t.modalidad())).orElse(null);
             int actual = hoy == null ? c.eloAntes() : hoy;
-            int nuevo = Math.max(config.piso(), actual + c.variacion());
+            int nuevo = Math.max(config.get().piso(), actual + c.variacion());
             aplicados.add(new CambioElo(c.jugadorId(), actual, c.k(), c.partidas(), c.puntos(), c.esperado(), nuevo));
         }
         elo.aplicar(torneoId, t.modalidad(), t.fechaFin() != null ? t.fechaFin() : t.fechaInicio(), aplicados);
@@ -130,4 +138,4 @@ public class EloService {
         return torneos.buscarPorId(id)
                 .orElseThrow(() -> new ValidacionException(List.of("El torneo no existe.")));
     }
-}
+}

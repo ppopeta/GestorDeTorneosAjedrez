@@ -49,7 +49,7 @@
 }
 .campo input:disabled,
 .campo select:disabled {
-  background: var(--fondo);
+  background-color: var(--fondo);
   color: var(--suave);
 }
 .campo small,
@@ -237,4 +237,4 @@ select:focus {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-}
+}
