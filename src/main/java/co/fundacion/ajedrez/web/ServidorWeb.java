@@ -2,12 +2,15 @@ package co.fundacion.ajedrez.web;
 
 import co.fundacion.ajedrez.infra.AppContext;
 import co.fundacion.ajedrez.service.ValidacionException;
+import co.fundacion.ajedrez.web.api.ConfiguracionApi;
 import co.fundacion.ajedrez.web.api.EloApi;
 import co.fundacion.ajedrez.web.api.InscripcionesApi;
 import co.fundacion.ajedrez.web.api.JugadoresApi;
+import co.fundacion.ajedrez.web.api.RankingApi;
 import co.fundacion.ajedrez.web.api.ResumenApi;
 import co.fundacion.ajedrez.web.api.RondasApi;
 import co.fundacion.ajedrez.web.api.TorneosApi;
+import co.fundacion.ajedrez.web.dto.ConfiguracionDto;
 import co.fundacion.ajedrez.web.dto.IniciarDto;
 import co.fundacion.ajedrez.web.dto.InscribirDto;
 import co.fundacion.ajedrez.web.dto.IntercambioDto;
@@ -37,6 +40,8 @@ public final class ServidorWeb {
         InscripcionesApi inscritos = new InscripcionesApi(ctx.inscripciones());
         RondasApi rondas = new RondasApi(ctx.torneos(), ctx.rondas(), ctx.inscripciones());
         EloApi elo = new EloApi(ctx.torneos(), ctx.inscripciones(), ctx.rondas(), ctx.elo());
+        RankingApi ranking = new RankingApi(ctx.elo());
+        ConfiguracionApi configuracion = new ConfiguracionApi(ctx.configuracion());
         ResumenApi resumen = new ResumenApi(ctx.torneos(), ctx.inscripciones(), ctx.rondas(), ctx.jugadores());
 
         this.app = Javalin.create(config -> config.staticFiles.add("/web", Location.CLASSPATH));
@@ -92,6 +97,17 @@ public final class ServidorWeb {
         // ---- cierre y Elo
         app.get("/api/torneos/{id}/elo", c -> c.json(elo.cierre(id(c))));
         app.post("/api/torneos/{id}/elo/aplicar", c -> c.json(elo.aplicar(id(c))));
+
+        // ---- ranking: /api/ranking?modalidad=RAPIDO&categoria=SUB_12&sexo=F&soloConPartidas=true
+        app.get("/api/ranking", c -> c.json(ranking.ranking(c.queryParam("modalidad"), c.queryParam("categoria"),
+                c.queryParam("sexo"), "true".equals(c.queryParam("soloConPartidas")))));
+
+        // ---- configuración
+        app.get("/api/configuracion", c -> c.json(configuracion.leer()));
+        app.put("/api/configuracion/elo",
+                c -> c.json(configuracion.guardarElo(c.bodyAsClass(ConfiguracionDto.EloDto.class))));
+        app.put("/api/configuracion/fundacion",
+                c -> c.json(configuracion.guardarFundacion(c.bodyAsClass(ConfiguracionDto.FundacionDto.class))));
 
         // ---- jugadores
         app.get("/api/jugadores", c -> c.json(jugadores.listar()));

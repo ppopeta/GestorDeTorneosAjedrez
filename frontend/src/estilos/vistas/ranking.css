@@ -1,0 +1,113 @@
+/* Pantalla Ranking Elo (vistas/RankingVista.vue) */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Rápido · Clásico · Blitz como un control segmentado */
+.modalidades {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #e9ebe6;
+}
+.modalidades button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #3e4752;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.modalidades button.elegida {
+  background: #fff;
+  color: var(--texto);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.selects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--suave);
+}
+.campo select {
+  min-height: 40px;
+  font-size: 14px;
+}
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.casilla input {
+  width: 18px;
+  height: 18px;
+  min-height: auto;
+  accent-color: var(--verde);
+}
+
+/* ---- tabla */
+.tabla {
+  padding: 8px 20px 16px;
+}
+table {
+  min-width: 760px;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 11px 8px;
+  text-align: right;
+}
+.izq {
+  text-align: left;
+}
+.pos {
+  width: 48px;
+  font-weight: 700;
+}
+th.fuerte {
+  color: var(--texto);
+  font-weight: 700;
+}
+.nombre {
+  font-weight: 600;
+  color: var(--texto);
+  text-decoration: none;
+}
+.nombre:hover {
+  color: var(--verde);
+  text-decoration: underline;
+}
+.elo {
+  font-size: 15px;
+  font-weight: 700;
+}
+.variacion {
+  font-weight: 600;
+}
+.sube {
+  color: var(--verde-oscuro);
+}
+.baja {
+  color: var(--rojo);
+}

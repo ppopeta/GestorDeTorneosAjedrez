@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { listarJugadores, obtenerJugador } from '../api/jugadores'
 import GraficaElo from '../componentes/GraficaElo.vue'
 import FormularioJugador from '../componentes/FormularioJugador.vue'
 import type { JugadorDetalle, JugadorResumen, ModalidadCodigo } from '../tipos/Jugador'
 import { mesAnio, puntos, variacion } from '../utilidades/formatos'
 import { normalizar } from '../utilidades/texto'
+
+// useRoute() se llama aquí arriba (no dentro de onMounted después de un await: ahí Vue ya no sabe de qué componente es)
+const ruta = useRoute()
 
 const jugadores = ref<JugadorResumen[]>([])
 const error = ref('')
@@ -94,7 +98,10 @@ const nombreModalidad = computed(() => MODALIDADES.find((m) => m.codigo === moda
 onMounted(async () => {
   try {
     jugadores.value = await listarJugadores()
-    if (visibles.value.length > 0) await seleccionar(visibles.value[0].id)
+    // /jugadores?jugador=5 (p. ej. desde el Ranking) abre la ficha de ese jugador; si no, la del primero
+    const pedido = Number(ruta.query.jugador)
+    if (pedido) await seleccionar(pedido)
+    else if (visibles.value.length > 0) await seleccionar(visibles.value[0].id)
   } catch (e) {
     error.value = (e as Error).message
   } finally {
@@ -242,4 +249,4 @@ onMounted(async () => {
   </div>
 </template>
 
-<style scoped src="../estilos/vistas/jugadores.css"></style>
+<style scoped src="../estilos/vistas/jugadores.css"></style>

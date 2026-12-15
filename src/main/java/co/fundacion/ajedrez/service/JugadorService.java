@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /** Casos de uso de jugadores: listar, validar, detectar duplicados (RF-25) y guardar. */
 public class JugadorService {
@@ -26,16 +27,25 @@ public class JugadorService {
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final JugadorRepository repo;
-    private final EloConfig eloConfig;
+    private final Supplier<EloConfig> eloConfig;
 
+    /** Con reglas fijas (lo usan los tests). */
     public JugadorService(JugadorRepository repo, EloConfig eloConfig) {
+        this(repo, () -> eloConfig);
+    }
+
+    /**
+     * Con reglas que se leen cada vez que se necesitan: así un cambio en Configuración vale de
+     * inmediato, sin reiniciar la app.
+     */
+    public JugadorService(JugadorRepository repo, Supplier<EloConfig> eloConfig) {
         this.repo = repo;
         this.eloConfig = eloConfig;
     }
 
     /** Elo con el que empieza un jugador sin Elo FIDE (1600 por defecto). */
     public int eloInicial() {
-        return eloConfig.eloInicial();
+        return eloConfig.get().eloInicial();
     }
 
     /** Modalidades sin Elo indicado reciben el Elo inicial de la fundación. */
@@ -43,7 +53,7 @@ public class JugadorService {
         Map<Modalidad, Integer> completos = new EnumMap<>(Modalidad.class);
         for (Modalidad m : Modalidad.values()) {
             Integer elo = elos.get(m);
-            completos.put(m, elo == null ? eloConfig.eloInicial() : elo);
+            completos.put(m, elo == null ? eloConfig.get().eloInicial() : elo);
         }
         return completos;
     }

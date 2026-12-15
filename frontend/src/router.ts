@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import ConfiguracionVista from './vistas/ConfiguracionVista.vue'
 import JugadoresVista from './vistas/JugadoresVista.vue'
-import ProximamenteVista from './vistas/ProximamenteVista.vue'
+import RankingVista from './vistas/RankingVista.vue'
 import TorneosVista from './vistas/TorneosVista.vue'
 import CierreEloVista from './vistas/torneo/CierreEloVista.vue'
 import ClasificacionVista from './vistas/torneo/ClasificacionVista.vue'
@@ -39,8 +40,7 @@ export const router = createRouter({
 
     { path: '/jugadores', component: JugadoresVista },
 
-    // Secciones que aún no existen en la web: props fijas → la misma vista con otro título
-    { path: '/ranking', component: ProximamenteVista, props: { titulo: 'Ranking Elo' } },
-    { path: '/configuracion', component: ProximamenteVista, props: { titulo: 'Configuración' } },
+    { path: '/ranking', component: RankingVista },
+    { path: '/configuracion', component: ConfiguracionVista },
   ],
 })
