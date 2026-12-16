@@ -1,0 +1,19 @@
+/* Gráfica de evolución del Elo (componentes/GraficaElo.vue) */
+.grafica {
+  width: 100%;
+  height: 90px;
+  /* El SVG se estira a lo ancho; sin esto la línea se vería más gruesa o más delgada */
+  overflow: visible;
+}
+.base {
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+.linea {
+  fill: none;
+  stroke: var(--primario);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}

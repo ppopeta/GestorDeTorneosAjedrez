@@ -1,0 +1,256 @@
+/* Estilos comunes a todas las pantallas: tipografía, tarjetas, botones, tablas. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  font-size: 14px;
+  background: var(--fondo);
+  color: var(--texto);
+}
+a {
+  color: var(--primario);
+}
+a:hover {
+  color: var(--primario-oscuro);
+}
+
+/* ---- títulos */
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  color: var(--titulos);
+}
+h1 {
+  font-size: 30px;
+  font-weight: 700;
+}
+h2 {
+  font-size: 22px;
+}
+/* Título de una tarjeta ("Todos los torneos"): Inter, más pequeño */
+.titulo-seccion {
+  color: var(--titulos);
+  font-family: var(--fuente);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* ---- encabezado de cada pantalla: título + descripción a la izquierda, acciones a la derecha */
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.encabezado p {
+  margin: 4px 0 0;
+  color: var(--suave);
+}
+
+/* ---- tarjetas */
+.tarjeta {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---- botones (sirve para <button> y para <a> / RouterLink) */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--alto-boton);
+  padding: 0 20px;
+  border-radius: var(--radio-boton);
+  border: 1px solid var(--primario);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.boton-primario {
+  background: var(--primario);
+  color: #fff;
+}
+.boton-primario:hover {
+  background: var(--primario-oscuro);
+  color: #fff;
+}
+.boton-secundario {
+  background: transparent;
+  color: var(--primario);
+}
+/* Botón blanco con borde gris (acciones secundarias: "Importar CSV", "Editar") */
+.boton-neutro {
+  background: #fff;
+  border-color: var(--borde-campo);
+  color: var(--texto);
+}
+.boton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- campos */
+input,
+select {
+  min-height: var(--alto-campo);
+  padding: 0 10px;
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--radio-campo);
+  font: inherit;
+  color: var(--texto);
+  background-color: #fff;
+}
+/* Las listas desplegables: sin el estilo del sistema (en la ventana de la app se ve anticuado)
+   y con una flecha propia, dibujada en SVG dentro del CSS (no hace falta internet ni un archivo) */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235b6470' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 12px 8px;
+  cursor: pointer;
+}
+select:hover {
+  border-color: #9aa5b1;
+}
+select:focus {
+  outline: 2px solid var(--primario);
+  outline-offset: -1px;
+}
+select:disabled {
+  background-color: var(--fondo);
+  color: var(--suave);
+  cursor: default;
+}
+
+/* ---- pastilla (etiqueta redondeada); los colores por estado están en componentes/etiqueta-estado.css */
+.pildora {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--estado-cerrado);
+  color: var(--estado-cerrado-texto);
+  font-family: var(--fuente);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- tablas */
+.tabla-contenedor {
+  overflow-x: auto; /* en ventanas angostas la tabla se desplaza en vez de romperse */
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--borde);
+}
+td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--borde-fila);
+}
+tbody tr:hover td {
+  background: #fafbf9;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- enlace "← Volver" arriba del título */
+.volver {
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ---- textos */
+.suave {
+  color: var(--suave);
+}
+.error {
+  color: var(--rojo);
+}
+/* Solo para lectores de pantalla (p. ej. el encabezado de la columna de acciones) */
+.solo-lector {
+  position: absolute;
+  left: -9999px;
+}
+/* ======== impresión (botón "Imprimir" de los reportes) ========
+   Lo marcado con .no-imprimir no sale en el papel; lo marcado con .solo-impresion sale solo ahí
+   (como el encabezado con el logo). Los !important ganan a los estilos scoped de cada pantalla. */
+@media screen {
+  .solo-impresion {
+    display: none !important;
+  }
+}
+@media print {
+  @page {
+    size: letter;
+    margin: 14mm 12mm;
+  }
+  body {
+    background: #fff;
+    font-size: 12px;
+  }
+  .no-imprimir,
+  button,
+  select,
+  .volver {
+    display: none !important;
+  }
+  /* Las tarjetas se vuelven bloques simples: sin borde, sombra ni relleno */
+  .tarjeta {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: none !important;
+  }
+  .tabla-contenedor {
+    overflow: visible !important;
+  }
+  td {
+    padding: 7px 8px !important;
+  }
+  th {
+    padding: 6px 8px !important;
+    color: #333 !important;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  thead {
+    display: table-header-group; /* el encabezado de la tabla se repite en cada hoja */
+  }
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+  /* Que los colores (verde/rojo del Elo, azul y dorado de la marca) salgan también en el papel */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

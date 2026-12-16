@@ -1,0 +1,254 @@
+/* Pantalla Jugadores (vistas/JugadoresVista.vue): lista a la izquierda, ficha a la derecha */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Dos columnas que se apilan si la ventana es angosta */
+.columnas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.lista {
+  flex: 3 1 480px;
+  min-width: 0;
+  padding: 20px;
+  gap: 14px;
+}
+.ficha {
+  flex: 2 1 340px;
+  min-width: 0;
+  gap: 18px;
+}
+
+/* ---- filtros */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.campo {
+  flex: 0 1 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--suave);
+}
+.campo.buscar {
+  flex: 1 1 180px;
+}
+.campo input,
+.campo select {
+  width: 100%; /* que el campo se ajuste a su etiqueta, no al revés */
+  min-height: 40px;
+  font-size: 14px;
+}
+
+/* ---- tabla */
+table {
+  min-width: 440px;
+}
+td {
+  padding: 6px 10px;
+}
+th {
+  padding: 8px 10px;
+}
+.nombre {
+  min-height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+.nombre:hover {
+  color: var(--primario);
+}
+.elo {
+  font-weight: 600;
+}
+.elo.suave {
+  font-weight: 400;
+}
+.elegido td,
+tbody tr.elegido:hover td {
+  background: var(--primario-claro);
+}
+
+/* ---- ficha */
+.ficha-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ficha-cabecera p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.pequeno {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.ratings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.rating {
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* Es un botón: se le quitan los estilos de botón para que se vea como tarjeta */
+  background: #fff;
+  font: inherit;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+.rating:hover {
+  border-color: var(--primario);
+}
+.rating span {
+  font-size: 12px;
+  color: var(--suave);
+}
+.rating strong {
+  font-family: var(--fuente-titulos);
+  font-size: 22px;
+}
+/* La modalidad elegida en "Elo de": borde de 2px (y 1px menos de relleno para que no salte) */
+.rating.activo {
+  border: 2px solid var(--primario);
+  padding: 11px;
+}
+.rating.activo span {
+  color: var(--primario-oscuro);
+}
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bloque h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.bloque p {
+  margin: 0;
+  font-size: 13px;
+}
+.extremos {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.torneo {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borde-fila);
+}
+.torneo span:last-child {
+  white-space: nowrap;
+}
+.sube {
+  color: var(--positivo);
+}
+.baja {
+  color: var(--rojo);
+}
+/* ---- importar CSV */
+.ocupado {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.aviso-importacion {
+  margin: 0;
+  padding: 12px 14px 12px 30px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #fdecea;
+  color: var(--rojo);
+}
+.vacio {
+  line-height: 1.6;
+}
+
+/* ---- inactivos */
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-end;
+  min-height: var(--alto-campo);
+  font-size: 13px;
+  cursor: pointer;
+}
+.casilla input {
+  width: 18px;
+  height: 18px;
+  min-height: auto;
+  accent-color: var(--primario);
+}
+tr.inactivo .nombre {
+  color: var(--suave);
+}
+tr.inactivo .pildora {
+  margin-left: 6px;
+}
+.inactivo-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--acento-claro);
+  color: var(--estado-pendiente-texto);
+  font-size: 13px;
+}
+.pie-ficha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borde-fila);
+}
+.pie-ficha .error {
+  margin: 0;
+  font-size: 13px;
+}
+.pie-ficha :deep(.boton) {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.enlace {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--suave);
+  text-decoration: underline;
+  cursor: pointer;
+}

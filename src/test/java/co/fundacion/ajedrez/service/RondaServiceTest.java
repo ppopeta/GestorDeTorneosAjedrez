@@ -1,12 +1,14 @@
 package co.fundacion.ajedrez.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import co.fundacion.ajedrez.domain.elo.EloConfig;
 import co.fundacion.ajedrez.domain.model.EstadoTorneo;
+import co.fundacion.ajedrez.domain.model.Inscrito;
 import co.fundacion.ajedrez.domain.model.Jugador;
 import co.fundacion.ajedrez.domain.model.Modalidad;
 import co.fundacion.ajedrez.domain.model.Partida;
@@ -16,7 +18,6 @@ import co.fundacion.ajedrez.domain.model.SistemaJuego;
 import co.fundacion.ajedrez.domain.model.Torneo;
 import co.fundacion.ajedrez.infra.Database;
 import co.fundacion.ajedrez.repository.InscripcionRepository;
-import co.fundacion.ajedrez.domain.model.Inscrito;
 import co.fundacion.ajedrez.repository.JugadorRepository;
 import co.fundacion.ajedrez.repository.RondaRepository;
 import co.fundacion.ajedrez.repository.TorneoRepository;
@@ -24,12 +25,15 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import java.util.Random;
 
 class RondaServiceTest {
 
@@ -211,6 +215,7 @@ class RondaServiceTest {
             assertEquals(r, r.invertido().invertido());
         }
     }
+
     @Test
     void alIniciarSeUsaElEloDeHoyYNoElDeLaInscripcion() {
         long t = torneo(SistemaJuego.ROUND_ROBIN);
@@ -225,6 +230,7 @@ class RondaServiceTest {
         assertEquals(1900, tercero.eloAlInscribir());
         assertEquals(1, tercero.numeroSalida()); // ahora es el de mayor Elo
     }
+
     @Test
     void elSorteoDaLosNumerosDel1AlNSinRepetirYConLaMismaSemillaSaleIgual() {
         long t1 = torneo(SistemaJuego.ROUND_ROBIN);
@@ -260,4 +266,308 @@ class RondaServiceTest {
     private List<String> apellidosEnOrden(long torneoId) {
         return inscripciones.listar(torneoId).stream().map(i -> i.jugador().apellidos()).toList();
     }
+
+    // ------------------------------------------------------------- suizo
+
+    /** Pone resultado a todas las partidas pendientes de la ronda (gana siempre el de blancas) y la cierra. */
+    private boolean jugarYCerrar(long t, int ronda) {
+        for (Partida p : service.listarPartidas(t)) {
+            if (p.numeroRonda() == ronda && p.pendiente()) {
+                service.registrarResultado(t, p.id(), Resultado.GANAN_BLANCAS);
+            }
+        }
+        return service.cerrarRonda(t, ronda);
+    }
+
+    @Test
+    void elSuizoIniciaSoloConLaRonda1() {
+        long t = torneo(SistemaJuego.SUIZO); // 5 rondas
+        inscribir(t, 7, 7);
+        service.iniciar(t);
+
+        assertEquals(1, service.listarRondas(t).size());
+        assertEquals(4, service.listarPartidas(t).size()); // 3 mesas + 1 bye
+        Torneo leido = torneoRepo.buscarPorId(t).orElseThrow();
+        assertEquals(EstadoTorneo.EN_CURSO, leido.estado());
+        assertEquals(5, leido.rondas()); // NO se cambia a 1: el torneo sigue teniendo 5 rondas
+    }
+
+    @Test
+    void elSuizoSeEmparejaRondaPorRondaHastaTerminarSinRepetirRivales() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 8, 8);
+        service.iniciar(t);
+
+        for (int ronda = 1; ronda <= 5; ronda++) {
+            assertFalse(service.faltaEmparejar(t)); // con la ronda abierta no se empareja la siguiente
+            boolean termino = jugarYCerrar(t, ronda);
+            assertEquals(ronda == 5, termino);
+            if (!termino) {
+                assertTrue(service.faltaEmparejar(t));
+                assertEquals(ronda + 1, service.emparejarSiguiente(t));
+            }
+        }
+        assertEquals(EstadoTorneo.FINALIZADO, torneoRepo.buscarPorId(t).orElseThrow().estado());
+
+        Set<String> cruces = new HashSet<>();
+        for (Partida p : service.listarPartidas(t)) {
+            String cruce = Math.min(p.blancasId(), p.negrasId()) + "-" + Math.max(p.blancasId(), p.negrasId());
+            assertTrue(cruces.add(cruce), "Se repitió el cruce " + cruce);
+        }
+        assertEquals(20, cruces.size()); // 5 rondas × 4 mesas
+    }
+
+    @Test
+    void noSeEmparejaLaSiguienteConLaRondaAbierta() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        assertThrows(ValidacionException.class, () -> service.emparejarSiguiente(t));
+    }
+
+    @Test
+    void unSuizoNoPuedeTenerMasRondasQueRivales() {
+        long t = torneo(SistemaJuego.SUIZO); // 5 rondas
+        inscribir(t, 5, 5);                  // solo 4 rivales posibles por jugador
+        ValidacionException e = assertThrows(ValidacionException.class, () -> service.iniciar(t));
+        assertTrue(e.errores().get(0).contains("máximo 4 rondas"));
+    }
+
+    @Test
+    void elDobleSuizoJuegaIdaYVueltaEnCadaRonda() {
+        long t = torneo(SistemaJuego.DOBLE_SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        List<Partida> r1 = service.listarPartidas(t);
+        assertEquals(6, r1.size()); // 3 mesas × 2 partidas
+        Partida ida = r1.get(0);
+        Partida vuelta = r1.get(1);
+        assertEquals(ida.mesa(), vuelta.mesa());
+        assertEquals(ida.blancasId(), (long) vuelta.negrasId()); // en la vuelta se cambian los colores
+    }
+
+    @Test
+    void unDobleSuizoCompletoSeJuegaDeIdaYVueltaSinRepetirRival() {
+        long t = torneo(SistemaJuego.DOBLE_SUIZO); // 5 rondas
+        inscribir(t, 7, 7);                         // impar: cada ronda hay un bye
+        service.iniciar(t);
+        for (int ronda = 1; ronda <= 5; ronda++) {
+            boolean termino = jugarYCerrar(t, ronda);
+            if (!termino) {
+                service.emparejarSiguiente(t);
+            }
+        }
+        assertEquals(EstadoTorneo.FINALIZADO, torneoRepo.buscarPorId(t).orElseThrow().estado());
+
+        Map<String, Integer> vecesPorCruce = new HashMap<>();
+        Map<Long, Integer> byes = new HashMap<>();
+        for (Partida p : service.listarPartidas(t)) {
+            if (p.esBye()) {
+                byes.merge(p.blancasId(), 1, Integer::sum);
+                continue;
+            }
+            String cruce = Math.min(p.blancasId(), p.negrasId()) + "-" + Math.max(p.blancasId(), p.negrasId());
+            vecesPorCruce.merge(cruce, 1, Integer::sum);
+        }
+        // Cada pareja se enfrentó exactamente 2 veces (la ida y la vuelta de UNA ronda)
+        assertTrue(vecesPorCruce.values().stream().allMatch(v -> v == 2), vecesPorCruce.toString());
+        // 5 byes, cada uno guardado como 2 partidas BYE, y nadie repitió bye
+        assertEquals(5, byes.size());
+        assertTrue(byes.values().stream().allMatch(v -> v == 2));
+    }
+    // ------------------------------------------------------------- retiros
+
+    @Test
+    void unRetiradoNoSeEmparejaEnLasRondasSiguientes() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 8, 8);
+        service.iniciar(t);
+        jugarYCerrar(t, 1);
+
+        long retirado = ids.get(0);
+        service.retirar(t, retirado);
+        service.emparejarSiguiente(t);
+
+        List<Partida> ronda2 = service.listarPartidas(t).stream().filter(p -> p.numeroRonda() == 2).toList();
+        assertEquals(4, ronda2.size()); // 7 jugadores: 3 mesas + 1 bye
+        assertTrue(ronda2.stream().noneMatch(p -> p.blancasId() == retirado
+                || (p.negrasId() != null && p.negrasId() == retirado)));
+        assertTrue(inscripciones.listar(t).stream().anyMatch(i -> i.jugadorId() == retirado && i.retirado()));
+    }
+
+    @Test
+    void alRetirarseSusPartidasPendientesSeDanPorPerdidas() {
+        long t = torneo(SistemaJuego.ROUND_ROBIN);
+        List<Long> ids = inscribir(t, 4, 4); // 3 rondas: el jugador tiene 3 partidas pendientes
+        service.iniciar(t);
+
+        long retirado = ids.get(0);
+        assertEquals(3, service.retirar(t, retirado));
+        for (Partida p : service.listarPartidas(t)) {
+            if (p.blancasId() == retirado) {
+                assertEquals(Resultado.INCOMPARECENCIA_BLANCAS, p.resultado()); // gana el rival (negras)
+            } else if (p.negrasId() == retirado) {
+                assertEquals(Resultado.INCOMPARECENCIA_NEGRAS, p.resultado());
+            }
+        }
+    }
+
+    @Test
+    void lasPartidasYaJugadasDelRetiradoNoCambian() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 6, 6);
+        service.iniciar(t);
+        jugarYCerrar(t, 1); // gana siempre blancas
+        service.retirar(t, ids.get(0));
+        List<Partida> ronda1 = service.listarPartidas(t).stream().filter(p -> p.numeroRonda() == 1).toList();
+        assertTrue(ronda1.stream().allMatch(p -> p.resultado() == Resultado.GANAN_BLANCAS));
+    }
+
+    @Test
+    void unReincorporadoVuelveASerEmparejado() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 6, 6);
+        service.iniciar(t);
+        jugarYCerrar(t, 1);
+        long jugador = ids.get(3);
+        service.retirar(t, jugador);
+        service.reincorporar(t, jugador);
+        service.emparejarSiguiente(t);
+        List<Partida> ronda2 = service.listarPartidas(t).stream().filter(p -> p.numeroRonda() == 2).toList();
+        assertTrue(ronda2.stream().anyMatch(p -> p.blancasId() == jugador
+                || (p.negrasId() != null && p.negrasId() == jugador)));
+    }
+
+    @Test
+    void soloSeRetiraEnUnTorneoEnCurso() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 6, 6);
+        assertThrows(ValidacionException.class, () -> service.retirar(t, ids.get(0))); // en borrador: «Quitar»
+    }
+    // ------------------------------------------------------------- editor manual
+
+    /** Las partidas de una ronda, como texto "blancas-negras" con los ids (o "id-bye"). */
+    private List<String> mesas(long t, int ronda) {
+        return service.listarPartidas(t).stream().filter(p -> p.numeroRonda() == ronda && p.juego() == 1)
+                .map(p -> p.blancasId() + "-" + (p.esBye() ? "bye" : p.negrasId())).toList();
+    }
+
+    @Test
+    void intercambiarDosJugadoresDeMesasDistintas() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        Partida m1 = service.listarPartidas(t).get(0);
+        Partida m2 = service.listarPartidas(t).get(1);
+        long a = m1.blancasId();
+        long b = m2.blancasId();
+
+        service.intercambiar(t, 1, a, b);
+
+        Partida nueva1 = service.listarPartidas(t).get(0);
+        Partida nueva2 = service.listarPartidas(t).get(1);
+        assertEquals(b, nueva1.blancasId());           // b ocupa el lugar de a...
+        assertEquals(m1.negrasId(), nueva1.negrasId());
+        assertEquals(a, nueva2.blancasId());           // ...y a el de b
+        assertEquals(m2.negrasId(), nueva2.negrasId());
+    }
+
+    @Test
+    void intercambiarALosDosDeUnaMesaInvierteLosColores() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        Partida m1 = service.listarPartidas(t).get(0);
+        service.intercambiar(t, 1, m1.blancasId(), m1.negrasId());
+        Partida nueva = service.listarPartidas(t).get(0);
+        assertEquals(m1.negrasId(), nueva.blancasId());
+        assertEquals(m1.blancasId(), (long) nueva.negrasId());
+    }
+
+    @Test
+    void elByeTambienSePuedeMover() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 7, 7);
+        service.iniciar(t);
+        Partida bye = service.listarPartidas(t).stream().filter(Partida::esBye).findFirst().orElseThrow();
+        long conBye = bye.blancasId();
+        long otro = ids.get(0);
+        service.intercambiar(t, 1, conBye, otro);
+        Partida nuevoBye = service.listarPartidas(t).stream().filter(Partida::esBye).findFirst().orElseThrow();
+        assertEquals(otro, nuevoBye.blancasId());
+        assertEquals(Resultado.BYE, nuevoBye.resultado());
+    }
+
+    @Test
+    void avisaSiElIntercambioProvocaUnaRevancha() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        List<Partida> r1 = service.listarPartidas(t);
+        jugarYCerrar(t, 1);
+        service.emparejarSiguiente(t);
+
+        // En la ronda 2, pongo a los rivales de la mesa 1 de la ronda 1 frente a frente otra vez
+        long x = r1.get(0).blancasId();
+        long y = r1.get(0).negrasId();
+        Partida mesaDeX = service.listarPartidas(t).stream()
+                .filter(p -> p.numeroRonda() == 2 && (p.blancasId() == x || p.negrasId() == x)).findFirst().orElseThrow();
+        long rivalDeX = mesaDeX.blancasId() == x ? mesaDeX.negrasId() : mesaDeX.blancasId();
+
+        List<String> avisos = service.revisarIntercambio(t, 2, rivalDeX, y);
+        assertTrue(avisos.stream().anyMatch(a -> a.contains("ya jugaron")), avisos.toString());
+        assertTrue(service.revisarIntercambio(t, 2, x, rivalDeX).isEmpty()); // invertir colores: sin avisos
+    }
+
+    @Test
+    void conResultadosOEnRoundRobinNoSeEdita() {
+        long rr = torneo(SistemaJuego.ROUND_ROBIN);
+        inscribir(rr, 4, 4);
+        service.iniciar(rr);
+        assertFalse(service.sePuedeEditar(rr, 1));
+
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        assertTrue(service.sePuedeEditar(t, 1));
+        Partida p = service.listarPartidas(t).get(0);
+        service.registrarResultado(t, p.id(), Resultado.TABLAS);
+        assertFalse(service.sePuedeEditar(t, 1));
+        assertThrows(ValidacionException.class, () -> service.intercambiar(t, 1, p.blancasId(), p.negrasId()));
+    }
+
+    @Test
+    void enElDobleSuizoSeCambianLaIdaYLaVuelta() {
+        long t = torneo(SistemaJuego.DOBLE_SUIZO);
+        inscribir(t, 6, 6);
+        service.iniciar(t);
+        List<String> antes = mesas(t, 1);
+        Partida m1 = service.listarPartidas(t).get(0);
+        Partida m2 = service.listarPartidas(t).get(2); // mesa 2, juego 1
+        service.intercambiar(t, 1, m1.negrasId(), m2.negrasId());
+
+        List<Partida> despues = service.listarPartidas(t);
+        assertEquals(m2.negrasId(), despues.get(0).negrasId());     // ida de la mesa 1
+        assertEquals(m2.negrasId(), (Long) despues.get(1).blancasId()); // vuelta de la mesa 1
+        assertEquals(3, mesas(t, 1).size());
+        assertFalse(antes.equals(mesas(t, 1)));
+    }
+    // ------------------------------------------------------------- clasificación
+
+    @Test
+    void laClasificacionOrdenaPorPuntosEIncluyeALosRetirados() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 6, 6);
+        service.iniciar(t);
+        jugarYCerrar(t, 1); // gana siempre blancas
+        service.retirar(t, ids.get(5));
+
+        var tabla = service.clasificacion(t);
+        assertEquals(6, tabla.size()); // el retirado sigue en la tabla
+        for (int i = 1; i < tabla.size(); i++) {
+            assertTrue(tabla.get(i - 1).puntos() >= tabla.get(i).puntos());
+        }
+        assertEquals(3, tabla.stream().filter(f -> f.puntos() == 1.0).count()); // 3 ganadores de la ronda 1
+    }
+
 }

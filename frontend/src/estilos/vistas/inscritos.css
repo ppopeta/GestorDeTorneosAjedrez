@@ -1,0 +1,157 @@
+/* Pestaña Inscritos (vistas/torneo/InscritosVista.vue) */
+
+/* ---- iniciar */
+.iniciar {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-color: var(--primario);
+}
+.iniciar p {
+  margin: 4px 0 10px;
+}
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.retiro {
+  text-align: right;
+  white-space: nowrap;
+}
+.columnas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.lista {
+  flex: 3 1 520px;
+  min-width: 0;
+  gap: 12px;
+}
+.agregar {
+  flex: 2 1 300px;
+  min-width: 0;
+  gap: 12px;
+}
+
+.cabecera-lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cabecera-lista p,
+.ayuda {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.ayuda {
+  margin: 0;
+  color: var(--suave);
+}
+.acciones {
+  display: flex;
+  gap: 8px;
+}
+.pequeno {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* ---- tabla */
+td {
+  padding: 8px 12px;
+}
+/* La categoría ("Sub-16") no se parte; nombre y club sí pueden bajar de línea */
+.cat {
+  white-space: nowrap;
+}
+.nombre {
+  font-weight: 600;
+}
+/* Los que aún no llegan se ven más claros */
+.ausente td {
+  color: var(--suave);
+}
+.ausente .nombre {
+  font-weight: 400;
+}
+input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-height: auto;
+  accent-color: var(--primario);
+  cursor: pointer;
+}
+.quitar {
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--suave);
+  cursor: pointer;
+}
+.quitar:hover {
+  border-color: var(--borde-campo);
+  color: var(--rojo);
+}
+
+/* ---- buscador */
+.agregar input {
+  width: 100%;
+  min-height: 40px;
+}
+.resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.resultados li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borde-fila);
+}
+.resultados li > div {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.resultados li span.suave {
+  font-size: 12px;
+}
+.elo {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.aviso.error {
+  padding-left: 30px;
+  background: #fdecea;
+  color: var(--rojo);
+}
+.aviso.ok {
+  background: var(--primario-claro);
+  color: var(--primario-oscuro);
+}

@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 /** Casos de uso de jugadores: listar, validar, detectar duplicados (RF-25) y guardar. */
 public class JugadorService {
@@ -25,16 +27,25 @@ public class JugadorService {
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final JugadorRepository repo;
-    private final EloConfig eloConfig;
+    private final Supplier<EloConfig> eloConfig;
 
+    /** Con reglas fijas (lo usan los tests). */
     public JugadorService(JugadorRepository repo, EloConfig eloConfig) {
+        this(repo, () -> eloConfig);
+    }
+
+    /**
+     * Con reglas que se leen cada vez que se necesitan: así un cambio en Configuración vale de
+     * inmediato, sin reiniciar la app.
+     */
+    public JugadorService(JugadorRepository repo, Supplier<EloConfig> eloConfig) {
         this.repo = repo;
         this.eloConfig = eloConfig;
     }
 
     /** Elo con el que empieza un jugador sin Elo FIDE (1600 por defecto). */
     public int eloInicial() {
-        return eloConfig.eloInicial();
+        return eloConfig.get().eloInicial();
     }
 
     /** Modalidades sin Elo indicado reciben el Elo inicial de la fundación. */
@@ -42,7 +53,7 @@ public class JugadorService {
         Map<Modalidad, Integer> completos = new EnumMap<>(Modalidad.class);
         for (Modalidad m : Modalidad.values()) {
             Integer elo = elos.get(m);
-            completos.put(m, elo == null ? eloConfig.eloInicial() : elo);
+            completos.put(m, elo == null ? eloConfig.get().eloInicial() : elo);
         }
         return completos;
     }
@@ -53,6 +64,10 @@ public class JugadorService {
 
     public List<JugadorConRatings> listarTodos() {
         return repo.listar(false);
+    }
+    /** Un jugador con su Elo en las tres modalidades (vacío si no existe). */
+    public Optional<JugadorConRatings> buscar(long id) {
+        return repo.buscarPorId(id);
     }
 
     /**
@@ -127,6 +142,33 @@ public class JugadorService {
                 repo.fijarEloInicial(j.id(), m, elos.get(m));
             }
         }
+    }
+
+    /** Un jugador sin torneos se puede borrar; con torneos solo se desactiva (su historial se conserva). */
+    public boolean sePuedeEliminar(long id) {
+        return !repo.tieneTorneos(id);
+    }
+
+    /**
+     * Borra un jugador que se creó por error (por ejemplo, repetido al importar). Si ya jugó o está
+     * inscrito en algún torneo no se puede: se desactiva, para no romper clasificaciones ni el Elo.
+     */
+    public void eliminar(long id) {
+        JugadorConRatings jr = repo.buscarPorId(id)
+                .orElseThrow(() -> new ValidacionException(List.of("El jugador ya no existe.")));
+        if (repo.tieneTorneos(id)) {
+            throw new ValidacionException(List.of(jr.jugador().nombreCompleto()
+                    + " ya está en torneos y no se puede eliminar: desactívalo en su lugar."));
+        }
+        repo.eliminar(id);
+    }
+
+    /** Activa o desactiva sin tocar sus otros datos (los inactivos no salen en la lista ni se inscriben). */
+    public void cambiarActivo(long id, boolean activo) {
+        Jugador j = repo.buscarPorId(id)
+                .orElseThrow(() -> new ValidacionException(List.of("El jugador ya no existe."))).jugador();
+        repo.actualizar(new Jugador(j.id(), j.nombres(), j.apellidos(), j.documento(), j.fechaNacimiento(), j.sexo(),
+                j.club(), j.fideId(), j.telefono(), activo));
     }
 
     private void verificarDuplicados(Jugador j, boolean confirmado) {

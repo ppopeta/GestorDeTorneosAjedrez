@@ -1,0 +1,96 @@
+/* Pestaña Cierre y Elo (vistas/torneo/CierreEloVista.vue) */
+.aviso {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.aviso.error {
+  padding-left: 34px;
+  background: #fdecea;
+  color: var(--rojo);
+}
+.aviso.previa {
+  background: var(--estado-pendiente);
+  color: #5c3d00;
+}
+.aviso.hecho {
+  background: var(--primario-claro);
+  color: var(--positivo);
+}
+.aviso.info {
+  background: var(--estado-borrador);
+  color: var(--estado-borrador-texto);
+}
+
+/* ---- cifras */
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.cifra {
+  padding: 16px;
+  gap: 4px;
+}
+.cifra span {
+  font-size: 12px;
+  color: var(--suave);
+}
+.cifra strong {
+  font-family: var(--fuente-titulos);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+/* ---- tabla */
+.tabla {
+  padding: 8px 20px 16px;
+  gap: 0;
+}
+table {
+  min-width: 760px;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 10px 8px;
+  text-align: right;
+}
+.izq {
+  text-align: left;
+}
+.nombre {
+  font-weight: 600;
+}
+th.fuerte {
+  color: var(--texto);
+  font-weight: 700;
+}
+td.fuerte {
+  font-weight: 700;
+}
+.sube {
+  color: var(--positivo);
+}
+.baja {
+  color: var(--rojo);
+}
+.sinPartidas td {
+  color: var(--suave);
+}
+.nota {
+  margin: 12px 0 0;
+  font-size: 12px;
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Fila de arriba con el botón Imprimir, a la derecha */
+.barra {
+  display: flex;
+  justify-content: flex-end;
+}

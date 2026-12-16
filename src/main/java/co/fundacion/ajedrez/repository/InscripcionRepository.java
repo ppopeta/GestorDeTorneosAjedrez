@@ -1,5 +1,4 @@
 package co.fundacion.ajedrez.repository;
-
 import co.fundacion.ajedrez.domain.model.Inscrito;
 import co.fundacion.ajedrez.domain.model.Jugador;
 import co.fundacion.ajedrez.domain.model.Sexo;
@@ -86,6 +85,18 @@ public class InscripcionRepository {
         }
     }
 
+    /** Marca a un inscrito como retirado (o lo vuelve a activar). */
+    public void marcarRetirado(long torneoId, long jugadorId, boolean retirado) {
+        String sql = "UPDATE inscripcion SET estado = ? WHERE torneo_id = ? AND jugador_id = ?";
+        try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, retirado ? "RETIRADO" : "ACTIVO");
+            ps.setLong(2, torneoId);
+            ps.setLong(3, jugadorId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo cambiar el estado del inscrito", e);
+        }
+    }
     public void marcarPresente(long torneoId, long jugadorId, boolean presente) {
         String sql = "UPDATE inscripcion SET presente = ? WHERE torneo_id = ? AND jugador_id = ?";
         try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {

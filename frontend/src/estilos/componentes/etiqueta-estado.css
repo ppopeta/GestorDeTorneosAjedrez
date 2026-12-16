@@ -1,0 +1,18 @@
+/* Colores de la pastilla según el estado del torneo (componentes/EtiquetaEstado.vue).
+   La forma (.pildora) está en base.css. */
+.borrador {
+  background: var(--estado-borrador);
+  color: var(--estado-borrador-texto);
+}
+.en-curso {
+  background: var(--estado-en-curso);
+  color: var(--estado-en-curso-texto);
+}
+.finalizado {
+  background: var(--estado-pendiente);
+  color: var(--estado-pendiente-texto);
+}
+.elo-aplicado {
+  background: var(--estado-cerrado);
+  color: var(--estado-cerrado-texto);
+}

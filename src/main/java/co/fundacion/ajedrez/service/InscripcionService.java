@@ -1,5 +1,4 @@
 package co.fundacion.ajedrez.service;
-
 import co.fundacion.ajedrez.domain.model.EstadoTorneo;
 import co.fundacion.ajedrez.domain.model.Inscrito;
 import co.fundacion.ajedrez.domain.model.JugadorConRatings;
@@ -75,7 +74,7 @@ public class InscripcionService {
         inscripciones.quitar(torneoId, jugadorId);
         renumerar(torneoId);
     }
-
+    
     public void marcarPresente(long torneoId, long jugadorId, boolean presente) {
         inscripciones.marcarPresente(torneoId, jugadorId, presente);
     }

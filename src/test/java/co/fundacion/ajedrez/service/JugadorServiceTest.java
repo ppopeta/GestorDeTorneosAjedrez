@@ -118,4 +118,29 @@ class JugadorServiceTest {
         assertEquals("María José", JugadorService.capitalizar("  maría  JOSÉ "));
         assertEquals("jose munoz", JugadorService.normalizar("  José  MUÑOZ"));
     }
+
+    @Test
+    void unJugadorSinTorneosSeEliminaConSuElo() {
+        long id = service.crear(jugador("Ana", "Paz", "1", null), elos(null, null, null), false).id();
+        assertTrue(service.sePuedeEliminar(id));
+
+        service.eliminar(id);
+
+        assertTrue(service.buscar(id).isEmpty());
+    }
+
+    @Test
+    void desactivarYReactivarNoTocaLosDemasDatos() {
+        long id = service.crear(jugador("Ana", "Paz", "1", LocalDate.of(2011, 3, 14)), elos(1700, null, null), false).id();
+
+        service.cambiarActivo(id, false);
+        assertTrue(service.listarActivos().isEmpty());
+        assertEquals(1, service.listarTodos().size());
+
+        service.cambiarActivo(id, true);
+        JugadorConRatings j = service.buscar(id).orElseThrow();
+        assertTrue(j.jugador().activo());
+        assertEquals(LocalDate.of(2011, 3, 14), j.jugador().fechaNacimiento());
+        assertEquals(1700, j.elo(Modalidad.CLASICO));
+    }
 }

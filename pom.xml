@@ -6,8 +6,8 @@
 
     <groupId>co.fundacion</groupId>
     <artifactId>ajedrez-fundacion</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
-    <name>Ajedrez Fundación</name>
+    <version>1.0.0</version>
+    <name>Ajedrez Para Todos</name>
     <description>Gestor de torneos de ajedrez y ranking Elo para una fundación (escritorio, JavaFX + SQLite)</description>
 
     <properties>
@@ -19,6 +19,7 @@
         <junit.version>5.11.3</junit.version>
 
         <main.class>co.fundacion.ajedrez.Launcher</main.class>
+        <ajedrez.puerto>0</ajedrez.puerto>
     </properties>
 
     <dependencies>
@@ -28,10 +29,27 @@
             <artifactId>javafx-controls</artifactId>
             <version>${javafx.version}</version>
         </dependency>
-        <dependency>
+            <dependency>
             <groupId>org.openjfx</groupId>
-            <artifactId>javafx-fxml</artifactId>
+            <artifactId>javafx-web</artifactId>
             <version>${javafx.version}</version>
+        </dependency>
+
+        <!-- Servidor web local y JSON -->
+        <dependency>
+            <groupId>io.javalin</groupId>
+            <artifactId>javalin</artifactId>
+            <version>6.4.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.18.2</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>2.0.16</version>
         </dependency>
 
         <!-- Base de datos local (un solo archivo .db) -->
@@ -76,9 +94,51 @@
                 <configuration>
                     <mainClass>${main.class}</mainClass>
                     <options>
-                        <option>--enable-native-access=ALL-UNNAMED,javafx.graphics</option>
+                        <option>--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web</option>
+                        <option>-Dajedrez.puerto=${ajedrez.puerto}</option>
                     </options>
                 </configuration>
+            </plugin>
+            <!-- mvn package -> compila también el frontend (Vue) y lo mete en el .jar -->
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <version>1.15.1</version>
+                <configuration>
+                    <workingDirectory>frontend</workingDirectory>
+                    <nodeVersion>v22.12.0</nodeVersion>
+                </configuration>
+                <executions>
+                    <execution>
+                        <?m2e ignore?>  
+                        <id>instalar-node</id>
+                        <goals>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                        <phase>prepare-package</phase>
+                    </execution>
+                    <execution>
+                        <?m2e ignore?>
+                        <id>npm-install</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>prepare-package</phase>
+                        <configuration>
+                            <arguments>install</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>npm-build</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>prepare-package</phase>
+                        <configuration>
+                            <arguments>run build</arguments>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 
             <!-- Copia las dependencias a target/libs (lo usará jpackage en el sprint 5) -->

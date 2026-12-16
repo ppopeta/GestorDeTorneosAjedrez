@@ -112,6 +112,44 @@ public class JugadorRepository {
         }
     }
 
+    /** true si el jugador aparece en algún torneo (inscrito, en una partida o en el historial de Elo). */
+    public boolean tieneTorneos(long id) {
+        String sql = """
+                SELECT EXISTS (SELECT 1 FROM inscripcion WHERE jugador_id = ?)
+                    OR EXISTS (SELECT 1 FROM partida WHERE blancas_id = ? OR negras_id = ?)
+                    OR EXISTS (SELECT 1 FROM rating_historial WHERE jugador_id = ?)""";
+        try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {
+            for (int i = 1; i <= 4; i++) {
+                ps.setLong(i, id);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getBoolean(1);
+            }
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo revisar el jugador", e);
+        }
+    }
+
+    /** Borra el jugador y su Elo. Solo para jugadores sin torneos (lo controla el servicio). */
+    public void eliminar(long id) {
+        try (Connection con = db.abrir()) {
+            con.setAutoCommit(false);
+            try (PreparedStatement r = con.prepareStatement("DELETE FROM rating WHERE jugador_id = ?");
+                 PreparedStatement j = con.prepareStatement("DELETE FROM jugador WHERE id = ?")) {
+                r.setLong(1, id);
+                r.executeUpdate();
+                j.setLong(1, id);
+                j.executeUpdate();
+                con.commit();
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo eliminar el jugador", e);
+        }
+    }
+
     /**
      * Cambia el Elo de una modalidad manualmente (solo permitido mientras el jugador no tenga partidas
      * valederas en esa modalidad; lo controla el servicio).

@@ -1,0 +1,276 @@
+/* Pestaña Rondas (vistas/torneo/RondasVista.vue) */
+
+/* ---- barra de arriba: R1 R2 R3… y "Editar emparejamientos" */
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  min-width: 44px;
+  min-height: 40px;
+  border: 1px solid var(--borde-campo);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+/* Ronda abierta (en juego): un punto dorado de aviso */
+.chip.abierta::after {
+  content: ' ●';
+  color: var(--acento);
+  font-size: 9px;
+  vertical-align: middle;
+}
+.chip.activa {
+  border-color: var(--menu);
+  background: var(--menu);
+  color: #fff;
+  font-weight: 700;
+}
+.chip.futura {
+  border-style: dashed;
+  background: transparent;
+  color: #8a939d;
+  cursor: default;
+}
+.pequeno {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.boton.activo {
+  border-color: var(--primario);
+  color: var(--primario-oscuro);
+}
+
+/* ---- avisos */
+.aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.aviso.error {
+  padding-left: 30px;
+  background: #fdecea;
+  color: var(--rojo);
+}
+.aviso.editor {
+  background: var(--estado-borrador);
+  color: var(--estado-borrador-texto);
+}
+.aviso.editor p {
+  margin: 0 0 6px;
+}
+.avisos {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  color: var(--estado-pendiente-texto);
+  font-weight: 600;
+}
+.botones {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---- tabla de mesas */
+.mesas {
+  padding: 8px 20px 20px;
+  gap: 12px;
+}
+table {
+  min-width: 760px;
+}
+th,
+td {
+  padding: 8px;
+}
+.col-mesa {
+  width: 64px;
+  font-weight: 700;
+  color: var(--suave);
+}
+.col-resultado {
+  width: 420px; /* caben en una línea: (Ida/Vuelta) + 1-0 ½-½ 0-1 + Sin jugar… */
+}
+.der {
+  text-align: right;
+}
+.centro {
+  text-align: center;
+}
+/* Mesas sin resultado: fondo amarillo suave, para ver de un vistazo lo que falta */
+tr.pendiente td {
+  background: #fff9ec;
+}
+
+.jugador {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+}
+.der .jugador {
+  justify-content: flex-end;
+}
+.jugador.elegible {
+  border-color: var(--borde-campo);
+  cursor: pointer;
+}
+.jugador.elegible:hover {
+  border-color: var(--primario);
+}
+.jugador.elegido {
+  border-color: var(--primario);
+  background: var(--primario-claro);
+}
+.datos {
+  font-size: 12px;
+}
+.retirado {
+  text-decoration: line-through;
+  color: var(--suave);
+}
+
+/* ---- botones de resultado */
+.resultados {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.resultado {
+  min-width: 52px;
+  min-height: 36px;
+  border: 1px solid var(--borde-campo);
+  border-radius: 6px;
+  background: #fff;
+  color: #3e4752;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.resultado:hover {
+  border-color: var(--primario);
+}
+.resultado.marcado {
+  border-color: var(--primario);
+  background: var(--primario);
+  color: #fff;
+  font-weight: 700;
+}
+.otro {
+  width: 132px;
+  min-height: 36px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--suave);
+}
+.otro.marcado {
+  border-color: var(--primario);
+  /* background-color (no background): así se conserva la flecha de base.css, aquí en blanco */
+  background-color: var(--primario);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  color: #fff;
+  font-weight: 600;
+}
+.bye {
+  font-size: 13px;
+  color: var(--suave);
+  font-style: italic;
+}
+.fijo {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- pie */
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.vacio {
+  align-items: flex-start;
+}
+.vacio p {
+  margin: 0;
+}
+
+/* Botones a la derecha de la barra: editar e imprimir */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* En el papel, las mesas pendientes sin el fondo amarillo */
+@media print {
+  .pendiente td {
+    background: none;
+  }
+}
+
+/* ---- sistemas "doble": ida y vuelta en la misma fila, una debajo de la otra */
+.juegos {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.juego .resultados {
+  flex-wrap: nowrap;
+}
+.juego {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.etiqueta-juego {
+  width: 44px;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* ---- corregir un resultado de una ronda cerrada */
+.resultado.propuesto {
+  border: 2px dashed var(--primario);
+}
+.aviso.corregido {
+  background: var(--primario-claro);
+  color: var(--primario-oscuro);
+}
+.notas {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+@media print {
+  tr.pendiente,
+  tr.pendiente td {
+    background: none !important;
+  }
+}
