@@ -37,7 +37,7 @@
 }
 input:focus,
 select:focus {
-  outline: 2px solid var(--verde);
+  outline: 2px solid var(--primario);
   outline-offset: -1px;
 }
 
@@ -68,7 +68,7 @@ select:focus {
   min-height: auto;
   width: 18px;
   height: 18px;
-  accent-color: var(--verde);
+  accent-color: var(--primario);
 }
 
 /* ---- avisos */

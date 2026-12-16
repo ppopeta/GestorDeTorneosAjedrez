@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { ErrorApi } from '../../api/cliente'
 import {
   cerrarRonda,
+  corregirResultado,
   emparejarSiguiente,
   intercambiar,
   obtenerRondas,
@@ -11,6 +12,8 @@ import {
   revisarIntercambio,
 } from '../../api/rondas'
 import BotonConfirmar from '../../componentes/BotonConfirmar.vue'
+import BotonImprimir from '../../componentes/BotonImprimir.vue'
+import EncabezadoImpresion from '../../componentes/EncabezadoImpresion.vue'
 import { usarTorneoActual } from '../../composables/torneoActual'
 import type { CodigoResultado, JugadorMesa, PartidaMesa, RondasTorneo } from '../../tipos/Rondas'
 import { puntos } from '../../utilidades/formatos'
@@ -28,8 +31,31 @@ const errores = ref<string[]>([])
 const ocupado = ref(false)
 
 const ronda = computed(() => datos.value?.rondas.find((r) => r.numero === numero.value) ?? null)
-// En los sistemas "doble" el bye viene dos veces (ida y vuelta): se muestra una sola fila
-const filas = computed(() => ronda.value?.partidas.filter((p) => p.negras !== null || p.juego === 1) ?? [])
+/**
+ * Una fila por mesa. En los sistemas "doble" la mesa tiene dos partidas (ida y vuelta) entre los
+ * mismos jugadores: se muestran una vez, con los dos resultados uno debajo del otro.
+ * El "jugador A" es el de blancas en la ida; los resultados se leen siempre como A – B.
+ */
+interface Mesa {
+  mesa: number
+  a: JugadorMesa
+  b: JugadorMesa | null // null = bye
+  juegos: { partida: PartidaMesa; etiqueta: string; aBlancas: boolean }[]
+}
+const mesas = computed<Mesa[]>(() => {
+  const lista: Mesa[] = []
+  for (const p of ronda.value?.partidas ?? []) {
+    const existente = lista.find((m) => m.mesa === p.mesa)
+    if (!existente) {
+      lista.push({ mesa: p.mesa, a: p.blancas, b: p.negras, juegos: [] })
+    }
+    const m = existente ?? lista[lista.length - 1]
+    if (p.negras === null && m.juegos.length > 0) continue // el bye de la vuelta repite el de la ida
+    const vuelta = p.juego === 2
+    m.juegos.push({ partida: p, etiqueta: vuelta ? 'Vuelta' : 'Ida', aBlancas: !vuelta })
+  }
+  return lista
+})
 const enCurso = computed(() => datos.value?.estadoCodigo === 'EN_CURSO')
 const esUltima = computed(() => numero.value >= (datos.value?.totalRondas ?? 0))
 // Rondas que todavía no existen (suizo): se muestran como botones punteados y desactivados
@@ -67,26 +93,94 @@ async function hacer(accion: () => Promise<RondasTorneo>, irALaRondaEnJuego = fa
 onMounted(() => hacer(() => obtenerRondas(props.id), true))
 
 // ---- resultados
+// Los botones se leen como A – B (en los sistemas simples, A = blancas). En la vuelta A lleva negras,
+// así que al guardar se "voltea": 1-0 para A en la vuelta es GANAN_NEGRAS.
 const BOTONES: { codigo: CodigoResultado; texto: string }[] = [
   { codigo: 'GANAN_BLANCAS', texto: '1-0' },
   { codigo: 'TABLAS', texto: '½-½' },
   { codigo: 'GANAN_NEGRAS', texto: '0-1' },
 ]
 // Los resultados sin jugar van en un menú aparte para no llenar la fila de botones
-const SIN_JUGAR: { codigo: CodigoResultado; texto: string }[] = [
-  { codigo: 'INCOMPARECENCIA_NEGRAS', texto: '+/− faltó negras' },
-  { codigo: 'INCOMPARECENCIA_BLANCAS', texto: '−/+ faltó blancas' },
-  { codigo: 'DOBLE_INCOMPARECENCIA', texto: '−/− faltaron ambos' },
-]
-const esSinJugar = (c: CodigoResultado | null) => SIN_JUGAR.some((s) => s.codigo === c)
+const sinJugar = computed<{ codigo: CodigoResultado; texto: string }[]>(() => {
+  const [a, b] = datos.value?.doble ? ['A', 'B'] : ['blancas', 'negras']
+  return [
+    { codigo: 'INCOMPARECENCIA_NEGRAS', texto: `+/− faltó ${b}` },
+    { codigo: 'INCOMPARECENCIA_BLANCAS', texto: `−/+ faltó ${a}` },
+    { codigo: 'DOBLE_INCOMPARECENCIA', texto: '−/− faltaron ambos' },
+  ]
+})
+const TEXTO: Record<CodigoResultado, string> = {
+  GANAN_BLANCAS: '1-0',
+  TABLAS: '½-½',
+  GANAN_NEGRAS: '0-1',
+  INCOMPARECENCIA_NEGRAS: '+/−',
+  INCOMPARECENCIA_BLANCAS: '−/+',
+  DOBLE_INCOMPARECENCIA: '−/−',
+  BYE: 'bye',
+}
+const VOLTEADO: Record<CodigoResultado, CodigoResultado> = {
+  GANAN_BLANCAS: 'GANAN_NEGRAS',
+  GANAN_NEGRAS: 'GANAN_BLANCAS',
+  INCOMPARECENCIA_NEGRAS: 'INCOMPARECENCIA_BLANCAS',
+  INCOMPARECENCIA_BLANCAS: 'INCOMPARECENCIA_NEGRAS',
+  TABLAS: 'TABLAS',
+  DOBLE_INCOMPARECENCIA: 'DOBLE_INCOMPARECENCIA',
+  BYE: 'BYE',
+}
+/** Blancas/negras ↔ A/B: la misma función sirve de ida y de vuelta */
+const desdeA = (c: CodigoResultado | null, aBlancas: boolean) => (c === null || aBlancas ? c : VOLTEADO[c])
+const esSinJugar = (c: CodigoResultado | null) => sinJugar.value.some((s) => s.codigo === c)
 
-/** Clic en un resultado: lo guarda; clic en el que ya está marcado: lo borra */
-function marcar(p: PartidaMesa, codigo: CodigoResultado | null) {
-  const nuevo = p.resultado === codigo ? null : codigo
-  hacer(() => registrarResultado(props.id, p.id, nuevo))
+/**
+ * Clic en un resultado (escrito como A – B). Ronda abierta: se guarda de una; clic en el que ya está
+ * marcado lo borra. Corrigiendo una ronda cerrada: primero se pide confirmar.
+ */
+function marcar(j: Mesa['juegos'][number], mesa: Mesa, codigoA: CodigoResultado | null) {
+  const p = j.partida
+  const actualA = desdeA(p.resultado, j.aBlancas)
+  if (corrigiendo.value) {
+    if (codigoA === null || codigoA === actualA) return
+    porCorregir.value = { partida: p, mesa, etiqueta: j.etiqueta, antes: actualA, despues: codigoA, real: desdeA(codigoA, j.aBlancas)! }
+    return
+  }
+  const nuevoA = actualA === codigoA ? null : codigoA
+  hacer(() => registrarResultado(props.id, p.id, desdeA(nuevoA, j.aBlancas)))
 }
 
 const sePuedeMarcar = computed(() => enCurso.value && ronda.value !== null && !ronda.value.cerrada)
+/** Muestra los botones: ronda abierta, o una cerrada que se está corrigiendo */
+const conBotones = computed(() => (sePuedeMarcar.value || corrigiendo.value) && !editando.value)
+
+// ---- corregir un resultado de una ronda ya cerrada (se anotó mal)
+const corrigiendo = ref(false)
+const porCorregir = ref<{
+  partida: PartidaMesa
+  mesa: Mesa
+  etiqueta: string
+  antes: CodigoResultado | null
+  despues: CodigoResultado
+  real: CodigoResultado
+} | null>(null)
+const corregido = ref('')
+const sePuedeCorregir = computed(
+  () => ronda.value !== null && ronda.value.cerrada && datos.value !== null && datos.value.estadoCodigo !== 'BORRADOR',
+)
+
+function alternarCorreccion() {
+  corrigiendo.value = !corrigiendo.value
+  porCorregir.value = null
+  corregido.value = ''
+}
+
+async function confirmarCorreccion() {
+  const c = porCorregir.value!
+  await hacer(() => corregirResultado(props.id, c.partida.id, c.real))
+  if (errores.value.length === 0) {
+    corregido.value = `Mesa ${c.mesa.mesa}${datos.value?.doble ? ` (${c.etiqueta.toLowerCase()})` : ''}: quedó ${TEXTO[c.despues]}.`
+    corrigiendo.value = false
+  }
+  porCorregir.value = null
+}
 
 // ---- cerrar / emparejar
 const textoCerrar = computed(() => {
@@ -167,8 +261,13 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
   </section>
 
   <template v-else-if="datos && ronda">
+    <EncabezadoImpresion
+      :titulo="torneo?.nombre ?? 'Rondas'"
+      :subtitulo="`Ronda ${numero} de ${datos.totalRondas} · ${ronda.cerrada ? 'resultados' : 'emparejamientos'}`"
+    />
+
     <!-- ======== barra: rondas y acciones ======== -->
-    <div class="barra">
+    <div class="barra no-imprimir">
       <div class="selector" role="group" aria-label="Rondas">
         <button
           v-for="r in datos.rondas"
@@ -178,25 +277,38 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
           :class="{ activa: r.numero === numero, abierta: !r.cerrada }"
           :aria-pressed="r.numero === numero"
           :title="r.cerrada ? 'Cerrada' : `${r.pendientes} resultados pendientes`"
-          @click="((numero = r.numero), (editando = false), cancelarCambio())"
+          @click="((numero = r.numero), (editando = false), cancelarCambio(), (corrigiendo = false), (porCorregir = null))"
         >
           R{{ r.numero }}
         </button>
         <button v-for="f in futuras" :key="f" type="button" class="chip futura" disabled>R{{ f }}</button>
       </div>
-      <button
-        v-if="ronda.editable"
-        type="button"
-        class="boton boton-neutro pequeno"
-        :class="{ activo: editando }"
-        @click="alternarEditor"
-      >
-        {{ editando ? 'Terminar de editar' : 'Editar emparejamientos' }}
-      </button>
+      <div class="acciones">
+        <button
+          v-if="ronda.editable"
+          type="button"
+          class="boton boton-neutro pequeno"
+          :class="{ activo: editando }"
+          @click="alternarEditor"
+        >
+          {{ editando ? 'Terminar de editar' : 'Editar emparejamientos' }}
+        </button>
+        <button
+          v-if="sePuedeCorregir"
+          type="button"
+          class="boton boton-neutro pequeno"
+          :class="{ activo: corrigiendo }"
+          @click="alternarCorreccion"
+        >
+          {{ corrigiendo ? 'Terminar de corregir' : 'Corregir un resultado' }}
+        </button>
+        <!-- Impresa sirve para pegar en la sala: con los resultados en blanco para anotarlos -->
+        <BotonImprimir v-if="!editando && !corrigiendo" />
+      </div>
     </div>
 
     <!-- ======== editor manual ======== -->
-    <div v-if="editando" class="aviso editor" role="status">
+    <div v-if="editando" class="aviso editor no-imprimir" role="status">
       <template v-if="!segundo">
         <strong>Editor de emparejamientos.</strong>
         {{ primero ? `Elegiste a ${primero.nombre}. Ahora elige con quién cambia de lugar.` : 'Haz clic en dos jugadores para que cambien de lugar (mesa y color).' }}
@@ -218,6 +330,35 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
       </template>
     </div>
 
+    <!-- ======== corregir un resultado de una ronda cerrada ======== -->
+    <p v-if="corregido" class="aviso corregido no-imprimir" role="status">✓ Resultado corregido. {{ corregido }}</p>
+    <div v-if="corrigiendo" class="aviso editor no-imprimir" role="status">
+      <template v-if="!porCorregir">
+        <strong>Corregir un resultado.</strong> Haz clic en el resultado correcto de la partida que se anotó mal.
+      </template>
+      <template v-else>
+        <p>
+          Mesa {{ porCorregir.mesa.mesa }}<template v-if="datos.doble"> ({{ porCorregir.etiqueta.toLowerCase() }})</template>:
+          <strong>{{ porCorregir.mesa.a.nombre }}</strong> – <strong>{{ porCorregir.mesa.b?.nombre }}</strong>
+          pasa de <strong>{{ porCorregir.antes ? TEXTO[porCorregir.antes] : '—' }}</strong> a
+          <strong>{{ TEXTO[porCorregir.despues] }}</strong>.
+        </p>
+        <ul class="notas">
+          <li>La clasificación se recalcula sola.</li>
+          <li v-if="!datos.roundRobin && !esUltima">Las rondas que ya se emparejaron no cambian.</li>
+          <li v-if="datos.estadoCodigo === 'ELO_APLICADO'">
+            El Elo ya se aplicó: a los dos jugadores se les suma o resta solo la diferencia.
+          </li>
+        </ul>
+        <div class="botones">
+          <button type="button" class="boton boton-neutro pequeno" @click="porCorregir = null">Cancelar</button>
+          <button type="button" class="boton boton-primario pequeno" :disabled="ocupado" @click="confirmarCorreccion">
+            Sí, corregir
+          </button>
+        </div>
+      </template>
+    </div>
+
     <!-- ======== mesas ======== -->
     <section class="tarjeta mesas" :aria-label="`Emparejamientos de la ronda ${numero}`">
       <div class="tabla-contenedor">
@@ -225,76 +366,87 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
           <thead>
             <tr>
               <th class="col-mesa">Mesa</th>
-              <th class="der">Blancas</th>
-              <th class="centro col-resultado">Resultado</th>
-              <th>Negras</th>
+              <th class="der">{{ datos.doble ? 'Jugador A (blancas en la ida)' : 'Blancas' }}</th>
+              <th class="centro col-resultado">{{ datos.doble ? 'Resultado (A – B)' : 'Resultado' }}</th>
+              <th>{{ datos.doble ? 'Jugador B' : 'Negras' }}</th>
             </tr>
           </thead>
           <tbody>
             <tr
-              v-for="p in filas"
-              :key="p.id"
-              :class="{ pendiente: p.negras && !p.resultado && !ronda.cerrada, vuelta: p.juego === 2 }"
+              v-for="m in mesas"
+              :key="m.mesa"
+              :class="{ pendiente: m.b && !ronda.cerrada && m.juegos.some((j) => !j.partida.resultado) }"
             >
-              <td class="col-mesa">
-                {{ p.juego === 1 ? p.mesa : '' }}
-                <small v-if="datos.doble && p.negras" class="suave">{{ p.juego === 1 ? 'ida' : 'vuelta' }}</small>
-              </td>
+              <td class="col-mesa">{{ m.mesa }}</td>
 
               <td class="der">
                 <component
                   :is="editando ? 'button' : 'span'"
                   :type="editando ? 'button' : undefined"
                   class="jugador"
-                  :class="{ elegible: editando, elegido: elegido(p.blancas) }"
-                  @click="elegir(p.blancas)"
+                  :class="{ elegible: editando, elegido: elegido(m.a) }"
+                  @click="elegir(m.a)"
                 >
-                  <strong :class="{ retirado: p.blancas.retirado }">{{ p.blancas.nombre }}</strong>
-                  <span class="suave datos">({{ puntos(p.blancas.puntos) }}) {{ p.blancas.elo ?? 'SR' }}</span>
+                  <strong :class="{ retirado: m.a.retirado }">{{ m.a.nombre }}</strong>
+                  <span class="suave datos">({{ puntos(m.a.puntos) }}) {{ m.a.elo ?? 'SR' }}</span>
                 </component>
               </td>
 
               <td class="centro">
-                <span v-if="!p.negras" class="bye">Descansa (bye)</span>
-                <div v-else-if="sePuedeMarcar && !editando" class="resultados">
-                  <button
-                    v-for="b in BOTONES"
-                    :key="b.codigo"
-                    type="button"
-                    class="resultado"
-                    :class="{ marcado: p.resultado === b.codigo }"
-                    :aria-pressed="p.resultado === b.codigo"
-                    :disabled="ocupado"
-                    @click="marcar(p, b.codigo)"
-                  >
-                    {{ b.texto }}
-                  </button>
-                  <select
-                    class="otro"
-                    :class="{ marcado: esSinJugar(p.resultado) }"
-                    :value="esSinJugar(p.resultado) ? p.resultado : ''"
-                    :disabled="ocupado"
-                    aria-label="Resultado sin jugar"
-                    @change="marcar(p, (($event.target as HTMLSelectElement).value || null) as CodigoResultado | null)"
-                  >
-                    <option value="">Sin jugar…</option>
-                    <option v-for="s in SIN_JUGAR" :key="s.codigo" :value="s.codigo">{{ s.texto }}</option>
-                  </select>
+                <span v-if="!m.b" class="bye">Descansa (bye)</span>
+                <div v-else class="juegos">
+                  <div v-for="j in m.juegos" :key="j.partida.id" class="juego">
+                    <small v-if="datos.doble" class="etiqueta-juego">{{ j.etiqueta }}</small>
+                    <div v-if="conBotones" class="resultados">
+                      <button
+                        v-for="b in BOTONES"
+                        :key="b.codigo"
+                        type="button"
+                        class="resultado"
+                        :class="{
+                          marcado: desdeA(j.partida.resultado, j.aBlancas) === b.codigo,
+                          propuesto: porCorregir?.partida.id === j.partida.id && porCorregir.despues === b.codigo,
+                        }"
+                        :aria-pressed="desdeA(j.partida.resultado, j.aBlancas) === b.codigo"
+                        :disabled="ocupado"
+                        @click="marcar(j, m, b.codigo)"
+                      >
+                        {{ b.texto }}
+                      </button>
+                      <select
+                        class="otro"
+                        :class="{ marcado: esSinJugar(desdeA(j.partida.resultado, j.aBlancas)) }"
+                        :value="esSinJugar(desdeA(j.partida.resultado, j.aBlancas)) ? desdeA(j.partida.resultado, j.aBlancas) : ''"
+                        :disabled="ocupado"
+                        aria-label="Resultado sin jugar"
+                        @change="marcar(j, m, (($event.target as HTMLSelectElement).value || null) as CodigoResultado | null)"
+                      >
+                        <option value="">Sin jugar…</option>
+                        <option v-for="o in sinJugar" :key="o.codigo" :value="o.codigo">{{ o.texto }}</option>
+                      </select>
+                      <!-- En el papel: el resultado, o una línea para anotarlo a mano -->
+                      <strong class="solo-impresion">
+                        {{ j.partida.resultado ? TEXTO[desdeA(j.partida.resultado, j.aBlancas)!] : '_______' }}
+                      </strong>
+                    </div>
+                    <strong v-else class="fijo">
+                      {{ j.partida.resultado ? TEXTO[desdeA(j.partida.resultado, j.aBlancas)!] : '—' }}
+                    </strong>
+                  </div>
                 </div>
-                <strong v-else class="fijo">{{ p.resultadoTexto ?? '—' }}</strong>
               </td>
 
               <td>
                 <component
                   :is="editando ? 'button' : 'span'"
-                  v-if="p.negras"
+                  v-if="m.b"
                   :type="editando ? 'button' : undefined"
                   class="jugador"
-                  :class="{ elegible: editando, elegido: elegido(p.negras) }"
-                  @click="elegir(p.negras!)"
+                  :class="{ elegible: editando, elegido: elegido(m.b) }"
+                  @click="elegir(m.b!)"
                 >
-                  <strong :class="{ retirado: p.negras.retirado }">{{ p.negras.nombre }}</strong>
-                  <span class="suave datos">({{ puntos(p.negras.puntos) }}) {{ p.negras.elo ?? 'SR' }}</span>
+                  <strong :class="{ retirado: m.b.retirado }">{{ m.b.nombre }}</strong>
+                  <span class="suave datos">({{ puntos(m.b.puntos) }}) {{ m.b.elo ?? 'SR' }}</span>
                 </component>
               </td>
             </tr>
@@ -303,7 +455,7 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
       </div>
 
       <!-- ======== pie: progreso y cerrar ======== -->
-      <div class="pie">
+      <div class="pie no-imprimir">
         <div v-if="!ronda.cerrada">
           <strong>{{ ronda.partidasConRival - ronda.pendientes }} de {{ ronda.partidasConRival }}</strong>
           <span class="suave"> resultados registrados · se guardan al hacer clic</span>

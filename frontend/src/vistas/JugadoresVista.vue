@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { listarJugadores, obtenerJugador } from '../api/jugadores'
+import { ErrorApi } from '../api/cliente'
+import { cambiarActivo, eliminarJugador, importarJugadores, listarJugadores, obtenerJugador } from '../api/jugadores'
+import BotonConfirmar from '../componentes/BotonConfirmar.vue'
 import GraficaElo from '../componentes/GraficaElo.vue'
 import FormularioJugador from '../componentes/FormularioJugador.vue'
+import ResumenImportacion from '../componentes/ResumenImportacion.vue'
+import type { ResultadoImportacion } from '../tipos/Importacion'
 import type { JugadorDetalle, JugadorResumen, ModalidadCodigo } from '../tipos/Jugador'
+import { descargarPlantillaJugadores } from '../utilidades/escritorio'
 import { mesAnio, puntos, variacion } from '../utilidades/formatos'
 import { normalizar } from '../utilidades/texto'
 
@@ -19,6 +24,12 @@ const cargando = ref(true)
 const busqueda = ref('')
 const categoria = ref('') // '' = todas
 const modalidad = ref<ModalidadCodigo>('RAPIDO')
+const verInactivos = ref(false) // los desactivados no salen, salvo que se pida (para reactivarlos)
+
+async function cargarLista() {
+  jugadores.value = await listarJugadores(verInactivos.value)
+}
+watch(verInactivos, cargarLista)
 
 const MODALIDADES: { codigo: ModalidadCodigo; texto: string }[] = [
   { codigo: 'CLASICO', texto: 'Clásico' },
@@ -56,7 +67,8 @@ const visibles = computed(() => {
     })
 })
 
-const sinRating = computed(() => jugadores.value.filter((j) => elo(j) === null).length)
+const activos = computed(() => jugadores.value.filter((j) => j.activo))
+const sinRating = computed(() => activos.value.filter((j) => elo(j) === null).length)
 
 // ---- ficha del jugador seleccionado
 const seleccionado = ref<JugadorDetalle | null>(null)
@@ -67,7 +79,7 @@ const modo = ref<'ficha' | 'nuevo' | 'editar'>('ficha')
 
 /** Al guardar: recarga la lista (el nombre o el Elo pudieron cambiar) y muestra la ficha guardada */
 async function alGuardar(ficha: JugadorDetalle) {
-  jugadores.value = await listarJugadores()
+  await cargarLista()
   seleccionado.value = ficha
   modo.value = 'ficha'
 }
@@ -75,6 +87,8 @@ async function alGuardar(ficha: JugadorDetalle) {
 async function seleccionar(id: number) {
   try {
     errorFicha.value = ''
+    errorAccion.value = ''
+    avisoAccion.value = ''
     modo.value = 'ficha' // si estaba editando a otro, se cancela
     seleccionado.value = await obtenerJugador(id)
   } catch (e) {
@@ -95,9 +109,63 @@ const valoresGrafica = computed(() => {
 const ultimosTorneos = computed(() => historialModalidad.value.slice(-3).reverse())
 const nombreModalidad = computed(() => MODALIDADES.find((m) => m.codigo === modalidad.value)!.texto)
 
+// ---- importar desde CSV (la plantilla se descarga con el botón "Plantilla CSV")
+const importacion = ref<{ resultado: ResultadoImportacion; archivo: string } | null>(null)
+const erroresImportacion = ref<string[]>([])
+const importando = ref(false)
+
+async function importar(evento: Event) {
+  const input = evento.target as HTMLInputElement
+  const archivo = input.files?.[0]
+  input.value = '' // así se puede volver a elegir el mismo archivo después de corregirlo
+  if (!archivo) return
+  importacion.value = null
+  erroresImportacion.value = []
+  importando.value = true
+  try {
+    const resultado = await importarJugadores(archivo)
+    importacion.value = { resultado, archivo: archivo.name }
+    await cargarLista()
+    if (!seleccionado.value && visibles.value.length > 0) await seleccionar(visibles.value[0].id)
+  } catch (e) {
+    erroresImportacion.value = e instanceof ErrorApi ? e.errores : [(e as Error).message]
+  } finally {
+    importando.value = false
+  }
+}
+
+// ---- activar / eliminar desde la ficha
+const errorAccion = ref('')
+const avisoAccion = ref('')
+
+async function activar(activo: boolean) {
+  const j = seleccionado.value!
+  errorAccion.value = ''
+  try {
+    seleccionado.value = await cambiarActivo(j.id, activo)
+    await cargarLista()
+  } catch (e) {
+    errorAccion.value = e instanceof ErrorApi ? e.errores.join(' ') : (e as Error).message
+  }
+}
+
+async function eliminar() {
+  const j = seleccionado.value!
+  errorAccion.value = ''
+  try {
+    await eliminarJugador(j.id)
+    avisoAccion.value = `Se eliminó a ${j.nombre}.`
+    seleccionado.value = null
+    await cargarLista()
+    if (visibles.value.length > 0) await seleccionar(visibles.value[0].id)
+  } catch (e) {
+    errorAccion.value = e instanceof ErrorApi ? e.errores.join(' ') : (e as Error).message
+  }
+}
+
 onMounted(async () => {
   try {
-    jugadores.value = await listarJugadores()
+    await cargarLista()
     // /jugadores?jugador=5 (p. ej. desde el Ranking) abre la ficha de ese jugador; si no, la del primero
     const pedido = Number(ruta.query.jugador)
     if (pedido) await seleccionar(pedido)
@@ -115,14 +183,29 @@ onMounted(async () => {
     <div>
       <h1>Jugadores</h1>
       <p v-if="!cargando && !error">
-        {{ jugadores.length }} activos · {{ sinRating }} sin rating en {{ nombreModalidad.toLowerCase() }}
+        {{ activos.length }} activos · {{ sinRating }} sin rating en {{ nombreModalidad.toLowerCase() }}
       </p>
     </div>
     <div class="acciones">
-      <button class="boton boton-neutro" disabled title="Llega en un próximo paso">Importar CSV</button>
+      <button type="button" class="boton boton-neutro" @click="descargarPlantillaJugadores">Plantilla CSV</button>
+      <!-- El input de archivo va escondido dentro de un label con aspecto de botón (como el logo) -->
+      <label class="boton boton-neutro" :class="{ ocupado: importando }">
+        {{ importando ? 'Importando…' : 'Importar CSV' }}
+        <input type="file" accept=".csv,text/csv" class="solo-lector" :disabled="importando" @change="importar" />
+      </label>
       <button class="boton boton-primario" :disabled="modo !== 'ficha'" @click="modo = 'nuevo'">+ Nuevo jugador</button>
     </div>
   </div>
+
+  <ul v-if="erroresImportacion.length > 0" class="aviso-importacion" role="alert">
+    <li v-for="e in erroresImportacion" :key="e">{{ e }}</li>
+  </ul>
+  <ResumenImportacion
+    v-if="importacion"
+    :resultado="importacion.resultado"
+    :archivo="importacion.archivo"
+    @cerrar="importacion = null"
+  />
 
   <p v-if="error" class="error">{{ error }}</p>
 
@@ -147,9 +230,17 @@ onMounted(async () => {
             <option v-for="m in MODALIDADES" :key="m.codigo" :value="m.codigo">{{ m.texto }}</option>
           </select>
         </label>
+        <label class="casilla">
+          <input v-model="verInactivos" type="checkbox" />
+          Ver inactivos
+        </label>
       </div>
 
       <p v-if="cargando" class="suave">Cargando…</p>
+      <p v-else-if="jugadores.length === 0" class="suave vacio">
+        Todavía no hay jugadores. Descarga la <strong>Plantilla CSV</strong>, llénala en Excel y usa
+        <strong>Importar CSV</strong>, o créalos uno a uno con <strong>+ Nuevo jugador</strong>.
+      </p>
       <p v-else-if="visibles.length === 0" class="suave">Ningún jugador coincide con la búsqueda.</p>
 
       <div v-else class="tabla-contenedor">
@@ -166,11 +257,12 @@ onMounted(async () => {
             <tr
               v-for="j in visibles"
               :key="j.id"
-              :class="{ elegido: seleccionado?.id === j.id }"
+              :class="{ elegido: seleccionado?.id === j.id, inactivo: !j.activo }"
             >
               <td>
                 <!-- Un botón (y no un clic en la fila) para que también funcione con el teclado -->
                 <button type="button" class="nombre" @click="seleccionar(j.id)">{{ j.nombre }}</button>
+                <span v-if="!j.activo" class="pildora">Inactivo</span>
               </td>
               <td class="suave">{{ j.club ?? '—' }}</td>
               <td>{{ j.categoria }}</td>
@@ -193,7 +285,7 @@ onMounted(async () => {
       />
 
       <p v-else-if="errorFicha" class="error">{{ errorFicha }}</p>
-      <p v-else-if="!seleccionado" class="suave">Elige un jugador de la lista.</p>
+      <p v-else-if="!seleccionado" class="suave">{{ avisoAccion || 'Elige un jugador de la lista.' }}</p>
 
       <template v-else>
         <div class="ficha-cabecera">
@@ -205,6 +297,11 @@ onMounted(async () => {
             </p>
           </div>
           <button class="boton boton-neutro pequeno" @click="modo = 'editar'">Editar</button>
+        </div>
+
+        <div v-if="!seleccionado.activo" class="inactivo-aviso">
+          <span>Está <strong>inactivo</strong>: no sale en la lista ni se puede inscribir en torneos.</span>
+          <button type="button" class="boton boton-primario pequeno" @click="activar(true)">Reactivar</button>
         </div>
 
         <div class="ratings">
@@ -258,9 +355,31 @@ onMounted(async () => {
             </span>
           </div>
         </div>
+
+        <!-- Eliminar solo a quien nunca estuvo en un torneo (p. ej. creado o importado por error) -->
+        <div class="pie-ficha">
+          <p v-if="errorAccion" class="error">{{ errorAccion }}</p>
+          <BotonConfirmar
+            v-if="seleccionado.sePuedeEliminar"
+            texto="Eliminar jugador"
+            :pregunta="`¿Eliminar a ${seleccionado.nombre}? No se puede deshacer.`"
+            confirmar="Sí, eliminar"
+            clase="boton-neutro"
+            @confirmado="eliminar"
+          />
+          <button
+            v-else-if="seleccionado.activo"
+            type="button"
+            class="enlace"
+            title="Ya está en torneos: no se puede eliminar, pero se puede desactivar"
+            @click="activar(false)"
+          >
+            Desactivar jugador
+          </button>
+        </div>
       </template>
     </aside>
   </div>
 </template>
 
-<style scoped src="../estilos/vistas/jugadores.css"></style>
+<style scoped src="../estilos/vistas/jugadores.css"></style>

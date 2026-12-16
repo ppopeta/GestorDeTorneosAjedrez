@@ -1,5 +1,6 @@
 package co.fundacion.ajedrez.service;
 
+import co.fundacion.ajedrez.domain.elo.AjusteElo;
 import co.fundacion.ajedrez.domain.elo.CambioElo;
 import co.fundacion.ajedrez.domain.elo.EloConfig;
 import co.fundacion.ajedrez.domain.elo.EloTorneo;
@@ -15,6 +16,8 @@ import co.fundacion.ajedrez.repository.TorneoRepository;
 import co.fundacion.ajedrez.domain.model.Categoria;
 import co.fundacion.ajedrez.domain.model.JugadorConRatings;
 import co.fundacion.ajedrez.domain.model.Modalidad;
+import co.fundacion.ajedrez.domain.model.Partida;
+import co.fundacion.ajedrez.domain.model.Resultado;
 import co.fundacion.ajedrez.domain.model.Rating;
 import co.fundacion.ajedrez.domain.model.Sexo;
 import java.util.Comparator;
@@ -100,6 +103,54 @@ public class EloService {
         elo.aplicar(torneoId, t.modalidad(), t.fechaFin() != null ? t.fechaFin() : t.fechaInicio(), aplicados);
         return aplicados;
     }
+
+    /**
+     * Corrige un resultado de un torneo con el Elo ya aplicado: cambia la partida y ajusta SOLO la
+     * diferencia en el Elo de los dos jugadores (lo que habría cambiado su Elo con el resultado bueno
+     * menos lo que cambió con el malo). El resto de jugadores no se toca, como acordó la fundación.
+     *
+     * <p>Se calcula con las reglas de Elo de hoy: si se cambiaron en Configuración después de aplicar,
+     * la diferencia sale con las nuevas.
+     *
+     * @param p la partida ya revisada con {@link RondaService#validarCorreccion}
+     * @return los ajustes hechos (jugadores cuyo Elo o partidas cambiaron)
+     */
+    public List<AjusteElo> corregirResultado(long torneoId, Partida p, Resultado nuevo) {
+        Torneo t = torneo(torneoId);
+        if (t.estado() != EstadoTorneo.ELO_APLICADO) {
+            throw new ValidacionException(List.of("El Elo de este torneo todavía no se ha aplicado."));
+        }
+        List<CambioElo> antes = vistaPrevia(torneoId);
+        Map<Long, Integer> eloAlInicio = new LinkedHashMap<>();
+        for (Inscrito i : inscripciones.listar(torneoId)) {
+            eloAlInicio.put(i.jugadorId(), i.eloAlInscribir());
+        }
+        List<Partida> corregidas = rondas.listarPartidas(torneoId).stream()
+                .map(x -> x.id() == p.id()
+                        ? new Partida(x.id(), x.rondaId(), x.numeroRonda(), x.mesa(), x.juego(), x.blancasId(),
+                                x.negrasId(), nuevo)
+                        : x)
+                .toList();
+        List<CambioElo> despues = EloTorneo.calcular(eloAlInicio, corregidas, config.get());
+
+        List<AjusteElo> ajustes = new ArrayList<>();
+        if (t.valederoElo()) {
+            for (CambioElo d : despues) {
+                if (d.jugadorId() != p.blancasId() && d.jugadorId() != p.negrasId()) {
+                    continue;
+                }
+                CambioElo a = antes.stream().filter(x -> x.jugadorId() == d.jugadorId()).findFirst().orElseThrow();
+                int diferencia = d.variacion() - a.variacion();
+                if (diferencia != 0 || d.partidas() != a.partidas() || d.puntos() != a.puntos()) {
+                    ajustes.add(new AjusteElo(d.jugadorId(), diferencia, d.partidas() - a.partidas(), d));
+                }
+            }
+        }
+        elo.corregir(p.id(), nuevo, torneoId, t.modalidad(), t.fechaFin() != null ? t.fechaFin() : t.fechaInicio(),
+                config.get().piso(), ajustes);
+        return ajustes;
+    }
+
     /**
      * Ranking de la fundación en una modalidad: jugadores activos con Elo, de mayor a menor.
      * A igualdad de Elo comparten posición y se ordenan por apellidos.
@@ -138,4 +189,4 @@ public class EloService {
         return torneos.buscarPorId(id)
                 .orElseThrow(() -> new ValidacionException(List.of("El torneo no existe.")));
     }
-}
+}

@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { ErrorApi } from '../../api/cliente'
 import { aplicarElo, obtenerCierreElo } from '../../api/elo'
 import BotonConfirmar from '../../componentes/BotonConfirmar.vue'
+import BotonImprimir from '../../componentes/BotonImprimir.vue'
+import EncabezadoImpresion from '../../componentes/EncabezadoImpresion.vue'
 import { usarTorneoActual } from '../../composables/torneoActual'
 import type { CierreElo } from '../../tipos/Rondas'
 import { entero, puntos, variacion } from '../../utilidades/formatos'
@@ -12,7 +14,7 @@ import { entero, puntos, variacion } from '../../utilidades/formatos'
  * botón para aplicarlo (una sola vez, con el torneo terminado).
  */
 const props = defineProps<{ id: string }>()
-const { recargar } = usarTorneoActual()
+const { torneo, recargar } = usarTorneoActual()
 
 const datos = ref<CierreElo | null>(null)
 const errores = ref<string[]>([])
@@ -49,6 +51,14 @@ const decimal = (n: number) => n.toFixed(2).replace('.', ',')
   </ul>
 
   <template v-if="datos">
+    <EncabezadoImpresion
+      :titulo="torneo?.nombre ?? 'Cierre y Elo'"
+      :subtitulo="datos.estadoCodigo === 'ELO_APLICADO' ? 'Cambios de Elo aplicados' : 'Cambios de Elo (vista previa)'"
+    />
+    <div v-if="datos.cambios.length > 0" class="barra no-imprimir">
+      <BotonImprimir />
+    </div>
+
     <!-- ======== en qué punto está ======== -->
     <p v-if="datos.estadoCodigo === 'BORRADOR'" class="aviso info">
       El torneo todavía no ha empezado: aquí verás el cambio de Elo de cada jugador cuando haya resultados.

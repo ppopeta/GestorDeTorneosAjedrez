@@ -44,7 +44,7 @@ table {
   text-decoration: none;
 }
 .nombre a:hover {
-  color: var(--verde);
+  color: var(--primario);
   text-decoration: underline;
 }
 /* Fecha, sistema y acción no se parten en dos líneas */

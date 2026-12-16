@@ -61,7 +61,7 @@
 }
 input:focus,
 select:focus {
-  outline: 2px solid var(--verde);
+  outline: 2px solid var(--primario);
   outline-offset: -1px;
 }
 
@@ -95,7 +95,7 @@ select:focus {
 }
 .sistema.elegido {
   margin: 0;
-  border: 2px solid var(--verde);
+  border: 2px solid var(--primario);
   background: #f1f7f3;
 }
 .sistema:disabled {
@@ -119,7 +119,7 @@ select:focus {
   height: 20px;
   min-height: auto;
   margin: 0;
-  accent-color: var(--verde);
+  accent-color: var(--primario);
 }
 .casilla span {
   display: flex;
@@ -163,9 +163,9 @@ select:focus {
   cursor: pointer;
 }
 .atajo.elegido {
-  border-color: var(--verde);
-  background: var(--verde-claro);
-  color: var(--verde-oscuro);
+  border-color: var(--primario);
+  background: var(--primario-claro);
+  color: var(--primario-oscuro);
   font-weight: 600;
 }
 
@@ -189,7 +189,7 @@ select:focus {
 .n {
   width: 18px;
   font-weight: 700;
-  color: var(--verde);
+  color: var(--primario);
 }
 .nombre {
   flex-grow: 1;
@@ -237,4 +237,4 @@ select:focus {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-}
+}

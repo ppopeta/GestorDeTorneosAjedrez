@@ -13,7 +13,7 @@ de verdad. Los resultados salen al azar pero con semilla fija: siempre son los m
 **1. Arranca la app con una base aparte** (así no se mezcla con tus datos) y el puerto fijo:
 
 ```powershell
-mvn javafx:run "-Dmain.class=co.fundacion.ajedrez.escritorio.PruebaWebLauncher" "-Dajedrez.puerto=7070" "-Dajedrez.home=D:\proyectos\ajedrez-demo"
+mvn javafx:run "-Dajedrez.puerto=7070" "-Dajedrez.home=D:\proyectos\ajedrez-demo"
 ```
 
 **2. En otra terminal, desde la raíz del proyecto:**

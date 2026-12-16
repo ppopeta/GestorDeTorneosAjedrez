@@ -3,11 +3,14 @@ package co.fundacion.ajedrez.web.api;
 import co.fundacion.ajedrez.domain.model.Inscrito;
 import co.fundacion.ajedrez.domain.model.Partida;
 import co.fundacion.ajedrez.domain.model.Resultado;
+import co.fundacion.ajedrez.domain.model.EstadoTorneo;
 import co.fundacion.ajedrez.domain.model.Ronda;
 import co.fundacion.ajedrez.domain.model.SistemaJuego;
 import co.fundacion.ajedrez.domain.model.Torneo;
 import co.fundacion.ajedrez.domain.pairing.HistorialJugador;
+import co.fundacion.ajedrez.service.EloService;
 import co.fundacion.ajedrez.service.InscripcionService;
+import co.fundacion.ajedrez.service.Respaldador;
 import co.fundacion.ajedrez.service.RondaService;
 import co.fundacion.ajedrez.service.TorneoService;
 import co.fundacion.ajedrez.service.ValidacionException;
@@ -31,11 +34,23 @@ public class RondasApi {
     private final TorneoService torneos;
     private final RondaService rondas;
     private final InscripcionService inscripciones;
+    /** Para corregir resultados de torneos con el Elo ya aplicado; null en los tests que no lo usan */
+    private final EloService elo;
+    private final Respaldador respaldos;
 
+    /** Sin Elo ni copias de seguridad (lo usan los tests). */
     public RondasApi(TorneoService torneos, RondaService rondas, InscripcionService inscripciones) {
+        this(torneos, rondas, inscripciones, null, Respaldador.NINGUNO);
+    }
+
+    /** @param respaldos se le pide una copia al cerrar una ronda y antes de corregir un resultado */
+    public RondasApi(TorneoService torneos, RondaService rondas, InscripcionService inscripciones,
+                     EloService elo, Respaldador respaldos) {
         this.torneos = torneos;
         this.rondas = rondas;
         this.inscripciones = inscripciones;
+        this.elo = elo;
+        this.respaldos = respaldos;
     }
 
     /** GET /api/torneos/{id}/rondas */
@@ -64,19 +79,36 @@ public class RondasApi {
 
     /** PUT /api/torneos/{id}/partidas/{partidaId}/resultado — codigo null borra el resultado */
     public RondasDto registrarResultado(long torneoId, long partidaId, String codigo) {
-        Resultado resultado;
-        try {
-            resultado = codigo == null || codigo.isBlank() ? null : Resultado.valueOf(codigo);
-        } catch (IllegalArgumentException e) {
-            throw new ValidacionException(List.of("Resultado desconocido: " + codigo));
+        rondas.registrarResultado(torneoId, partidaId, resultado(codigo));
+        return rondas(torneoId);
+    }
+
+    /**
+     * POST /api/torneos/{id}/partidas/{partidaId}/corregir — cambia el resultado de una partida de una
+     * ronda YA CERRADA (se anotó mal). La clasificación se recalcula sola; los emparejamientos que ya
+     * se hicieron no cambian. Si el Elo del torneo ya se aplicó, se ajusta solo la diferencia en el
+     * Elo de los dos jugadores.
+     */
+    public RondasDto corregir(long torneoId, long partidaId, String codigo) {
+        Resultado resultado = resultado(codigo);
+        rondas.validarCorreccion(torneoId, partidaId, resultado); // antes de la copia: si no se puede, no se copia
+        Torneo t = torneo(torneoId);
+        respaldos.respaldar("Antes de corregir un resultado · " + t.nombre());
+        if (t.estado() == EstadoTorneo.ELO_APLICADO) {
+            if (elo == null) {
+                throw new IllegalStateException("RondasApi sin EloService no puede corregir con el Elo aplicado");
+            }
+            elo.corregirResultado(torneoId, rondas.validarCorreccion(torneoId, partidaId, resultado), resultado);
+        } else {
+            rondas.corregirResultado(torneoId, partidaId, resultado);
         }
-        rondas.registrarResultado(torneoId, partidaId, resultado);
         return rondas(torneoId);
     }
 
     /** POST /api/torneos/{id}/rondas/{numero}/cerrar — si era la última, el torneo queda FINALIZADO */
     public RondasDto cerrar(long torneoId, int numero) {
         rondas.cerrarRonda(torneoId, numero);
+        respaldos.respaldar("Cierre de ronda " + numero + " · " + torneo(torneoId).nombre());
         return rondas(torneoId);
     }
 
@@ -137,6 +169,15 @@ public class RondasApi {
         return new JugadorMesaDto(id, i == null ? null : i.numeroSalida(),
                 i == null ? "?" : i.jugador().nombreCompleto(), i == null ? null : i.eloAlInscribir(),
                 h == null ? 0 : h.puntos(), i != null && i.retirado());
+    }
+
+    /** "GANAN_BLANCAS" → Resultado; null o vacío → null (borrar el resultado) */
+    private static Resultado resultado(String codigo) {
+        try {
+            return codigo == null || codigo.isBlank() ? null : Resultado.valueOf(codigo);
+        } catch (IllegalArgumentException e) {
+            throw new ValidacionException(List.of("Resultado desconocido: " + codigo));
+        }
     }
 
     private Torneo torneo(long id) {

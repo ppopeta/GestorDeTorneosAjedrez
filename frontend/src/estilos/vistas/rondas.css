@@ -23,10 +23,10 @@
   font-size: 13px;
   cursor: pointer;
 }
-/* Ronda abierta (en juego): un punto verde de aviso */
+/* Ronda abierta (en juego): un punto dorado de aviso */
 .chip.abierta::after {
   content: ' ●';
-  color: var(--verde);
+  color: var(--acento);
   font-size: 9px;
   vertical-align: middle;
 }
@@ -48,8 +48,8 @@
   font-size: 13px;
 }
 .boton.activo {
-  border-color: var(--verde);
-  color: var(--verde-oscuro);
+  border-color: var(--primario);
+  color: var(--primario-oscuro);
 }
 
 /* ---- avisos */
@@ -100,13 +100,8 @@ td {
   font-weight: 700;
   color: var(--suave);
 }
-.col-mesa small {
-  display: block;
-  font-weight: 400;
-  font-size: 11px;
-}
 .col-resultado {
-  width: 340px;
+  width: 420px; /* caben en una línea: (Ida/Vuelta) + 1-0 ½-½ 0-1 + Sin jugar… */
 }
 .der {
   text-align: right;
@@ -117,10 +112,6 @@ td {
 /* Mesas sin resultado: fondo amarillo suave, para ver de un vistazo lo que falta */
 tr.pendiente td {
   background: #fff9ec;
-}
-/* La vuelta de los sistemas "doble" va pegada a su ida: sin línea entre las dos */
-tr.vuelta td {
-  border-top: none;
 }
 
 .jugador {
@@ -144,11 +135,11 @@ tr.vuelta td {
   cursor: pointer;
 }
 .jugador.elegible:hover {
-  border-color: var(--verde);
+  border-color: var(--primario);
 }
 .jugador.elegido {
-  border-color: var(--verde);
-  background: var(--verde-claro);
+  border-color: var(--primario);
+  background: var(--primario-claro);
 }
 .datos {
   font-size: 12px;
@@ -177,11 +168,11 @@ tr.vuelta td {
   cursor: pointer;
 }
 .resultado:hover {
-  border-color: var(--verde);
+  border-color: var(--primario);
 }
 .resultado.marcado {
-  border-color: var(--verde);
-  background: var(--verde);
+  border-color: var(--primario);
+  background: var(--primario);
   color: #fff;
   font-weight: 700;
 }
@@ -193,9 +184,9 @@ tr.vuelta td {
   color: var(--suave);
 }
 .otro.marcado {
-  border-color: var(--verde);
+  border-color: var(--primario);
   /* background-color (no background): así se conserva la flecha de base.css, aquí en blanco */
-  background-color: var(--verde);
+  background-color: var(--primario);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   color: #fff;
   font-weight: 600;
@@ -224,4 +215,62 @@ tr.vuelta td {
 }
 .vacio p {
   margin: 0;
+}
+
+/* Botones a la derecha de la barra: editar e imprimir */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* En el papel, las mesas pendientes sin el fondo amarillo */
+@media print {
+  .pendiente td {
+    background: none;
+  }
+}
+
+/* ---- sistemas "doble": ida y vuelta en la misma fila, una debajo de la otra */
+.juegos {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.juego .resultados {
+  flex-wrap: nowrap;
+}
+.juego {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.etiqueta-juego {
+  width: 44px;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* ---- corregir un resultado de una ronda cerrada */
+.resultado.propuesto {
+  border: 2px dashed var(--primario);
+}
+.aviso.corregido {
+  background: var(--primario-claro);
+  color: var(--primario-oscuro);
+}
+.notas {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+@media print {
+  tr.pendiente,
+  tr.pendiente td {
+    background: none !important;
+  }
 }

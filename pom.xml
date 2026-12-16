@@ -6,8 +6,8 @@
 
     <groupId>co.fundacion</groupId>
     <artifactId>ajedrez-fundacion</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
-    <name>Ajedrez Fundación</name>
+    <version>1.0.0</version>
+    <name>Ajedrez Para Todos</name>
     <description>Gestor de torneos de ajedrez y ranking Elo para una fundación (escritorio, JavaFX + SQLite)</description>
 
     <properties>
@@ -27,11 +27,6 @@
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
-            <version>${javafx.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-fxml</artifactId>
             <version>${javafx.version}</version>
         </dependency>
             <dependency>

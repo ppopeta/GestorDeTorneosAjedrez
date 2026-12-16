@@ -2,6 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { obtenerRanking } from '../api/ranking'
+import BotonImprimir from '../componentes/BotonImprimir.vue'
+import EncabezadoImpresion from '../componentes/EncabezadoImpresion.vue'
 import type { ModalidadCodigo } from '../tipos/Jugador'
 import type { Ranking } from '../tipos/Ranking'
 import { variacion } from '../utilidades/formatos'
@@ -52,11 +54,22 @@ watch([modalidad, categoria, sexo, soloConPartidas], cargar)
 const clubes = computed(() =>
   [...new Set((datos.value?.filas ?? []).map((f) => f.club).filter((c): c is string => !!c))].sort(),
 )
+// Lo que sale debajo del título en la hoja impresa: "Rápido · Sub-14 · Femenino · Club X"
+const subtituloImpresion = computed(() => {
+  const partes = [MODALIDADES.find((m) => m.codigo === modalidad.value)?.texto ?? '']
+  if (categoria.value) partes.push(CATEGORIAS.find((c) => c.codigo === categoria.value)?.texto ?? categoria.value)
+  if (sexo.value) partes.push(sexo.value === 'F' ? 'Femenino' : 'Masculino')
+  if (club.value) partes.push(club.value)
+  return partes.join(' · ')
+})
+
 const filas = computed(() => (datos.value?.filas ?? []).filter((f) => club.value === '' || f.club === club.value))
 </script>
 
 <template>
-  <div class="encabezado">
+  <EncabezadoImpresion titulo="Ranking Elo" :subtitulo="subtituloImpresion" />
+
+  <div class="encabezado no-imprimir">
     <div>
       <h1>Ranking Elo</h1>
       <p>
@@ -64,9 +77,10 @@ const filas = computed(() => (datos.value?.filas ?? []).filter((f) => club.value
         solo jugadores activos con rating
       </p>
     </div>
+    <BotonImprimir v-if="filas.length > 0" />
   </div>
 
-  <div class="filtros">
+  <div class="filtros no-imprimir">
     <div class="modalidades" role="tablist" aria-label="Modalidad">
       <button
         v-for="m in MODALIDADES"

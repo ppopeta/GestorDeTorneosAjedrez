@@ -6,6 +6,7 @@ import co.fundacion.ajedrez.domain.model.Inscrito;
 import co.fundacion.ajedrez.domain.model.Torneo;
 import co.fundacion.ajedrez.service.EloService;
 import co.fundacion.ajedrez.service.InscripcionService;
+import co.fundacion.ajedrez.service.Respaldador;
 import co.fundacion.ajedrez.service.RondaService;
 import co.fundacion.ajedrez.service.TorneoService;
 import co.fundacion.ajedrez.service.ValidacionException;
@@ -24,12 +25,21 @@ public class EloApi {
     private final InscripcionService inscripciones;
     private final RondaService rondas;
     private final EloService elo;
+    private final Respaldador respaldos;
 
+    /** Sin copias de seguridad (lo usan los tests). */
     public EloApi(TorneoService torneos, InscripcionService inscripciones, RondaService rondas, EloService elo) {
+        this(torneos, inscripciones, rondas, elo, Respaldador.NINGUNO);
+    }
+
+    /** @param respaldos se le pide una copia justo antes de aplicar el Elo */
+    public EloApi(TorneoService torneos, InscripcionService inscripciones, RondaService rondas, EloService elo,
+                  Respaldador respaldos) {
         this.torneos = torneos;
         this.inscripciones = inscripciones;
         this.rondas = rondas;
         this.elo = elo;
+        this.respaldos = respaldos;
     }
 
     /** GET /api/torneos/{id}/elo — los cambios calculados con los resultados que hay hasta ahora */
@@ -56,6 +66,7 @@ public class EloApi {
 
     /** POST /api/torneos/{id}/elo/aplicar — una sola vez; el torneo pasa a ELO_APLICADO */
     public CierreEloDto aplicar(long torneoId) {
+        torneos.buscar(torneoId).ifPresent(t -> respaldos.respaldar("Antes de aplicar Elo · " + t.nombre()));
         elo.aplicar(torneoId);
         return cierre(torneoId);
     }

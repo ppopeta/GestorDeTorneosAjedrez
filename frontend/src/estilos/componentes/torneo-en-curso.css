@@ -41,6 +41,6 @@
 }
 .relleno {
   height: 100%;
-  background: var(--verde);
+  background: var(--primario);
   transition: width 0.3s;
 }

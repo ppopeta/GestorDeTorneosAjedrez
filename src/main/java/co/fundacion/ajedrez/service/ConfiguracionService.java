@@ -9,11 +9,11 @@ import java.util.Map;
 
 /**
  * Configuración de la app: reglas del Elo y datos de la fundación. Lo que nunca se ha guardado
- * toma el valor por defecto ({@link EloConfig#porDefecto()}, "Ajedrez Fundación").
+ * toma el valor por defecto ({@link EloConfig#porDefecto()}, "Ajedrez Para Todos").
  */
 public class ConfiguracionService {
 
-    public static final String NOMBRE_POR_DEFECTO = "Ajedrez Fundación";
+    public static final String NOMBRE_POR_DEFECTO = "Ajedrez Para Todos";
     /** Un logo más grande que esto (en caracteres de la data URL, ~500 KB de imagen) se rechaza. */
     static final int MAX_LOGO = 700_000;
 

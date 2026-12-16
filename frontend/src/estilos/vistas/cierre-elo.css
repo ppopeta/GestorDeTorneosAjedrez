@@ -15,8 +15,8 @@
   color: #5c3d00;
 }
 .aviso.hecho {
-  background: var(--verde-claro);
-  color: var(--verde-oscuro);
+  background: var(--primario-claro);
+  color: var(--positivo);
 }
 .aviso.info {
   background: var(--estado-borrador);
@@ -71,7 +71,7 @@ td.fuerte {
   font-weight: 700;
 }
 .sube {
-  color: var(--verde-oscuro);
+  color: var(--positivo);
 }
 .baja {
   color: var(--rojo);
@@ -85,6 +85,12 @@ td.fuerte {
 }
 
 .acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Fila de arriba con el botón Imprimir, a la derecha */
+.barra {
   display: flex;
   justify-content: flex-end;
 }

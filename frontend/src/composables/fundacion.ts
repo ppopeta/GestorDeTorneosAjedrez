@@ -10,7 +10,7 @@ import type { Fundacion } from '../tipos/Configuracion'
  * llamen a usarFundacion(). Si estuviera adentro, cada uno tendría la suya y el menú no se
  * enteraría de un cambio hecho en Configuración.
  */
-const fundacion = ref<Fundacion>({ nombre: 'Ajedrez Fundación', ciudad: null, logo: null })
+const fundacion = ref<Fundacion>({ nombre: 'Ajedrez Para Todos', ciudad: null, logo: null })
 
 async function cargarFundacion() {
   try {

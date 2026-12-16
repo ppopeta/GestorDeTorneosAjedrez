@@ -26,3 +26,7 @@ export const revisarIntercambio = (torneoId: number | string, numero: number, a:
 
 export const intercambiar = (torneoId: number | string, numero: number, a: number, b: number) =>
   enviar<RondasTorneo>(`${base(torneoId)}/rondas/${numero}/intercambiar`, 'POST', { a, b })
+
+/** Corrige el resultado de una partida de una ronda YA CERRADA (se anotó mal) */
+export const corregirResultado = (torneoId: number | string, partidaId: number, resultado: CodigoResultado) =>
+  enviar<RondasTorneo>(`${base(torneoId)}/partidas/${partidaId}/corregir`, 'POST', { resultado })

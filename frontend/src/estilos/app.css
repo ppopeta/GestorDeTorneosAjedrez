@@ -14,15 +14,23 @@
 .marca {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-family: var(--fuente-titulos);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.2;
   color: #fff;
-  padding: 4px 12px 24px;
+  padding: 4px 8px 20px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(217, 162, 27, 0.45); /* línea dorada, como en el logo */
 }
-/* El logo de la fundación (Configuración), en un cuadro blanco para que se vea sobre el fondo oscuro */
+/* Sin logo propio: el isotipo del club en su versión para fondo oscuro */
+.isotipo {
+  width: 48px;
+  height: auto;
+  flex-shrink: 0;
+}
+/* El logo subido en Configuración, en un cuadro blanco para que se vea sobre el fondo azul */
 .logo {
   width: 36px;
   height: 36px;
@@ -43,8 +51,8 @@
   background: rgba(255, 255, 255, 0.06);
 }
 .menu a.activo {
-  background: var(--verde);
-  color: #fff;
+  background: var(--acento);
+  color: var(--primario);
   font-weight: 600;
 }
 /* Empuja el pie del menú hasta abajo */
@@ -63,4 +71,18 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-}
+}
+/* Al imprimir: sin menú y el contenido ocupa toda la hoja */
+@media print {
+  .pagina {
+    display: block;
+    min-height: 0;
+  }
+  .menu {
+    display: none;
+  }
+  .contenido {
+    padding: 0;
+    gap: 14px;
+  }
+}

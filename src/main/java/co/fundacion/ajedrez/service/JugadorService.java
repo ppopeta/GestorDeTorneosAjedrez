@@ -144,6 +144,33 @@ public class JugadorService {
         }
     }
 
+    /** Un jugador sin torneos se puede borrar; con torneos solo se desactiva (su historial se conserva). */
+    public boolean sePuedeEliminar(long id) {
+        return !repo.tieneTorneos(id);
+    }
+
+    /**
+     * Borra un jugador que se creó por error (por ejemplo, repetido al importar). Si ya jugó o está
+     * inscrito en algún torneo no se puede: se desactiva, para no romper clasificaciones ni el Elo.
+     */
+    public void eliminar(long id) {
+        JugadorConRatings jr = repo.buscarPorId(id)
+                .orElseThrow(() -> new ValidacionException(List.of("El jugador ya no existe.")));
+        if (repo.tieneTorneos(id)) {
+            throw new ValidacionException(List.of(jr.jugador().nombreCompleto()
+                    + " ya está en torneos y no se puede eliminar: desactívalo en su lugar."));
+        }
+        repo.eliminar(id);
+    }
+
+    /** Activa o desactiva sin tocar sus otros datos (los inactivos no salen en la lista ni se inscriben). */
+    public void cambiarActivo(long id, boolean activo) {
+        Jugador j = repo.buscarPorId(id)
+                .orElseThrow(() -> new ValidacionException(List.of("El jugador ya no existe."))).jugador();
+        repo.actualizar(new Jugador(j.id(), j.nombres(), j.apellidos(), j.documento(), j.fechaNacimiento(), j.sexo(),
+                j.club(), j.fideId(), j.telefono(), activo));
+    }
+
     private void verificarDuplicados(Jugador j, boolean confirmado) {
         List<PosibleDuplicado> dups = buscarDuplicados(j);
         List<String> bloqueantes = dups.stream()

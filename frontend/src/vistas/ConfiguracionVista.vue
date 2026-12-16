@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ErrorApi } from '../api/cliente'
 import { guardarFundacion, guardarReglasElo, obtenerConfiguracion } from '../api/configuracion'
+import { crearRespaldo, obtenerRespaldos, restaurarRespaldo } from '../api/respaldos'
+import isotipo from '../assets/marca/isotipo-claro.png'
+import BotonConfirmar from '../componentes/BotonConfirmar.vue'
 import { usarFundacion } from '../composables/fundacion'
+import { usarUltimaCopia } from '../composables/ultimaCopia'
 import type { Configuracion, Fundacion, ReglasElo } from '../tipos/Configuracion'
+import type { Respaldos } from '../tipos/Respaldos'
+import { abrirCarpetaRespaldos, enEscritorio } from '../utilidades/escritorio'
+import { cuando, tamano } from '../utilidades/formatos'
 
 /**
- * Configuración: las reglas del Elo y los datos de la fundación (nombre, ciudad y logo).
- * Cada tarjeta se guarda por separado.
+ * Configuración: las reglas del Elo, los datos de la fundación (nombre, ciudad y logo) y las
+ * copias de seguridad. Cada tarjeta funciona por separado.
  */
 const { cargarFundacion } = usarFundacion()
 
@@ -92,6 +99,55 @@ function elegirLogo(evento: Event) {
     fundacion.logo = lector.result as string // "data:image/png;base64,..."
   }
   lector.readAsDataURL(archivo)
+}
+
+// ---- copias de seguridad
+const { cargarUltimaCopia } = usarUltimaCopia()
+const respaldos = ref<Respaldos | null>(null)
+const estadoCopias = estadoTarjeta()
+const VISIBLES = 5
+const verTodas = ref(false)
+const copiasVisibles = computed(() =>
+  verTodas.value ? (respaldos.value?.copias ?? []) : (respaldos.value?.copias ?? []).slice(0, VISIBLES),
+)
+// "Abrir carpeta" solo funciona dentro de la app de escritorio (en el navegador no hay puente)
+const puedeAbrirCarpeta = enEscritorio()
+
+onMounted(async () => {
+  try {
+    respaldos.value = await obtenerRespaldos()
+  } catch (e) {
+    estadoCopias.errores = [(e as Error).message]
+  }
+})
+
+async function crearCopia() {
+  estadoCopias.errores = []
+  estadoCopias.ok = ''
+  estadoCopias.guardando = true
+  try {
+    respaldos.value = await crearRespaldo()
+    estadoCopias.ok = 'Copia creada.'
+    await cargarUltimaCopia() // el pie del menú
+  } catch (e) {
+    estadoCopias.errores = e instanceof ErrorApi ? e.errores : [(e as Error).message]
+  } finally {
+    estadoCopias.guardando = false
+  }
+}
+
+async function restaurar(archivo: string) {
+  estadoCopias.errores = []
+  estadoCopias.ok = ''
+  estadoCopias.guardando = true
+  try {
+    await restaurarRespaldo(archivo)
+    // Cambió toda la base de datos: se recarga la app entera para no mostrar datos viejos
+    window.location.reload()
+  } catch (e) {
+    estadoCopias.errores = e instanceof ErrorApi ? e.errores : [(e as Error).message]
+    estadoCopias.guardando = false
+  }
 }
 </script>
 
@@ -191,7 +247,7 @@ function elegirLogo(evento: Event) {
         <div class="logo-fila">
           <div class="logo-cuadro">
             <img v-if="fundacion.logo" :src="fundacion.logo" alt="Logo de la fundación" />
-            <span v-else>Logo</span>
+            <img v-else :src="isotipo" alt="Isotipo del club (por defecto)" class="por-defecto" />
           </div>
           <div class="logo-botones">
             <!-- El input de archivo va escondido dentro de un label con aspecto de botón -->
@@ -202,6 +258,7 @@ function elegirLogo(evento: Event) {
             <button v-if="fundacion.logo" type="button" class="boton boton-neutro pequeno" @click="fundacion.logo = null">
               Quitar
             </button>
+            <small v-if="!fundacion.logo" class="suave">Sin logo propio se usa el isotipo del club.</small>
           </div>
         </div>
 
@@ -216,10 +273,56 @@ function elegirLogo(evento: Event) {
         </div>
       </form>
 
-      <!-- ======== copias de seguridad (sprint 7) ======== -->
+      <!-- ======== copias de seguridad ======== -->
       <section class="tarjeta" aria-labelledby="titulo-copias">
         <h2 id="titulo-copias" class="titulo-seccion">Copias de seguridad</h2>
-        <p class="ayuda">Llegan en el sprint 7: copia automática al cerrar la app y al cerrar cada ronda.</p>
+        <p class="ayuda">
+          Se hacen solas al cerrar cada ronda, antes de aplicar el Elo y al cerrar la app. Se guardan las
+          últimas 20.
+        </p>
+
+        <ul v-if="respaldos && respaldos.copias.length > 0" class="copias">
+          <li v-for="c in copiasVisibles" :key="c.archivo">
+            <div class="copia-datos">
+              <strong>{{ cuando(c.fecha) }}</strong>
+              <span class="suave">{{ c.motivo }} · {{ tamano(c.bytes) }}</span>
+            </div>
+            <BotonConfirmar
+              texto="Restaurar"
+              pregunta="¿Volver a esta copia? Lo de después se pierde (antes se guarda una copia de cómo está ahora)."
+              confirmar="Sí, restaurar"
+              clase="boton-neutro"
+              :deshabilitado="estadoCopias.guardando"
+              @confirmado="restaurar(c.archivo)"
+            />
+          </li>
+        </ul>
+        <p v-else-if="respaldos" class="suave">Todavía no hay copias.</p>
+        <button
+          v-if="respaldos && respaldos.copias.length > VISIBLES"
+          type="button"
+          class="enlace"
+          @click="verTodas = !verTodas"
+        >
+          {{ verTodas ? 'Ver menos' : `Ver las ${respaldos.copias.length}` }}
+        </button>
+
+        <p v-if="respaldos" class="ubicacion">
+          <span class="suave">Están en</span> <code>{{ respaldos.carpeta }}</code>
+          <button v-if="puedeAbrirCarpeta" type="button" class="enlace" @click="abrirCarpetaRespaldos">
+            Abrir carpeta
+          </button>
+        </p>
+
+        <ul v-if="estadoCopias.errores.length > 0" class="aviso error" role="alert">
+          <li v-for="e in estadoCopias.errores" :key="e">{{ e }}</li>
+        </ul>
+        <div class="pie">
+          <span v-if="estadoCopias.ok" class="ok" role="status">{{ estadoCopias.ok }}</span>
+          <button type="button" class="boton boton-primario" :disabled="estadoCopias.guardando" @click="crearCopia">
+            {{ estadoCopias.guardando ? 'Un momento…' : 'Crear copia ahora' }}
+          </button>
+        </div>
       </section>
     </div>
   </div>

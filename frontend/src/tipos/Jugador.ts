@@ -12,6 +12,7 @@ export interface JugadorResumen {
   clasico: number | null
   rapido: number | null
   blitz: number | null
+  activo: boolean
 }
 
 export interface Rating {
@@ -50,6 +51,7 @@ export interface JugadorDetalle {
   categoria: string
   ratings: Rating[] // siempre las tres, en orden: clásico, rápido, blitz
   historial: RegistroHistorial[] // del más reciente al más antiguo
+  sePuedeEliminar: boolean // nunca ha estado en un torneo (si no, solo se desactiva)
 }
 
 /** Lo que envía el formulario (igual a JugadorFormDto). Textos vacíos = sin dato. */
