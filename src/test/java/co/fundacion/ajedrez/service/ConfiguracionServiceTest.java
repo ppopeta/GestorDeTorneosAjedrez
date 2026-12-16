@@ -35,7 +35,7 @@ class ConfiguracionServiceTest {
     @Test
     void sinGuardarNadaUsaLosValoresDeLaFundacion() {
         assertEquals(EloConfig.porDefecto(), config.eloConfig());
-        assertEquals("Ajedrez Fundación", config.fundacion().nombre());
+        assertEquals("Ajedrez Para Todos", config.fundacion().nombre());
         assertNull(config.fundacion().logo());
     }
 

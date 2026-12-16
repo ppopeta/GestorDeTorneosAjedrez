@@ -7,6 +7,7 @@ import javafx.application.Application;
 import javafx.concurrent.Worker;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
@@ -27,7 +28,7 @@ import netscape.javascript.JSObject;
  */
 public class App extends Application {
 
-    public static final String NOMBRE = "Ajedrez Fundación";
+    public static final String NOMBRE = "Ajedrez Para Todos";
     public static final String VERSION = "1.0.0";
 
     private AppContext ctx;
@@ -90,6 +91,13 @@ public class App extends Application {
         });
 
         stage.setTitle(NOMBRE);
+        // Ícono de la ventana y de la barra de tareas: Windows elige el tamaño que necesita
+        for (int lado : new int[] {16, 32, 48, 64, 128, 256}) {
+            var png = App.class.getResourceAsStream("/icono/icono-" + lado + ".png");
+            if (png != null) {
+                stage.getIcons().add(new Image(png));
+            }
+        }
         stage.setMinWidth(960);
         stage.setMinHeight(640);
         stage.setScene(scene);

@@ -20,7 +20,7 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 
 # ---- Datos de la app
 # Sin tilde: el nombre termina en carpetas y en el instalador de Windows
-$nombre = 'Ajedrez Fundacion'
+$nombre = 'Ajedrez Para Todos'
 # La versión se lee del pom.xml (así hay un solo lugar donde cambiarla)
 $version = ([xml](Get-Content pom.xml)).project.version
 $jar = "ajedrez-fundacion-$version.jar"
@@ -56,7 +56,7 @@ $opciones = @(
     '--type', $Tipo,
     '--name', $nombre,
     '--app-version', $version,
-    '--vendor', $nombre,
+    '--vendor', 'Club Deportivo Ajedrez Para Todos',
     '--description', 'Torneos de ajedrez y Elo de la fundacion',
     '--input', $entrada,
     '--main-jar', $jar,

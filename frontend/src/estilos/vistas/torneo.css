@@ -44,5 +44,5 @@
 .pestanas a.router-link-active {
   color: var(--texto);
   font-weight: 700;
-  border-bottom-color: var(--verde);
+  border-bottom-color: var(--primario);
 }

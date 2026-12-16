@@ -23,10 +23,10 @@
   font-size: 13px;
   cursor: pointer;
 }
-/* Ronda abierta (en juego): un punto verde de aviso */
+/* Ronda abierta (en juego): un punto dorado de aviso */
 .chip.abierta::after {
   content: ' ●';
-  color: var(--verde);
+  color: var(--acento);
   font-size: 9px;
   vertical-align: middle;
 }
@@ -48,8 +48,8 @@
   font-size: 13px;
 }
 .boton.activo {
-  border-color: var(--verde);
-  color: var(--verde-oscuro);
+  border-color: var(--primario);
+  color: var(--primario-oscuro);
 }
 
 /* ---- avisos */
@@ -135,11 +135,11 @@ tr.pendiente td {
   cursor: pointer;
 }
 .jugador.elegible:hover {
-  border-color: var(--verde);
+  border-color: var(--primario);
 }
 .jugador.elegido {
-  border-color: var(--verde);
-  background: var(--verde-claro);
+  border-color: var(--primario);
+  background: var(--primario-claro);
 }
 .datos {
   font-size: 12px;
@@ -168,11 +168,11 @@ tr.pendiente td {
   cursor: pointer;
 }
 .resultado:hover {
-  border-color: var(--verde);
+  border-color: var(--primario);
 }
 .resultado.marcado {
-  border-color: var(--verde);
-  background: var(--verde);
+  border-color: var(--primario);
+  background: var(--primario);
   color: #fff;
   font-weight: 700;
 }
@@ -184,9 +184,9 @@ tr.pendiente td {
   color: var(--suave);
 }
 .otro.marcado {
-  border-color: var(--verde);
+  border-color: var(--primario);
   /* background-color (no background): así se conserva la flecha de base.css, aquí en blanco */
-  background-color: var(--verde);
+  background-color: var(--primario);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   color: #fff;
   font-weight: 600;
@@ -258,13 +258,19 @@ tr.pendiente td {
 
 /* ---- corregir un resultado de una ronda cerrada */
 .resultado.propuesto {
-  border: 2px dashed var(--verde);
+  border: 2px dashed var(--primario);
 }
 .aviso.corregido {
-  background: var(--verde-claro);
-  color: var(--verde-oscuro);
+  background: var(--primario-claro);
+  color: var(--primario-oscuro);
 }
 .notas {
   margin: 0 0 10px;
   padding-left: 18px;
+}
+@media print {
+  tr.pendiente,
+  tr.pendiente td {
+    background: none !important;
+  }
 }

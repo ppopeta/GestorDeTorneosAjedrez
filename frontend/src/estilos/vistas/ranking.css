@@ -62,7 +62,7 @@
   width: 18px;
   height: 18px;
   min-height: auto;
-  accent-color: var(--verde);
+  accent-color: var(--primario);
 }
 
 /* ---- tabla */
@@ -95,7 +95,7 @@ th.fuerte {
   text-decoration: none;
 }
 .nombre:hover {
-  color: var(--verde);
+  color: var(--primario);
   text-decoration: underline;
 }
 .elo {
@@ -106,7 +106,7 @@ th.fuerte {
   font-weight: 600;
 }
 .sube {
-  color: var(--verde-oscuro);
+  color: var(--positivo);
 }
 .baja {
   color: var(--rojo);

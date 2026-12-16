@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import isotipoOscuro from './assets/marca/isotipo-oscuro.png'
 import { usarFundacion } from './composables/fundacion'
 import { usarUltimaCopia } from './composables/ultimaCopia'
 import { cuando } from './utilidades/formatos'
@@ -31,6 +32,7 @@ const secciones = [
     <nav class="menu" aria-label="Menú principal">
       <div class="marca">
         <img v-if="fundacion.logo" :src="fundacion.logo" alt="" class="logo" />
+        <img v-else :src="isotipoOscuro" alt="" class="isotipo" />
         <span>{{ fundacion.nombre }}</span>
       </div>
       <RouterLink

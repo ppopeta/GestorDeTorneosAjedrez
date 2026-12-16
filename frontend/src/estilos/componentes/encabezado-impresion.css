@@ -6,7 +6,7 @@
   gap: 24px;
   padding-bottom: 12px;
   margin-bottom: 4px;
-  border-bottom: 2px solid #1f2a24;
+  border-bottom: 2px solid var(--acento); /* línea dorada institucional */
 }
 .fundacion {
   display: flex;
@@ -19,6 +19,7 @@
   gap: 2px;
 }
 .fundacion strong {
+  color: var(--titulos);
   font-family: var(--fuente-titulos);
   font-size: 16px;
 }

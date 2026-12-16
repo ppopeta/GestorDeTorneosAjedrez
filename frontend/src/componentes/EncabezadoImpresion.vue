@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import isotipo from '../assets/marca/isotipo-claro.png'
 import { usarFundacion } from '../composables/fundacion'
 import { cuando } from '../utilidades/formatos'
 
@@ -16,7 +17,8 @@ const impreso = cuando(new Date()).replace(/^Hoy, /, 'hoy, ')
 <template>
   <header class="solo-impresion encabezado-impresion">
     <div class="fundacion">
-      <img v-if="fundacion.logo" :src="fundacion.logo" alt="" class="logo" />
+      <!-- Sin logo propio en Configuración: el isotipo del club -->
+      <img :src="fundacion.logo ?? isotipo" alt="" class="logo" />
       <div>
         <strong>{{ fundacion.nombre }}</strong>
         <span v-if="fundacion.ciudad">{{ fundacion.ciudad }}</span>

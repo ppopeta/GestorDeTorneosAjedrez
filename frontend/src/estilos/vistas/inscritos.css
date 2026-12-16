@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-color: var(--verde);
+  border-color: var(--primario);
 }
 .iniciar p {
   margin: 4px 0 10px;
@@ -88,7 +88,7 @@ input[type='checkbox'] {
   width: 20px;
   height: 20px;
   min-height: auto;
-  accent-color: var(--verde);
+  accent-color: var(--primario);
   cursor: pointer;
 }
 .quitar {
@@ -152,6 +152,6 @@ input[type='checkbox'] {
   color: var(--rojo);
 }
 .aviso.ok {
-  background: var(--verde-claro);
-  color: var(--verde-oscuro);
-}
+  background: var(--primario-claro);
+  color: var(--primario-oscuro);
+}

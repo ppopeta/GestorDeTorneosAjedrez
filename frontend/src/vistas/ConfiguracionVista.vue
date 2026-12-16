@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ErrorApi } from '../api/cliente'
 import { guardarFundacion, guardarReglasElo, obtenerConfiguracion } from '../api/configuracion'
 import { crearRespaldo, obtenerRespaldos, restaurarRespaldo } from '../api/respaldos'
+import isotipo from '../assets/marca/isotipo-claro.png'
 import BotonConfirmar from '../componentes/BotonConfirmar.vue'
 import { usarFundacion } from '../composables/fundacion'
 import { usarUltimaCopia } from '../composables/ultimaCopia'
@@ -246,7 +247,7 @@ async function restaurar(archivo: string) {
         <div class="logo-fila">
           <div class="logo-cuadro">
             <img v-if="fundacion.logo" :src="fundacion.logo" alt="Logo de la fundación" />
-            <span v-else>Logo</span>
+            <img v-else :src="isotipo" alt="Isotipo del club (por defecto)" class="por-defecto" />
           </div>
           <div class="logo-botones">
             <!-- El input de archivo va escondido dentro de un label con aspecto de botón -->
@@ -257,6 +258,7 @@ async function restaurar(archivo: string) {
             <button v-if="fundacion.logo" type="button" class="boton boton-neutro pequeno" @click="fundacion.logo = null">
               Quitar
             </button>
+            <small v-if="!fundacion.logo" class="suave">Sin logo propio se usa el isotipo del club.</small>
           </div>
         </div>
 

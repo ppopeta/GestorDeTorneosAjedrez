@@ -1,41 +1,49 @@
-/* Colores, fuentes y medidas de la app. Salen de los prototipos (Main.dc.html).
-   Se usan con var(--nombre): si un color cambia, se cambia solo aquí. */
+/* Colores, fuentes y medidas de la app. Se usan con var(--nombre): si un color cambia, se cambia
+   solo aquí. Los colores de marca son los institucionales del Club Deportivo Ajedrez Para Todos
+   (ver docs/marca/README.md). */
 :root {
   /* fuentes */
   --fuente: 'Inter', system-ui, sans-serif;
   --fuente-titulos: 'Space Grotesk', 'Inter', sans-serif;
 
   /* superficies */
-  --fondo: #f4f5f2;
+  --fondo: #f4f6f9;
   --tarjeta: #ffffff;
-  --borde: #e1e4de;
-  --borde-fila: #eef0eb;
-  --borde-campo: #cdd2ca;
+  --borde: #e1e6ed;
+  --borde-fila: #edf0f4;
+  --borde-campo: #cbd3de;
 
   /* texto */
-  --texto: #1f2933;
-  --suave: #5b6470;
+  --texto: #333333; /* gris oscuro institucional: cuerpo de texto */
+  --titulos: #0a2b50; /* azul institucional: títulos y nombres */
+  --suave: #5c6673;
 
-  /* menú lateral */
-  --menu: #1f2933;
-  --menu-texto: #c9d1d9;
-  --menu-pie: #9aa5b1;
+  /* menú lateral (fondo azul institucional) */
+  --menu: #0a2b50;
+  --menu-texto: #c9d5e3;
+  --menu-pie: #8ea2bb;
 
   /* marca */
-  --verde: #2e6a4f;
-  --verde-oscuro: #1f4d38;
-  --verde-claro: #e3efe8;
-  --rojo: #b42318;
+  --primario: #0a2b50; /* azul institucional: botones, enlaces, lo seleccionado */
+  --primario-oscuro: #061b33;
+  --primario-claro: #e7edf5;
+  --acento: #d9a21b; /* dorado institucional: líneas, detalles y acentos */
+  --acento-oscuro: #9a6f06;
+  --acento-claro: #fbf3dc;
+
+  /* significado (no son de marca) */
+  --positivo: #1d7a4a; /* el Elo sube */
+  --rojo: #b42318; /* el Elo baja, errores */
 
   /* pastillas de estado: fondo / texto */
-  --estado-borrador: #e7f1fb;
-  --estado-borrador-texto: #1d4f86;
-  --estado-en-curso: #e3efe8;
-  --estado-en-curso-texto: #1f4d38;
-  --estado-pendiente: #fbf0da;
-  --estado-pendiente-texto: #7a4f00;
-  --estado-cerrado: #eef0eb;
-  --estado-cerrado-texto: #3e4752;
+  --estado-borrador: #eef1f5;
+  --estado-borrador-texto: #46505c;
+  --estado-en-curso: #e7edf5;
+  --estado-en-curso-texto: #0a2b50;
+  --estado-pendiente: #fbf3dc;
+  --estado-pendiente-texto: #7a5400;
+  --estado-cerrado: #e6f3ec;
+  --estado-cerrado-texto: #1d6340;
 
   /* medidas */
   --radio: 12px;

@@ -46,7 +46,7 @@
   color: var(--suave);
 }
 input:focus {
-  outline: 2px solid var(--verde);
+  outline: 2px solid var(--primario);
   outline-offset: -1px;
 }
 .tramos {
@@ -63,7 +63,7 @@ input:focus {
 .resumen {
   margin: 12px 0 0;
   font-size: 12px;
-  color: var(--verde-oscuro);
+  color: var(--primario-oscuro);
 }
 .casilla {
   display: flex;
@@ -76,7 +76,7 @@ input:focus {
   width: 20px;
   height: 20px;
   min-height: auto;
-  accent-color: var(--verde);
+  accent-color: var(--primario);
 }
 
 /* ---- logo */
@@ -124,7 +124,7 @@ input:focus {
 .ok {
   font-size: 13px;
   font-weight: 600;
-  color: var(--verde-oscuro);
+  color: var(--primario-oscuro);
 }
 .aviso {
   margin: 0;
@@ -183,11 +183,11 @@ input:focus {
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: var(--verde);
+  color: var(--primario);
   cursor: pointer;
 }
 .enlace:hover {
-  color: var(--verde-oscuro);
+  color: var(--primario-oscuro);
 }
 .ubicacion {
   margin: 0;
@@ -201,4 +201,9 @@ input:focus {
 .ubicacion .enlace {
   margin-left: 6px;
   font-size: 12px;
+}
+
+/* El isotipo por defecto, un poco apagado para que se note que no es un logo subido */
+.logo-cuadro .por-defecto {
+  opacity: 0.55;
 }

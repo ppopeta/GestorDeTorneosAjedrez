@@ -7,7 +7,7 @@
     <groupId>co.fundacion</groupId>
     <artifactId>ajedrez-fundacion</artifactId>
     <version>1.0.0</version>
-    <name>Ajedrez Fundación</name>
+    <name>Ajedrez Para Todos</name>
     <description>Gestor de torneos de ajedrez y ranking Elo para una fundación (escritorio, JavaFX + SQLite)</description>
 
     <properties>
