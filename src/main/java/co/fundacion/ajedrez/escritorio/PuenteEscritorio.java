@@ -1,11 +1,15 @@
 package co.fundacion.ajedrez.escritorio;
 
 import java.awt.Desktop;
+import co.fundacion.ajedrez.service.ImportacionJugadoresService;
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import javafx.print.PrinterJob;
 import javafx.scene.control.Alert;
 import javafx.scene.web.WebEngine;
+import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
 /**
@@ -49,6 +53,28 @@ public class PuenteEscritorio {
             trabajo.endJob();
         } else {
             trabajo.cancelJob();
+        }
+    }
+
+    /**
+     * Guarda la plantilla CSV de jugadores donde el usuario elija. En la ventana de la app un enlace de
+     * descarga no hace nada (el WebView no descarga archivos): por eso se hace desde Java.
+     */
+    public void guardarPlantillaJugadores() {
+        FileChooser dialogo = new FileChooser();
+        dialogo.setTitle("Guardar plantilla de jugadores");
+        dialogo.setInitialFileName("plantilla-jugadores.csv");
+        dialogo.getExtensionFilters().add(new FileChooser.ExtensionFilter("Archivo CSV", "*.csv"));
+        File destino = dialogo.showSaveDialog(ventana);
+        if (destino == null) {
+            return; // canceló
+        }
+        try {
+            Files.write(destino.toPath(), ImportacionJugadoresService.plantilla());
+        } catch (IOException e) {
+            Alert error = new Alert(Alert.AlertType.ERROR, "No se pudo guardar la plantilla: " + e.getMessage());
+            error.initOwner(ventana);
+            error.showAndWait();
         }
     }
 

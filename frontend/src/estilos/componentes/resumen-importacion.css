@@ -1,0 +1,68 @@
+/* Resultado de importar un CSV de jugadores (componentes/ResumenImportacion.vue) */
+.resumen {
+  gap: 14px;
+}
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cabecera p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.cerrar {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.grupo {
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+.errores {
+  background: #fdecea;
+}
+.repetidos {
+  background: var(--fondo);
+}
+.grupo h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.errores h3 {
+  color: var(--rojo);
+}
+.grupo ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 220px; /* si son muchas, se desplaza la lista y no la página */
+  overflow-y: auto;
+  font-size: 13px;
+}
+.grupo li {
+  padding: 5px 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+.grupo li:first-child {
+  border-top: none;
+}
+.fila {
+  display: inline-block;
+  min-width: 58px;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+}
+.ayuda {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--suave);
+}
+.ayuda code {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--fondo);
+}

@@ -8,6 +8,7 @@
 interface PuenteEscritorio {
   imprimir(): void
   abrirCarpetaRespaldos(): void
+  guardarPlantillaJugadores(): void
 }
 
 /** window.escritorio, si la página está dentro de la app de escritorio */
@@ -33,4 +34,20 @@ export function imprimir() {
 /** Abre la carpeta de las copias de seguridad en el Explorador (solo en la app de escritorio) */
 export function abrirCarpetaRespaldos() {
   puente()?.abrirCarpetaRespaldos()
+}
+
+/**
+ * Descarga la plantilla CSV de jugadores. En la app de escritorio la guarda Java (el WebView no
+ * descarga archivos); en el navegador, un enlace de descarga normal.
+ */
+export function descargarPlantillaJugadores() {
+  const app = puente()
+  if (app) {
+    app.guardarPlantillaJugadores()
+    return
+  }
+  const enlace = document.createElement('a')
+  enlace.href = 'api/jugadores/plantilla'
+  enlace.download = 'plantilla-jugadores.csv'
+  enlace.click()
 }

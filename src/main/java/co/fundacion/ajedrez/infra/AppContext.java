@@ -1,6 +1,7 @@
 package co.fundacion.ajedrez.infra;
 
 import co.fundacion.ajedrez.repository.JugadorRepository;
+import co.fundacion.ajedrez.service.ImportacionJugadoresService;
 import co.fundacion.ajedrez.service.JugadorService;
 import co.fundacion.ajedrez.repository.TorneoRepository;
 import co.fundacion.ajedrez.service.TorneoService;
@@ -25,6 +26,7 @@ public final class AppContext {
     private final AppPaths paths;
     private final Database database;
     private final JugadorService jugadorService;
+    private final ImportacionJugadoresService importacionService;
     private final TorneoService torneoService;
     private final InscripcionService inscripcionService;
     private final RondaService rondaService;
@@ -43,6 +45,7 @@ public final class AppContext {
         JugadorRepository jugadorRepo = new JugadorRepository(database);
         TorneoRepository torneoRepo = new TorneoRepository(database);
         this.jugadorService = new JugadorService(jugadorRepo, configuracion::eloConfig);
+        this.importacionService = new ImportacionJugadoresService(jugadorService);
         this.torneoService = new TorneoService(torneoRepo);
         InscripcionRepository inscripcionRepo = new InscripcionRepository(database);
         this.inscripcionService = new InscripcionService(inscripcionRepo, torneoRepo, jugadorRepo);
@@ -78,6 +81,10 @@ public final class AppContext {
         return jugadorService;
     }
      
+    public ImportacionJugadoresService importacion() {
+        return importacionService;
+    }
+
     public TorneoService torneos() {
        return torneoService;
     }

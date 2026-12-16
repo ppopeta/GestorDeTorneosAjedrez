@@ -1,3 +1,4 @@
+import type { ResultadoImportacion } from '../tipos/Importacion'
 import type { Duplicado, JugadorDetalle, JugadorFormulario, JugadorResumen } from '../tipos/Jugador'
 import { enviar, pedir } from './cliente'
 
@@ -13,3 +14,14 @@ export const crearJugador = (datos: JugadorFormulario) => enviar<JugadorDetalle>
 
 export const actualizarJugador = (id: number, datos: JugadorFormulario) =>
   enviar<JugadorDetalle>(`api/jugadores/${id}`, 'PUT', datos)
+/**
+ * Importa jugadores desde un CSV. Se manda el archivo tal cual (bytes): Java averigua si viene en
+ * UTF-8 o en la codificación de Windows con que guarda Excel.
+ */
+export async function importarJugadores(archivo: File) {
+  return pedir<ResultadoImportacion>('api/jugadores/importar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/csv' },
+    body: await archivo.arrayBuffer(),
+  })
+}

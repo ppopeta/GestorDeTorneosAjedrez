@@ -173,4 +173,20 @@ tbody tr.elegido:hover td {
 }
 .baja {
   color: var(--rojo);
-}
+}
+/* ---- importar CSV */
+.ocupado {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.aviso-importacion {
+  margin: 0;
+  padding: 12px 14px 12px 30px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #fdecea;
+  color: var(--rojo);
+}
+.vacio {
+  line-height: 1.6;
+}

@@ -1,6 +1,7 @@
 package co.fundacion.ajedrez.web;
 
 import co.fundacion.ajedrez.infra.AppContext;
+import co.fundacion.ajedrez.service.ImportacionJugadoresService;
 import co.fundacion.ajedrez.service.ValidacionException;
 import co.fundacion.ajedrez.web.api.ConfiguracionApi;
 import co.fundacion.ajedrez.web.api.EloApi;
@@ -120,6 +121,12 @@ public final class ServidorWeb {
 
         // ---- jugadores
         app.get("/api/jugadores", c -> c.json(jugadores.listar()));
+        // Plantilla e importación: antes de /{id} para que "plantilla" no se tome como un id
+        app.get("/api/jugadores/plantilla", c -> c.contentType("text/csv; charset=utf-8")
+                .header("Content-Disposition", "attachment; filename=\"plantilla-jugadores.csv\"")
+                .result(ImportacionJugadoresService.plantilla()));
+        // El cuerpo es el archivo tal cual (bytes): Java averigua si viene en UTF-8 o en ANSI de Excel
+        app.post("/api/jugadores/importar", c -> c.json(ctx.importacion().importar(c.bodyAsBytes())));
         app.get("/api/jugadores/{id}", c -> c.json(jugadores.detalle(id(c))));
         app.post("/api/jugadores", c -> c.status(201).json(jugadores.crear(c.bodyAsClass(JugadorFormDto.class))));
         app.put("/api/jugadores/{id}", c -> c.json(jugadores.actualizar(id(c), c.bodyAsClass(JugadorFormDto.class))));

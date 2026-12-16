@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { listarJugadores, obtenerJugador } from '../api/jugadores'
+import { ErrorApi } from '../api/cliente'
+import { importarJugadores, listarJugadores, obtenerJugador } from '../api/jugadores'
 import GraficaElo from '../componentes/GraficaElo.vue'
 import FormularioJugador from '../componentes/FormularioJugador.vue'
+import ResumenImportacion from '../componentes/ResumenImportacion.vue'
+import type { ResultadoImportacion } from '../tipos/Importacion'
 import type { JugadorDetalle, JugadorResumen, ModalidadCodigo } from '../tipos/Jugador'
+import { descargarPlantillaJugadores } from '../utilidades/escritorio'
 import { mesAnio, puntos, variacion } from '../utilidades/formatos'
 import { normalizar } from '../utilidades/texto'
 
@@ -95,6 +99,31 @@ const valoresGrafica = computed(() => {
 const ultimosTorneos = computed(() => historialModalidad.value.slice(-3).reverse())
 const nombreModalidad = computed(() => MODALIDADES.find((m) => m.codigo === modalidad.value)!.texto)
 
+// ---- importar desde CSV (la plantilla se descarga con el botón "Plantilla CSV")
+const importacion = ref<{ resultado: ResultadoImportacion; archivo: string } | null>(null)
+const erroresImportacion = ref<string[]>([])
+const importando = ref(false)
+
+async function importar(evento: Event) {
+  const input = evento.target as HTMLInputElement
+  const archivo = input.files?.[0]
+  input.value = '' // así se puede volver a elegir el mismo archivo después de corregirlo
+  if (!archivo) return
+  importacion.value = null
+  erroresImportacion.value = []
+  importando.value = true
+  try {
+    const resultado = await importarJugadores(archivo)
+    importacion.value = { resultado, archivo: archivo.name }
+    jugadores.value = await listarJugadores()
+    if (!seleccionado.value && visibles.value.length > 0) await seleccionar(visibles.value[0].id)
+  } catch (e) {
+    erroresImportacion.value = e instanceof ErrorApi ? e.errores : [(e as Error).message]
+  } finally {
+    importando.value = false
+  }
+}
+
 onMounted(async () => {
   try {
     jugadores.value = await listarJugadores()
@@ -119,10 +148,25 @@ onMounted(async () => {
       </p>
     </div>
     <div class="acciones">
-      <button class="boton boton-neutro" disabled title="Llega en un próximo paso">Importar CSV</button>
+      <button type="button" class="boton boton-neutro" @click="descargarPlantillaJugadores">Plantilla CSV</button>
+      <!-- El input de archivo va escondido dentro de un label con aspecto de botón (como el logo) -->
+      <label class="boton boton-neutro" :class="{ ocupado: importando }">
+        {{ importando ? 'Importando…' : 'Importar CSV' }}
+        <input type="file" accept=".csv,text/csv" class="solo-lector" :disabled="importando" @change="importar" />
+      </label>
       <button class="boton boton-primario" :disabled="modo !== 'ficha'" @click="modo = 'nuevo'">+ Nuevo jugador</button>
     </div>
   </div>
+
+  <ul v-if="erroresImportacion.length > 0" class="aviso-importacion" role="alert">
+    <li v-for="e in erroresImportacion" :key="e">{{ e }}</li>
+  </ul>
+  <ResumenImportacion
+    v-if="importacion"
+    :resultado="importacion.resultado"
+    :archivo="importacion.archivo"
+    @cerrar="importacion = null"
+  />
 
   <p v-if="error" class="error">{{ error }}</p>
 
@@ -150,6 +194,10 @@ onMounted(async () => {
       </div>
 
       <p v-if="cargando" class="suave">Cargando…</p>
+      <p v-else-if="jugadores.length === 0" class="suave vacio">
+        Todavía no hay jugadores. Descarga la <strong>Plantilla CSV</strong>, llénala en Excel y usa
+        <strong>Importar CSV</strong>, o créalos uno a uno con <strong>+ Nuevo jugador</strong>.
+      </p>
       <p v-else-if="visibles.length === 0" class="suave">Ningún jugador coincide con la búsqueda.</p>
 
       <div v-else class="tabla-contenedor">
@@ -263,4 +311,4 @@ onMounted(async () => {
   </div>
 </template>
 
-<style scoped src="../estilos/vistas/jugadores.css"></style>
+<style scoped src="../estilos/vistas/jugadores.css"></style>
