@@ -36,7 +36,12 @@ public class JugadoresApi {
 
     /** GET /api/jugadores — los activos, por apellido. */
     public List<JugadorResumenDto> listar() {
-        return jugadores.listarActivos().stream()
+        return listar(false);
+    }
+
+    /** GET /api/jugadores?inactivos=true — también los desactivados (para poder reactivarlos) */
+    public List<JugadorResumenDto> listar(boolean conInactivos) {
+        return (conInactivos ? jugadores.listarTodos() : jugadores.listarActivos()).stream()
                 .sorted(Comparator.comparing((JugadorConRatings j) -> j.jugador().apellidos())
                         .thenComparing(j -> j.jugador().nombres()))
                 .map(JugadoresApi::resumen)
@@ -58,7 +63,19 @@ public class JugadoresApi {
 
         return new JugadorDetalleDto(j.id(), j.nombres(), j.apellidos(), j.nombreCompleto(), j.documento(),
                 texto(j.fechaNacimiento()), j.edad(), j.sexo() == null ? null : j.sexo().name(), j.club(),
-                j.fideId(), j.telefono(), j.activo(), j.categoria().toString(), ratings, historial);
+                j.fideId(), j.telefono(), j.activo(), j.categoria().toString(), ratings, historial,
+                jugadores.sePuedeEliminar(id));
+    }
+
+    /** PUT /api/jugadores/{id}/activo — reactivar (o desactivar) desde la ficha */
+    public JugadorDetalleDto cambiarActivo(long id, boolean activo) {
+        jugadores.cambiarActivo(id, activo);
+        return detalle(id);
+    }
+
+    /** DELETE /api/jugadores/{id} — solo si nunca ha estado en un torneo */
+    public void eliminar(long id) {
+        jugadores.eliminar(id);
     }
 
     /**
@@ -128,7 +145,7 @@ public class JugadoresApi {
     static JugadorResumenDto resumen(JugadorConRatings jr) {
         Jugador j = jr.jugador();
         return new JugadorResumenDto(j.id(), j.nombreCompleto(), j.documento(), j.club(), j.categoria().toString(),
-                jr.elo(Modalidad.CLASICO), jr.elo(Modalidad.RAPIDO), jr.elo(Modalidad.BLITZ));
+                jr.elo(Modalidad.CLASICO), jr.elo(Modalidad.RAPIDO), jr.elo(Modalidad.BLITZ), j.activo());
     }
 
     private static RatingDto rating(Rating r) {

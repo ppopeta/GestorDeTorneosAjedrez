@@ -100,13 +100,8 @@ td {
   font-weight: 700;
   color: var(--suave);
 }
-.col-mesa small {
-  display: block;
-  font-weight: 400;
-  font-size: 11px;
-}
 .col-resultado {
-  width: 340px;
+  width: 420px; /* caben en una línea: (Ida/Vuelta) + 1-0 ½-½ 0-1 + Sin jugar… */
 }
 .der {
   text-align: right;
@@ -117,10 +112,6 @@ td {
 /* Mesas sin resultado: fondo amarillo suave, para ver de un vistazo lo que falta */
 tr.pendiente td {
   background: #fff9ec;
-}
-/* La vuelta de los sistemas "doble" va pegada a su ida: sin línea entre las dos */
-tr.vuelta td {
-  border-top: none;
 }
 
 .jugador {
@@ -238,4 +229,42 @@ tr.vuelta td {
   .pendiente td {
     background: none;
   }
+}
+
+/* ---- sistemas "doble": ida y vuelta en la misma fila, una debajo de la otra */
+.juegos {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.juego .resultados {
+  flex-wrap: nowrap;
+}
+.juego {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.etiqueta-juego {
+  width: 44px;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* ---- corregir un resultado de una ronda cerrada */
+.resultado.propuesto {
+  border: 2px dashed var(--verde);
+}
+.aviso.corregido {
+  background: var(--verde-claro);
+  color: var(--verde-oscuro);
+}
+.notas {
+  margin: 0 0 10px;
+  padding-left: 18px;
 }

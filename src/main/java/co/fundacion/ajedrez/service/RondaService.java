@@ -214,6 +214,50 @@ public class RondaService {
     }
 
     /**
+     * Revisa que se pueda corregir el resultado de una partida de una ronda YA CERRADA (por ejemplo,
+     * si se anotó mal). No cambia nada: devuelve la partida para que quien corrige la use.
+     * Sirve en torneos en curso, finalizados o con el Elo aplicado (ese caso lo termina EloService).
+     */
+    public Partida validarCorreccion(long torneoId, long partidaId, Resultado resultado) {
+        Torneo t = torneos.buscarPorId(torneoId)
+                .orElseThrow(() -> new ValidacionException(List.of("El torneo no existe.")));
+        if (t.estado() == EstadoTorneo.BORRADOR) {
+            throw new ValidacionException(List.of("El torneo todavía no ha empezado."));
+        }
+        Partida p = rondas.listarPartidas(torneoId).stream()
+                .filter(x -> x.id() == partidaId).findFirst()
+                .orElseThrow(() -> new ValidacionException(List.of("La partida no pertenece a este torneo.")));
+        if (p.esBye()) {
+            throw new ValidacionException(List.of("Un descanso (bye) no lleva resultado."));
+        }
+        if (resultado == null || resultado == Resultado.BYE) {
+            throw new ValidacionException(List.of("Elige el resultado correcto de la partida."));
+        }
+        if (!ronda(torneoId, p.numeroRonda()).cerrada()) {
+            throw new ValidacionException(List.of("La ronda " + p.numeroRonda()
+                    + " sigue abierta: el resultado se cambia con los botones normales."));
+        }
+        if (resultado == p.resultado()) {
+            throw new ValidacionException(List.of("La partida ya tiene ese resultado."));
+        }
+        return p;
+    }
+
+    /**
+     * Corrige el resultado de una partida de una ronda cerrada, en un torneo en curso o finalizado
+     * (sin Elo aplicado). La clasificación se recalcula sola; los emparejamientos de las rondas que
+     * ya se hicieron NO cambian (así lo hacen también los árbitros: no se re-empareja hacia atrás).
+     */
+    public void corregirResultado(long torneoId, long partidaId, Resultado resultado) {
+        validarCorreccion(torneoId, partidaId, resultado);
+        Torneo t = torneos.buscarPorId(torneoId).orElseThrow();
+        if (t.estado() == EstadoTorneo.ELO_APLICADO) {
+            throw new ValidacionException(List.of("El Elo de este torneo ya se aplicó: la corrección ajusta el Elo."));
+        }
+        rondas.actualizarResultado(partidaId, resultado);
+    }
+
+    /**
      * Cierra una ronda: exige que todas sus partidas tengan resultado y que las anteriores estén cerradas.
      * Si es la última ronda, el torneo pasa a FINALIZADO.
      *

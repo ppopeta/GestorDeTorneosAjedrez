@@ -42,10 +42,7 @@ const secciones = [
         {{ s.texto }}
       </RouterLink>
       <div class="espacio"></div>
-      <div class="pie">
-        <template v-if="ultimaCopia">Última copia: {{ cuando(ultimaCopia.fecha) }}<br /></template>
-        Funciona sin internet
-      </div>
+      <div v-if="ultimaCopia" class="pie">Última copia: {{ cuando(ultimaCopia.fecha) }}</div>
     </nav>
     <main class="contenido">
       <RouterView />

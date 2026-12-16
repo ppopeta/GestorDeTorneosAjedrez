@@ -190,3 +190,65 @@ tbody tr.elegido:hover td {
 .vacio {
   line-height: 1.6;
 }
+
+/* ---- inactivos */
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-end;
+  min-height: var(--alto-campo);
+  font-size: 13px;
+  cursor: pointer;
+}
+.casilla input {
+  width: 18px;
+  height: 18px;
+  min-height: auto;
+  accent-color: var(--verde);
+}
+tr.inactivo .nombre {
+  color: var(--suave);
+}
+tr.inactivo .pildora {
+  margin-left: 6px;
+}
+.inactivo-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--estado-borrador);
+  color: var(--estado-borrador-texto);
+  font-size: 13px;
+}
+.pie-ficha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borde-fila);
+}
+.pie-ficha .error {
+  margin: 0;
+  font-size: 13px;
+}
+.pie-ficha :deep(.boton) {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.enlace {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--suave);
+  text-decoration: underline;
+  cursor: pointer;
+}

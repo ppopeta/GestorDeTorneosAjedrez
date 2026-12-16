@@ -21,11 +21,13 @@ import co.fundacion.ajedrez.repository.TorneoRepository;
 import co.fundacion.ajedrez.service.EloService;
 import co.fundacion.ajedrez.service.InscripcionService;
 import co.fundacion.ajedrez.service.JugadorService;
+import co.fundacion.ajedrez.service.Respaldador;
 import co.fundacion.ajedrez.service.RondaService;
 import co.fundacion.ajedrez.service.TorneoService;
 import co.fundacion.ajedrez.service.ValidacionException;
 import co.fundacion.ajedrez.web.dto.CierreEloDto;
 import co.fundacion.ajedrez.web.dto.RondasDto;
+import co.fundacion.ajedrez.web.dto.RondasDto.PartidaDto;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.EnumMap;
@@ -62,7 +64,7 @@ class EloApiTest {
         EloService elo = new EloService(torneoRepo, inscripcionRepo, rondaRepo, jugadorRepo,
                 new EloRepository(db), EloConfig.porDefecto());
         api = new EloApi(torneos, inscripciones, rondas, elo);
-        rondasApi = new RondasApi(torneos, rondas, inscripciones);
+        rondasApi = new RondasApi(torneos, rondas, inscripciones, elo, Respaldador.NINGUNO);
 
         torneo = torneos.crear(new Torneo(null, "Duelo", null, LocalDate.of(2026, 12, 20), null,
                 SistemaJuego.ROUND_ROBIN, Modalidad.RAPIDO, "15+10", 0, true, Puntuacion.CLASICA,
@@ -111,5 +113,51 @@ class EloApiTest {
         assertEquals("ELO_APLICADO", aplicado.estadoCodigo());
         assertFalse(aplicado.puedeAplicar());
         assertThrows(ValidacionException.class, () -> api.aplicar(torneo));
+    }
+
+    @Test
+    void corregirEnUnaRondaCerradaCambiaLaClasificacionSinTocarElElo() {
+        RondasDto r = rondasApi.iniciar(torneo, false);
+        long partida = r.rondas().get(0).partidas().get(0).id();
+        rondasApi.registrarResultado(torneo, partida, "GANAN_BLANCAS");
+        rondasApi.cerrar(torneo, 1);
+        // Con la ronda cerrada, los botones normales ya no sirven: se corrige
+        assertThrows(ValidacionException.class, () -> rondasApi.registrarResultado(torneo, partida, "TABLAS"));
+
+        RondasDto corregido = rondasApi.corregir(torneo, partida, "TABLAS");
+
+        assertEquals("TABLAS", corregido.rondas().get(0).partidas().get(0).resultado());
+        assertEquals(0, api.cierre(torneo).cambios().get(0).variacion()); // tablas entre iguales: 0
+    }
+
+    @Test
+    void corregirConElEloAplicadoAjustaSoloLaDiferencia() {
+        RondasDto r = rondasApi.iniciar(torneo, false);
+        PartidaDto p = r.rondas().get(0).partidas().get(0);
+        rondasApi.registrarResultado(torneo, p.id(), "GANAN_BLANCAS");
+        rondasApi.cerrar(torneo, 1);
+        api.aplicar(torneo);
+        assertEquals(1620, eloRapido(p.blancas().id())); // +20 por ganar
+
+        rondasApi.corregir(torneo, p.id(), "GANAN_NEGRAS");
+
+        assertEquals(1580, eloRapido(p.blancas().id())); // ahora −20: se le restan 40
+        assertEquals(1620, eloRapido(p.negras().id()));
+        assertEquals(1, jugadores.buscar(p.blancas().id()).orElseThrow().rating(Modalidad.RAPIDO).partidasJugadas());
+    }
+
+    @Test
+    void noSeCorrigeUnaRondaAbiertaNiConElMismoResultado() {
+        RondasDto r = rondasApi.iniciar(torneo, false);
+        long partida = r.rondas().get(0).partidas().get(0).id();
+        rondasApi.registrarResultado(torneo, partida, "TABLAS");
+
+        assertThrows(ValidacionException.class, () -> rondasApi.corregir(torneo, partida, "GANAN_BLANCAS"));
+        rondasApi.cerrar(torneo, 1);
+        assertThrows(ValidacionException.class, () -> rondasApi.corregir(torneo, partida, "TABLAS"));
+    }
+
+    private int eloRapido(long jugadorId) {
+        return jugadores.buscar(jugadorId).orElseThrow().elo(Modalidad.RAPIDO);
     }
 }

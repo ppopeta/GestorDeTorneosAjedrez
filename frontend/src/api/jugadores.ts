@@ -2,7 +2,9 @@ import type { ResultadoImportacion } from '../tipos/Importacion'
 import type { Duplicado, JugadorDetalle, JugadorFormulario, JugadorResumen } from '../tipos/Jugador'
 import { enviar, pedir } from './cliente'
 
-export const listarJugadores = () => pedir<JugadorResumen[]>('api/jugadores')
+/** inactivos = true: también los desactivados (para poder reactivarlos) */
+export const listarJugadores = (inactivos = false) =>
+  pedir<JugadorResumen[]>(inactivos ? 'api/jugadores?inactivos=true' : 'api/jugadores')
 
 export const obtenerJugador = (id: number) => pedir<JugadorDetalle>(`api/jugadores/${id}`)
 
@@ -25,3 +27,9 @@ export async function importarJugadores(archivo: File) {
     body: await archivo.arrayBuffer(),
   })
 }
+
+export const cambiarActivo = (id: number, activo: boolean) =>
+  enviar<JugadorDetalle>(`api/jugadores/${id}/activo`, 'PUT', { activo })
+
+/** Solo si nunca ha estado en un torneo (si no, el servidor responde con el motivo) */
+export const eliminarJugador = (id: number) => pedir<null>(`api/jugadores/${id}`, { method: 'DELETE' })
