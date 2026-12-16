@@ -1,6 +1,8 @@
-# Ajedrez Fundación
+# Ajedrez Para Todos
 
-Aplicación de escritorio para que una fundación local organice torneos de ajedrez y lleve el **Elo propio** de sus jugadores (clásico, rápido y blitz). Funciona sin internet: todo se guarda en una base SQLite local.
+Aplicación de escritorio para que el **Club Deportivo Ajedrez Para Todos** (Popayán) organice torneos de ajedrez y lleve el **Elo propio** de sus jugadores (clásico, rápido y blitz). Funciona sin internet: todo se guarda en una base SQLite local.
+
+📘 **Manual de uso:** [`docs/manual/MANUAL.md`](docs/manual/MANUAL.md) · Identidad del club (colores y logos): [`docs/marca/`](docs/marca/README.md)
 
 Stack: **Java 25 · JavaFX 25 (solo la ventana y el WebView) · Javalin · SQLite · Vue 3 + TypeScript + Vite · Maven · JUnit 5**.
 
@@ -101,7 +103,7 @@ Para cambiar el esquema:
 - [x] Sprint 4: clasificación con desempates, cierre de torneo y Elo
 - [x] Sprint 5: interfaz web (Vue) dentro de la app
 - [x] Sprint 6: torneo completo en la web, ranking y configuración
-- [ ] Sprint 7: imprimir/PDF y copias ✔ · quitar JavaFX viejo ✔ · instalador · prueba sin internet y manual
+- [x] Sprint 7: imprimir/PDF, copias de seguridad, importar CSV, corregir resultados, instalador `.msi`, identidad del club y manual
 
 ## Flujo de trabajo con Git
 
@@ -114,4 +116,4 @@ git commit -m "Descripción del cambio"
 git push -u origin feature/nombre  # Pull Request hacia develop
 ```
 
-`main` solo recibe versiones (merge de `develop`). GitHub Actions compila y corre las pruebas en cada push (`.github/workflows/build.yml`).
+`main` solo recibe versiones (merge de `develop`). GitHub Actions compila y corre las pruebas en cada push (`.github/workflows/build.yml`).
