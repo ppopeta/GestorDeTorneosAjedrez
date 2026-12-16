@@ -28,9 +28,12 @@ $jar = "ajedrez-fundacion-$version.jar"
 # reemplaza a la anterior en vez de quedar dos instaladas. NO se cambia nunca.
 $uuidActualizacion = '5a67ee4e-3327-4df8-8a76-30b97e5325db'
 
-# Si la app que se creó antes está abierta, Windows no deja borrar su .exe y "mvn clean" falla
-if (Get-Process -Name $nombre -ErrorAction SilentlyContinue) {
-    throw "Cierra la app '$nombre' (la que se abrió desde target\instalador) y vuelve a intentar."
+# Si algo de target\ está abierto (la app de una prueba anterior), Windows no deja borrarlo
+# y "mvn clean" falla
+$abiertos = Get-Process | Where-Object { $_.Path -like "*$((Get-Location).Path)\target*" }
+if ($abiertos) {
+    $abiertos | Select-Object Id, ProcessName | Format-Table | Out-Host
+    throw "Cierra estos programas (o Stop-Process -Id <Id>) y vuelve a intentar."
 }
 
 # ---- 1. Compilar todo: Java, la interfaz (Vue) y copiar las librerías a target\libs
@@ -68,7 +71,6 @@ if ($Tipo -ne 'app-image') {
     $opciones += @(
         '--win-menu', '--win-menu-group', $nombre,
         '--win-shortcut', '--win-shortcut-prompt',
-        '--win-dir-chooser',
         '--win-upgrade-uuid', $uuidActualizacion
     )
 }
