@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ErrorApi } from '../../api/cliente'
 import {
@@ -290,9 +290,25 @@ const jugadorBye = ref<number | null>(null)
 const valorNuevoBye = ref(1)
 usarEscMientras(dandoBye, () => (dandoBye.value = false))
 
+/**
+ * Puntos que se le pueden dar: hasta lo que tendría tras esta ronda si las hubiera ganado todas
+ * (a quien llegó tarde se le pueden reconocer también las rondas que se perdió).
+ */
+const valoresDarBye = computed(() => {
+  const j = ronda.value?.sinPartida.find((x) => x.id === jugadorBye.value)
+  const tope = (datos.value?.maximoBye ?? 1) * numero.value - (j?.puntos ?? 0)
+  const lista: number[] = []
+  for (let v = 0; v <= tope + 1e-9; v += 0.5) lista.push(v)
+  return lista
+})
+watch(valoresDarBye, (lista) => {
+  if (!lista.includes(valorNuevoBye.value)) valorNuevoBye.value = lista[lista.length - 1] ?? 0
+})
+
 function abrirDarBye() {
   jugadorBye.value = ronda.value?.sinPartida[0]?.id ?? null
-  valorNuevoBye.value = datos.value?.victoria ?? 1
+  const lista = valoresDarBye.value
+  valorNuevoBye.value = Math.min(datos.value?.victoria ?? 1, lista[lista.length - 1] ?? 0)
   dandoBye.value = true
 }
 
@@ -542,11 +558,12 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
         </button>
 
         <div v-else class="sin-partida">
-          <h3 class="titulo-seccion">Agregar bye en la ronda {{ numero }}</h3>
+          <h3 class="titulo-seccion">Agregar bye en esta ronda ({{ numero }})</h3>
           <template v-if="ronda.sinPartida.length > 0">
             <p class="suave">
               Para inscritos que no tienen partida en esta ronda (llegaron después del emparejamiento o se les quitó
-              el bye). Desde la próxima ronda se emparejan normalmente.
+              el bye). Se le puede dar hasta lo que tendría si hubiera ganado todas las rondas hasta esta. Desde la
+              próxima ronda se empareja normalmente.
             </p>
             <div class="fila-bye">
               <label>
@@ -560,7 +577,7 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
               <label>
                 Puntos
                 <select v-model.number="valorNuevoBye" :disabled="ocupado">
-                  <option v-for="v in valoresBye" :key="v" :value="v">{{ puntos(v) }}</option>
+                  <option v-for="v in valoresDarBye" :key="v" :value="v">{{ puntos(v) }}</option>
                 </select>
               </label>
               <button type="button" class="boton boton-neutro" :disabled="ocupado" @click="dandoBye = false">

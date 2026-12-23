@@ -438,8 +438,14 @@ public class RondaService {
     public void darBye(long torneoId, int numero, long jugadorId, double puntos) {
         Torneo t = torneoEnCurso(torneoId);
         Ronda r = rondaAbierta(torneoId, numero);
-        validarValorBye(t, puntos);
         Inscrito i = inscrito(torneoId, jugadorId);
+        // Puede valer hasta lo que el jugador podría tener tras esta ronda si las hubiera ganado todas
+        // (sirve para quien llegó tarde y no recibió puntos por las rondas que se perdió)
+        double tope = maximoBye(t) * numero - puntosAntesDe(torneoId, t, numero, jugadorId);
+        if (puntos < 0 || puntos > tope + 1e-9) {
+            throw new ValidacionException(List.of("A " + i.jugador().nombreCompleto() + " se le pueden dar entre 0 y "
+                    + numero(Math.max(tope, 0)) + " puntos en la ronda " + numero + "."));
+        }
         if (i.retirado()) {
             throw new ValidacionException(List.of(i.jugador().nombreCompleto() + " está retirado: primero "
                     + "reincorpóralo."));
@@ -495,7 +501,19 @@ public class RondaService {
         return r;
     }
 
-    /** Lo más que puede valer un bye: ganar la ronda (en los dobles, las dos partidas). */
+    /** Los puntos del jugador (en la escala del torneo) en las rondas anteriores a esta. */
+    private double puntosAntesDe(long torneoId, Torneo t, int numero, long jugadorId) {
+        List<Partida> antes = rondas.listarPartidas(torneoId).stream()
+                .filter(p -> p.numeroRonda() < numero && p.resultado() != null).toList();
+        List<Long> ids = inscripciones.listar(torneoId).stream().map(Inscrito::jugadorId).toList();
+        HistorialJugador h = HistorialJugador.calcular(ids, antes, t.puntuacion()).get(jugadorId);
+        return h == null ? 0 : h.puntos();
+    }
+
+    /**
+     * Lo más que puede valer un bye: ganar la ronda (en los dobles, las dos partidas). Un bye del árbitro
+     * con «+ Agregar bye» puede valer más ({@link #darBye}).
+     */
     private static double maximoBye(Torneo t) {
         return t.puntuacion().victoria() * t.sistema().partidasPorRonda();
     }

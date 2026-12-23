@@ -694,4 +694,23 @@ class RondaServiceTest {
 
         assertEquals(1.5, puntosDe(t, bye.blancasId()));
     }
+
+    @Test
+    void elByeDelArbitroPuedeLlegarHastaLoQueTendriaGanandoTodo() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 8, 8);
+        service.iniciar(t);
+        jugarYCerrar(t, 1);
+        service.emparejarSiguiente(t);
+        jugarYCerrar(t, 2);
+        service.emparejarSiguiente(t);
+        long tarde = nuevoJugador("Llegó");
+        service.entrarTarde(t, tarde, 0.5); // le dieron solo medio punto al entrar
+
+        // En la ronda 3 puede llegar a 3 en total: le faltan 2,5
+        assertThrows(ValidacionException.class, () -> service.darBye(t, 3, tarde, 3));
+        service.darBye(t, 3, tarde, 2.5);
+        jugarYCerrar(t, 3);
+        assertEquals(3.0, puntosDe(t, tarde));
+    }
 }
