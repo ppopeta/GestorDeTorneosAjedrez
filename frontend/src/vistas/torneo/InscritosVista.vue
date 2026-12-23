@@ -179,7 +179,40 @@ function eloEnModalidad(j: JugadorResumen): number | null {
   if (m.startsWith('blitz')) return j.blitz
   return j.rapido
 }
-const resultados = computed(() => {
+// ---- filtros del buscador: club, categoría, nivel y rango de Elo (en la modalidad del torneo)
+const filtroClub = ref('')
+const filtroCategoria = ref('')
+const filtroNivel = ref('')
+const eloDesde = ref<number | ''>('')
+const eloHasta = ref<number | ''>('')
+const ORDEN_CATEGORIAS = ['Sub-8', 'Sub-10', 'Sub-12', 'Sub-14', 'Sub-16', 'Sub-18', 'Libre']
+const clubes = computed(() =>
+  [...new Set(disponibles.value.map((j) => j.club ?? ''))].sort((a, b) => a.localeCompare(b, 'es')),
+)
+const categorias = computed(() => ORDEN_CATEGORIAS.filter((c) => disponibles.value.some((j) => j.categoria === c)))
+const niveles = computed(() =>
+  [...new Set(disponibles.value.map((j) => j.nivel).filter((n): n is string => !!n))].sort((a, b) =>
+    a.localeCompare(b, 'es', { numeric: true }),
+  ),
+)
+const hayFiltros = computed(
+  () =>
+    filtroClub.value !== '' ||
+    filtroCategoria.value !== '' ||
+    filtroNivel.value !== '' ||
+    eloDesde.value !== '' ||
+    eloHasta.value !== '',
+)
+function limpiarFiltros() {
+  filtroClub.value = ''
+  filtroCategoria.value = ''
+  filtroNivel.value = ''
+  eloDesde.value = ''
+  eloHasta.value = ''
+}
+
+/** Todos los que cumplen la búsqueda y los filtros, de mayor a menor Elo */
+const coinciden = computed(() => {
   const texto = normalizar(busqueda.value)
   return disponibles.value
     .filter(
@@ -189,9 +222,32 @@ const resultados = computed(() => {
         normalizar(j.documento).includes(texto) ||
         normalizar(j.club).includes(texto),
     )
+    .filter((j) => filtroClub.value === '' || (j.club ?? '') === filtroClub.value)
+    .filter((j) => filtroCategoria.value === '' || j.categoria === filtroCategoria.value)
+    .filter((j) => filtroNivel.value === '' || j.nivel === filtroNivel.value)
+    .filter((j) => {
+      if (eloDesde.value === '' && eloHasta.value === '') return true
+      const e = eloEnModalidad(j)
+      return e !== null && (eloDesde.value === '' || e >= eloDesde.value) && (eloHasta.value === '' || e <= eloHasta.value)
+    })
     .sort((a, b) => (eloEnModalidad(b) ?? -1) - (eloEnModalidad(a) ?? -1))
-    .slice(0, 8) // los 8 primeros: si busca, encuentra; si no, ve los más fuertes
 })
+// Sin buscar ni filtrar se ven los 8 más fuertes; al buscar o filtrar, todos los que coinciden
+const resultados = computed(() =>
+  busqueda.value.trim() !== '' || hayFiltros.value ? coinciden.value : coinciden.value.slice(0, 8),
+)
+
+/** Inscribe de una vez a todos los que muestra el filtro (p. ej. toda la Sub-10 del club) */
+async function inscribirTodos() {
+  const lista = [...coinciden.value]
+  for (const j of lista) {
+    await hacer(() => inscribir(props.id, j.id))
+    if (errores.value.length > 0) break
+  }
+  disponibles.value = await listarDisponibles(props.id)
+  await recargar()
+  if (errores.value.length === 0) aviso.value = `Se inscribieron ${lista.length} jugadores.`
+}
 
 onMounted(async () => {
   try {
@@ -356,6 +412,55 @@ onMounted(async () => {
           <button type="button" class="boton boton-neutro pequeno" :disabled="ocupado" @click="creando = true">
             + Jugador nuevo
           </button>
+        </div>
+        <div v-if="disponibles.length > 0" class="filtros">
+          <label>
+            Club
+            <select v-model="filtroClub">
+              <option value="">Todos</option>
+              <option v-for="c in clubes" :key="c" :value="c">{{ c || 'Sin club' }}</option>
+            </select>
+          </label>
+          <label>
+            Categoría
+            <select v-model="filtroCategoria">
+              <option value="">Todas</option>
+              <option v-for="c in categorias" :key="c" :value="c">{{ c }}</option>
+            </select>
+          </label>
+          <label v-if="niveles.length > 0">
+            Nivel
+            <select v-model="filtroNivel">
+              <option value="">Todos</option>
+              <option v-for="n in niveles" :key="n" :value="n">{{ n }}</option>
+            </select>
+          </label>
+          <div class="rango">
+            <span id="elo-inscribir">Elo {{ torneo?.modalidad?.toLowerCase() }}</span>
+            <div role="group" aria-labelledby="elo-inscribir">
+              <input v-model.number="eloDesde" type="number" min="0" max="3000" step="50" placeholder="mín." aria-label="Elo desde" />
+              <span>–</span>
+              <input v-model.number="eloHasta" type="number" min="0" max="3000" step="50" placeholder="máx." aria-label="Elo hasta" />
+            </div>
+          </div>
+        </div>
+        <div v-if="disponibles.length > 0" class="resumen-filtro">
+          <span class="suave">
+            <template v-if="busqueda.trim() !== '' || hayFiltros">
+              {{ coinciden.length }} {{ coinciden.length === 1 ? 'coincide' : 'coinciden' }}
+            </template>
+            <template v-else>Los 8 de mayor Elo · busca o filtra para ver más</template>
+          </span>
+          <button v-if="hayFiltros" type="button" class="enlace" @click="limpiarFiltros">Quitar filtros</button>
+          <BotonConfirmar
+            v-if="enBorrador && hayFiltros && coinciden.length > 1"
+            :texto="`+ Inscribir los ${coinciden.length}`"
+            :pregunta="`¿Inscribir a los ${coinciden.length}?`"
+            confirmar="Sí, inscribir"
+            clase="boton-secundario pequeno"
+            :deshabilitado="ocupado"
+            @confirmado="inscribirTodos"
+          />
         </div>
         <p v-if="disponibles.length === 0" class="suave">Todos los jugadores activos ya están inscritos.</p>
         <p v-else-if="resultados.length === 0" class="suave">Nadie coincide con la búsqueda.</p>

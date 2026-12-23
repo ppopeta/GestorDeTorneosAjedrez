@@ -198,3 +198,62 @@ input[type='checkbox'] {
 .buscar-o-crear .boton {
   white-space: nowrap;
 }
+
+/* ---- filtros del buscador (1.1.0): club, categoría, nivel y Elo */
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.filtros label,
+.filtros .rango {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--suave);
+}
+.filtros select {
+  min-height: 36px;
+  font-size: 13px;
+}
+.filtros .rango {
+  grid-column: span 2;
+}
+.filtros .rango > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.filtros .rango input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  font-size: 13px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.filtros .rango input::-webkit-inner-spin-button,
+.filtros .rango input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.resumen-filtro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 12px;
+}
+.resumen-filtro .enlace {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--primario);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.resumen-filtro > :last-child:not(:first-child) {
+  margin-left: auto;
+}
