@@ -105,4 +105,17 @@ class TorneoServiceTest {
         assertEquals("Abierto Juvenil Noviembre 2026", leido.nombre());
         assertEquals(EstadoTorneo.EN_CURSO, leido.estado()); // editar no le cambia el estado
     }
+
+    @Test
+    void soloSeEliminanTorneosEnBorrador() {
+        Torneo borrador = service.crear(suizoValido());
+        Torneo iniciado = service.crear(suizoValido());
+        repo.cambiarEstado(iniciado.id(), EstadoTorneo.EN_CURSO);
+
+        service.eliminar(borrador.id());
+
+        assertTrue(repo.buscarPorId(borrador.id()).isEmpty());
+        assertThrows(ValidacionException.class, () -> service.eliminar(iniciado.id()));
+        assertTrue(repo.buscarPorId(iniciado.id()).isPresent());
+    }
 }

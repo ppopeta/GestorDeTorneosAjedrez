@@ -18,3 +18,5 @@ export const crearTorneo = (datos: TorneoFormulario) => enviar<TorneoDatos>('api
 
 export const actualizarTorneo = (id: number | string, datos: TorneoFormulario) =>
   enviar<TorneoDatos>(`api/torneos/${id}`, 'PUT', datos)
+/** Solo torneos en borrador (con sus inscripciones; los jugadores no se borran) */
+export const eliminarTorneo = (id: number) => pedir<null>(`api/torneos/${id}`, { method: 'DELETE' })

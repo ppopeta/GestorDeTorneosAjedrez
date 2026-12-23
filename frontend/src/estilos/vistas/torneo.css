@@ -23,6 +23,30 @@
   font-weight: 600;
   text-decoration: none;
 }
+/* «Eliminar torneo» (solo en borrador): pequeño como «Editar datos», en rojo */
+.detalle :deep(.eliminar) {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--rojo);
+  font-size: 13px;
+  font-weight: 600;
+}
+.detalle :deep(.eliminar:hover) {
+  text-decoration: underline;
+}
+.detalle :deep(.pregunta) {
+  font-size: 13px;
+}
+.detalle :deep(.pregunta .boton) {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.detalle {
+  align-items: center;
+}
 
 .pestanas {
   display: flex;
@@ -45,4 +69,14 @@
   color: var(--texto);
   font-weight: 700;
   border-bottom-color: var(--primario);
+}/* el «Sí, eliminar» de la pregunta sí es un botón rojo */
+.detalle :deep(.confirmacion .eliminar) {
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radio-boton);
+  background: var(--rojo);
+  color: #fff;
+}
+.detalle :deep(.confirmacion .eliminar:hover) {
+  text-decoration: none;
 }

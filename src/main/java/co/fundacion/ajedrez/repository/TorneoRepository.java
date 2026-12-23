@@ -100,6 +100,36 @@ public class TorneoRepository {
         }
     }
 
+    /**
+     * Borra un torneo con sus inscripciones (y rondas, si las hubiera), todo o nada. El servicio solo lo
+     * permite en borrador, cuando todavía no hay partidas ni Elo aplicado.
+     */
+    public void eliminar(long id) {
+        String[] sentencias = {
+            "DELETE FROM partida WHERE ronda_id IN (SELECT id FROM ronda WHERE torneo_id = ?)",
+            "DELETE FROM ronda WHERE torneo_id = ?",
+            "DELETE FROM inscripcion WHERE torneo_id = ?",
+            "DELETE FROM torneo WHERE id = ?",
+        };
+        try (Connection con = db.abrir()) {
+            con.setAutoCommit(false);
+            try {
+                for (String sql : sentencias) {
+                    try (PreparedStatement ps = con.prepareStatement(sql)) {
+                        ps.setLong(1, id);
+                        ps.executeUpdate();
+                    }
+                }
+                con.commit();
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo eliminar el torneo", e);
+        }
+    }
+
     /** Pasa los datos del objeto Java a los "?" del SQL, en el mismo orden de las columnas. */
     private static void llenar(PreparedStatement ps, Torneo t) throws SQLException {
         ps.setString(1, t.nombre());

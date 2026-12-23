@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Casos de uso de torneos: crear, editar y consultar, con sus reglas. */
+/** Casos de uso de torneos: crear, editar, eliminar (en borrador) y consultar, con sus reglas. */
 public class TorneoService {
 
     public static final int MAX_RONDAS_SUIZO = 15;
@@ -38,6 +38,20 @@ public class TorneoService {
         Torneo limpio = normalizar(t, EstadoTorneo.BORRADOR);
         validar(limpio);
         return repo.insertar(limpio);
+    }
+
+    /**
+     * Elimina un torneo que todavía está en borrador (con sus inscripciones; los jugadores no se tocan).
+     * Uno ya iniciado no se puede eliminar: tiene partidas y puede tener Elo aplicado.
+     */
+    public void eliminar(long id) {
+        Torneo t = repo.buscarPorId(id)
+                .orElseThrow(() -> new ValidacionException(List.of("El torneo ya no existe.")));
+        if (t.estado() != EstadoTorneo.BORRADOR) {
+            throw new ValidacionException(List.of("Solo se pueden eliminar torneos en borrador: «"
+                    + t.nombre() + "» ya se inició."));
+        }
+        repo.eliminar(id);
     }
 
     /**

@@ -281,11 +281,26 @@ function quitarElBye(m: Mesa) {
   hacer(() => quitarBye(props.id, m.juegos[0].partida.id))
 }
 
-/** El valor elegido para dar bye a cada jugador sin partida (por defecto, una victoria) */
-const valorParaDar = ref<Record<number, number>>({})
-function darleBye(j: JugadorMesa) {
-  const valor = valorParaDar.value[j.id] ?? datos.value!.victoria
-  hacer(() => darBye(props.id, numero.value, j.id, valor))
+/**
+ * «+ Agregar bye»: el árbitro le da un bye, con el valor que quiera, a un inscrito que no tenga
+ * partida en la ronda (llegó después del emparejamiento, o se le quitó el bye).
+ */
+const dandoBye = ref(false)
+const jugadorBye = ref<number | null>(null)
+const valorNuevoBye = ref(1)
+usarEscMientras(dandoBye, () => (dandoBye.value = false))
+
+function abrirDarBye() {
+  jugadorBye.value = ronda.value?.sinPartida[0]?.id ?? null
+  valorNuevoBye.value = datos.value?.victoria ?? 1
+  dandoBye.value = true
+}
+
+async function confirmarBye() {
+  if (jugadorBye.value === null) return
+  const id = jugadorBye.value
+  await hacer(() => darBye(props.id, numero.value, id, valorNuevoBye.value))
+  if (errores.value.length === 0) dandoBye.value = false
 }
 
 const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === j.id || segundo.value?.id === j.id)
@@ -520,31 +535,50 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
       </div>
 
       <!-- ======== quienes no tienen partida en la ronda abierta (llegaron tarde) ======== -->
-      <div v-if="sePuedenTocarByes && ronda.sinPartida.length > 0" class="sin-partida no-imprimir">
-        <h3 class="titulo-seccion">Puntos por bye de esta ronda</h3>
-        <p class="suave">
-          No tienen partida en la ronda {{ numero }}: llegaron después del emparejamiento (o se les quitó el bye).
-          Puedes darles un bye con el valor que quieras; desde la próxima ronda se emparejan normalmente.
-        </p>
-        <ul>
-          <li v-for="j in ronda.sinPartida" :key="j.id">
-            <span class="nombre">
-              <strong>{{ j.nombre }}</strong>
-              <span class="suave datos">({{ puntos(j.puntos) }}) {{ j.elo ?? 'SR' }}</span>
-            </span>
-            <select
-              :value="valorParaDar[j.id] ?? datos.victoria"
-              :disabled="ocupado"
-              aria-label="Valor del bye"
-              @change="valorParaDar[j.id] = Number(($event.target as HTMLSelectElement).value)"
-            >
-              <option v-for="v in valoresBye" :key="v" :value="v">vale {{ puntos(v) }}</option>
-            </select>
-            <button type="button" class="boton boton-neutro pequeno" :disabled="ocupado" @click="darleBye(j)">
-              Dar bye
-            </button>
-          </li>
-        </ul>
+      <div v-if="sePuedenTocarByes" class="dar-bye no-imprimir">
+        <button v-if="!dandoBye" type="button" class="boton boton-neutro" :disabled="ocupado" @click="abrirDarBye">
+          + Agregar bye
+          <span v-if="ronda.sinPartida.length > 0" class="cuenta">{{ ronda.sinPartida.length }} sin partida</span>
+        </button>
+
+        <div v-else class="sin-partida">
+          <h3 class="titulo-seccion">Agregar bye en la ronda {{ numero }}</h3>
+          <template v-if="ronda.sinPartida.length > 0">
+            <p class="suave">
+              Para inscritos que no tienen partida en esta ronda (llegaron después del emparejamiento o se les quitó
+              el bye). Desde la próxima ronda se emparejan normalmente.
+            </p>
+            <div class="fila-bye">
+              <label>
+                Jugador
+                <select v-model.number="jugadorBye" :disabled="ocupado">
+                  <option v-for="j in ronda.sinPartida" :key="j.id" :value="j.id">
+                    {{ j.nombre }} ({{ puntos(j.puntos) }})
+                  </option>
+                </select>
+              </label>
+              <label>
+                Puntos
+                <select v-model.number="valorNuevoBye" :disabled="ocupado">
+                  <option v-for="v in valoresBye" :key="v" :value="v">{{ puntos(v) }}</option>
+                </select>
+              </label>
+              <button type="button" class="boton boton-neutro" :disabled="ocupado" @click="dandoBye = false">
+                Cancelar
+              </button>
+              <button type="button" class="boton boton-primario" :disabled="ocupado" @click="confirmarBye">
+                Dar bye
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <p class="suave">
+              Todos los inscritos tienen partida o bye en esta ronda. Para darle bye a alguien emparejado, primero
+              edita los emparejamientos; a quien no está inscrito, agrégalo en Inscritos.
+            </p>
+            <button type="button" class="boton boton-neutro" @click="dandoBye = false">Cerrar</button>
+          </template>
+        </div>
       </div>
 
       <!-- ======== pie: progreso y cerrar ======== -->

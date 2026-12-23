@@ -334,7 +334,7 @@ onMounted(async () => {
 
     <!-- ======== inscribir (borrador) o agregar a quien llegó tarde (suizo en curso) ======== -->
     <aside v-if="enBorrador || agregaTarde" class="tarjeta agregar" aria-labelledby="titulo-inscribir">
-      <h2 v-show="!creando" id="titulo-inscribir" class="titulo-seccion">{{ enBorrador ? 'Inscribir jugadores' : 'Agregar bye' }}</h2>
+      <h2 v-show="!creando" id="titulo-inscribir" class="titulo-seccion">{{ enBorrador ? 'Inscribir jugadores' : 'Agregar bye a jugadores nuevos' }}</h2>
 
       <div v-if="agregaTarde" class="tarde">
         <p class="suave">

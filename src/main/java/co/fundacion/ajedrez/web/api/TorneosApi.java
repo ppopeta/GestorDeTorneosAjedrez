@@ -114,6 +114,11 @@ public class TorneosApi {
         return datos(torneoId);
     }
 
+    /** DELETE /api/torneos/{id} — solo en borrador */
+    public void eliminar(long torneoId) {
+        torneos.eliminar(torneoId);
+    }
+
     /** Formulario → modelo. Los errores de formato se vuelven mensajes para el usuario. */
     private static Torneo torneo(Long id, TorneoFormDto f, EstadoTorneo estado) {
         Puntuacion puntuacion;

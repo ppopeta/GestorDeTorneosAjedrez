@@ -66,6 +66,10 @@ public final class ServidorWeb {
         app.get("/api/torneos/{id}", c -> c.json(torneos.datos(id(c))));
         app.post("/api/torneos", c -> c.status(201).json(torneos.crear(c.bodyAsClass(TorneoFormDto.class))));
         app.put("/api/torneos/{id}", c -> c.json(torneos.actualizar(id(c), c.bodyAsClass(TorneoFormDto.class))));
+        app.delete("/api/torneos/{id}", c -> {
+            torneos.eliminar(id(c));
+            c.status(204);
+        });
         app.get("/api/torneos/{id}/resumen", c -> c.json(torneos.resumen(id(c))));
         app.get("/api/torneos/{id}/clasificacion", c -> c.json(torneos.clasificacion(id(c))));
 

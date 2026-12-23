@@ -307,8 +307,41 @@ tr.pendiente td {
   font-size: 12px;
 }
 
+/* «+ Agregar bye» y su panel, encima del pie de la ronda */
+.dar-bye {
+  margin: 8px 0 0;
+}
+.dar-bye .cuenta {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--acento-claro);
+  color: var(--acento-oscuro);
+  font-size: 12px;
+  font-weight: 600;
+}
+.fila-bye {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.fila-bye label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--suave);
+}
+.fila-bye label:first-child {
+  flex: 1 1 240px;
+}
+.fila-bye .boton:first-of-type {
+  margin-left: auto;
+}
+
 .sin-partida {
-  margin: 0 16px 8px;
+  margin: 0;
   padding: 14px 16px;
   border: 1px dashed var(--acento);
   border-radius: 10px;

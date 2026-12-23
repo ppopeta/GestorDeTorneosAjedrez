@@ -64,3 +64,15 @@ table {
 .accion a:hover {
   text-decoration: underline;
 }
+/* ---- eliminar un torneo en borrador (1.1.0): botón pequeño junto a «Inscribir» */
+.accion :deep(.boton) {
+  min-height: 30px;
+  margin-left: 12px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.accion :deep(.pregunta) {
+  margin-left: 12px;
+  font-size: 12px;
+  white-space: normal;
+}

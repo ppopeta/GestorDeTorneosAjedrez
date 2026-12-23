@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, provide, ref, watch } from 'vue'
-import { RouterLink, RouterView } from 'vue-router'
-import { obtenerResumenTorneo } from '../../api/torneos'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { eliminarTorneo, obtenerResumenTorneo } from '../../api/torneos'
+import BotonConfirmar from '../../componentes/BotonConfirmar.vue'
 import EtiquetaEstado from '../../componentes/EtiquetaEstado.vue'
 import { TORNEO_ACTUAL } from '../../composables/torneoActual'
 import type { TorneoResumen } from '../../tipos/Torneo'
@@ -28,6 +29,17 @@ watch(() => props.id, recargar, { immediate: true })
 
 // Las pestañas reciben la cabecera y la función para recargarla
 provide(TORNEO_ACTUAL, { torneo, recargar })
+
+// Un torneo en borrador (sin partidas ni Elo) se puede eliminar desde aquí
+const router = useRouter()
+async function eliminar() {
+  try {
+    await eliminarTorneo(Number(props.id))
+    router.push('/torneos')
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
 
 // "Suizo · 7 r. · Rápido 15+10 · Sede del club · Valedero para Elo"
 const detalle = computed(() => {
@@ -63,6 +75,14 @@ const pestanas = computed(() => [
       <div class="detalle">
         <span class="suave">{{ detalle }}</span>
         <RouterLink :to="`/torneos/${id}/editar`" class="editar">Editar datos</RouterLink>
+        <BotonConfirmar
+          v-if="torneo.estadoCodigo === 'BORRADOR'"
+          texto="Eliminar torneo"
+          pregunta="¿Eliminar este torneo y sus inscripciones? Los jugadores no se borran."
+          confirmar="Sí, eliminar"
+          clase="eliminar"
+          @confirmado="eliminar"
+        />
       </div>
     </template>
   </div>

@@ -2,7 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { obtenerResumen } from '../api/resumen'
-import { listarTorneos } from '../api/torneos'
+import { eliminarTorneo, listarTorneos } from '../api/torneos'
+import BotonConfirmar from '../componentes/BotonConfirmar.vue'
 import EtiquetaEstado from '../componentes/EtiquetaEstado.vue'
 import TorneoEnCursoTarjeta from '../componentes/TorneoEnCursoTarjeta.vue'
 import type { Resumen } from '../tipos/Resumen'
@@ -29,6 +30,22 @@ const acciones: Record<EstadoCodigo, { texto: string; ruta: (id: number) => stri
   EN_CURSO: { texto: 'Abrir', ruta: (id) => `/torneos/${id}/rondas` },
   FINALIZADO: { texto: 'Aplicar Elo', ruta: (id) => `/torneos/${id}/elo` },
   ELO_APLICADO: { texto: 'Ver', ruta: (id) => `/torneos/${id}/clasificacion` },
+}
+
+// Un torneo en borrador se puede eliminar (todavía no tiene partidas ni Elo)
+const eliminando = ref(false)
+async function eliminar(t: TorneoResumen) {
+  error.value = ''
+  eliminando.value = true
+  try {
+    await eliminarTorneo(t.id)
+    torneos.value = torneos.value.filter((x) => x.id !== t.id)
+    if (anio.value !== null && !anios.value.includes(anio.value)) anio.value = anios.value[0] ?? null
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    eliminando.value = false
+  }
 }
 
 onMounted(async () => {
@@ -112,6 +129,15 @@ onMounted(async () => {
             <td><EtiquetaEstado :codigo="t.estadoCodigo" /></td>
             <td class="accion">
               <RouterLink :to="acciones[t.estadoCodigo].ruta(t.id)">{{ acciones[t.estadoCodigo].texto }}</RouterLink>
+              <BotonConfirmar
+                v-if="t.estadoCodigo === 'BORRADOR'"
+                texto="Eliminar"
+                pregunta="¿Eliminar este torneo?"
+                confirmar="Sí, eliminar"
+                clase="boton-neutro"
+                :deshabilitado="eliminando"
+                @confirmado="eliminar(t)"
+              />
             </td>
           </tr>
         </tbody>
