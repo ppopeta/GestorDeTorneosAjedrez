@@ -257,3 +257,7 @@ input[type='checkbox'] {
 .resumen-filtro > :last-child:not(:first-child) {
   margin-left: auto;
 }
+/* el club a todo el ancho (los nombres son largos); categoría y nivel lado a lado debajo */
+.filtros > label:first-child {
+  grid-column: 1 / -1;
+}

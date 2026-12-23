@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ErrorApi } from '../../api/cliente'
+import { obtenerConfiguracion } from '../../api/configuracion'
 import {
   entrarTarde,
   inscribir,
@@ -190,11 +191,12 @@ const clubes = computed(() =>
   [...new Set(disponibles.value.map((j) => j.club ?? ''))].sort((a, b) => a.localeCompare(b, 'es')),
 )
 const categorias = computed(() => ORDEN_CATEGORIAS.filter((c) => disponibles.value.some((j) => j.categoria === c)))
-const niveles = computed(() =>
-  [...new Set(disponibles.value.map((j) => j.nivel).filter((n): n is string => !!n))].sort((a, b) =>
-    a.localeCompare(b, 'es', { numeric: true }),
-  ),
-)
+// Niveles: los de Configuración (en su orden) y, por si acaso, cualquiera que tenga un jugador
+const nivelesConfig = ref<string[]>([])
+const niveles = computed(() => {
+  const extra = disponibles.value.map((j) => j.nivel).filter((n): n is string => !!n && !nivelesConfig.value.includes(n))
+  return [...nivelesConfig.value, ...new Set(extra)]
+})
 const hayFiltros = computed(
   () =>
     filtroClub.value !== '' ||
@@ -224,7 +226,7 @@ const coinciden = computed(() => {
     )
     .filter((j) => filtroClub.value === '' || (j.club ?? '') === filtroClub.value)
     .filter((j) => filtroCategoria.value === '' || j.categoria === filtroCategoria.value)
-    .filter((j) => filtroNivel.value === '' || j.nivel === filtroNivel.value)
+    .filter((j) => filtroNivel.value === '' || (filtroNivel.value === '-' ? !j.nivel : j.nivel === filtroNivel.value))
     .filter((j) => {
       if (eloDesde.value === '' && eloHasta.value === '') return true
       const e = eloEnModalidad(j)
@@ -252,6 +254,7 @@ async function inscribirTodos() {
 onMounted(async () => {
   try {
     await cargar()
+    nivelesConfig.value = (await obtenerConfiguracion()).niveles
   } catch (e) {
     errores.value = [(e as Error).message]
   }
@@ -428,11 +431,12 @@ onMounted(async () => {
               <option v-for="c in categorias" :key="c" :value="c">{{ c }}</option>
             </select>
           </label>
-          <label v-if="niveles.length > 0">
+          <label>
             Nivel
             <select v-model="filtroNivel">
               <option value="">Todos</option>
               <option v-for="n in niveles" :key="n" :value="n">{{ n }}</option>
+              <option value="-">Sin nivel</option>
             </select>
           </label>
           <div class="rango">
@@ -468,7 +472,7 @@ onMounted(async () => {
           <li v-for="j in resultados" :key="j.id">
             <div>
               <strong>{{ j.nombre }}</strong>
-              <span class="suave">{{ j.club ?? 'Sin club' }} · {{ j.categoria }}</span>
+              <span class="suave">{{ j.club ?? 'Sin club' }} · {{ j.categoria }}<template v-if="j.nivel"> · Nivel {{ j.nivel }}</template></span>
             </div>
             <span class="elo">{{ eloEnModalidad(j) ?? 'Sin rating' }}</span>
             <button
