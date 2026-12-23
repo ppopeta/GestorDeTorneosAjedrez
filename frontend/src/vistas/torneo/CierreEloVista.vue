@@ -68,7 +68,7 @@ const decimal = (n: number) => n.toFixed(2).replace('.', ',')
       reflejan los cambios.
     </p>
     <p v-else-if="!datos.valederoElo" class="aviso info">
-      Este torneo <strong>no es valedero</strong> para el Elo de la fundación: la tabla es solo informativa.
+      Este torneo <strong>no es valedero</strong> para el Elo del club: la tabla es solo informativa.
     </p>
     <p v-else-if="datos.provisional" class="aviso previa">
       <strong>Vista provisional.</strong> Los cambios se recalculan con cada resultado. El Elo se aplica cuando

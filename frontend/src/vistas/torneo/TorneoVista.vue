@@ -29,7 +29,7 @@ watch(() => props.id, recargar, { immediate: true })
 // Las pestañas reciben la cabecera y la función para recargarla
 provide(TORNEO_ACTUAL, { torneo, recargar })
 
-// "Suizo · 7 r. · Rápido 15+10 · Sede Fundación · Valedero para Elo"
+// "Suizo · 7 r. · Rápido 15+10 · Sede del club · Valedero para Elo"
 const detalle = computed(() => {
   const t = torneo.value
   if (!t) return ''

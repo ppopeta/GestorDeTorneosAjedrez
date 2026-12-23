@@ -90,7 +90,7 @@ class JugadoresApiTest {
         assertEquals(1700, ana.rapido());
         assertEquals(1600, ana.clasico());
         assertEquals("Fundación", ana.club());
-        assertEquals("—", lista.get(1).categoria()); // sin fecha de nacimiento no hay categoría
+        assertEquals("Libre", lista.get(1).categoria()); // sin fecha de nacimiento juega en Libre
     }
 
     @Test

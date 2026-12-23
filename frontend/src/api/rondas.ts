@@ -30,3 +30,14 @@ export const intercambiar = (torneoId: number | string, numero: number, a: numbe
 /** Corrige el resultado de una partida de una ronda YA CERRADA (se anotó mal) */
 export const corregirResultado = (torneoId: number | string, partidaId: number, resultado: CodigoResultado) =>
   enviar<RondasTorneo>(`${base(torneoId)}/partidas/${partidaId}/corregir`, 'POST', { resultado })
+
+/** Bye a criterio del árbitro en la ronda abierta, con el valor que él quiera */
+export const darBye = (torneoId: number | string, numero: number, jugadorId: number, puntos: number) =>
+  enviar<RondasTorneo>(`${base(torneoId)}/rondas/${numero}/bye`, 'POST', { jugadorId, puntos })
+
+/** Cambia lo que vale un bye de la ronda abierta */
+export const cambiarBye = (torneoId: number | string, partidaId: number, puntos: number) =>
+  enviar<RondasTorneo>(`${base(torneoId)}/partidas/${partidaId}/bye`, 'PUT', { puntos })
+
+export const quitarBye = (torneoId: number | string, partidaId: number) =>
+  pedir<RondasTorneo>(`${base(torneoId)}/partidas/${partidaId}/bye`, { method: 'DELETE' })

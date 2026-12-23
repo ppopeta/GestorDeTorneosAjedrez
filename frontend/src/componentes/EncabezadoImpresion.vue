@@ -4,7 +4,7 @@ import { usarFundacion } from '../composables/fundacion'
 import { cuando } from '../utilidades/formatos'
 
 /**
- * Encabezado de los reportes impresos: logo, nombre y ciudad de la fundación, título y fecha.
+ * Encabezado de los reportes impresos: logo, nombre y ciudad del club, título y fecha.
  * En la pantalla no se ve (clase solo-impresion): solo aparece en el papel o el PDF.
  */
 defineProps<{ titulo: string; subtitulo?: string }>()

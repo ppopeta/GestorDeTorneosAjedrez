@@ -5,9 +5,9 @@
   gap: 20px;
   align-items: flex-start;
 }
-.columnas > form:first-child {
+/* Izquierda: Elo, niveles y ritmos; derecha: datos del club y copias */
+.columnas > .lado:first-child {
   flex: 3 1 460px;
-  min-width: 0;
 }
 .lado {
   flex: 2 1 320px;
@@ -206,4 +206,51 @@ input:focus {
 /* El isotipo por defecto, un poco apagado para que se note que no es un logo subido */
 .logo-cuadro .por-defecto {
   opacity: 0.55;
+}
+
+/* ---- niveles del club (1.1.0) */
+.niveles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.niveles li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.niveles input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+}
+.niveles .cambio {
+  font-size: 11px;
+  color: var(--acento-oscuro);
+  white-space: nowrap;
+}
+.mini {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--borde-campo);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  color: var(--texto);
+  cursor: pointer;
+}
+.mini:hover:not(:disabled) {
+  border-color: var(--primario);
+  color: var(--primario);
+}
+.mini:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.agregar-nivel {
+  align-self: flex-start;
 }

@@ -7,6 +7,7 @@ export interface FilaRanking {
   nombre: string
   club: string | null
   categoria: string
+  nivel: string | null
   sexo: 'M' | 'F' | null
   elo: number
   partidas: number

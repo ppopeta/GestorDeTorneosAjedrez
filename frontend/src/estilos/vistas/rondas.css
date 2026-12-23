@@ -274,3 +274,69 @@ tr.pendiente td {
     background: none !important;
   }
 }
+
+/* ---- byes del árbitro (1.1.0): valor del bye, quitarlo y dar bye a quien llegó tarde */
+.celda-bye {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.celda-bye .bye strong {
+  font-style: normal;
+  color: var(--titulos);
+}
+.controles-bye {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.controles-bye select,
+.sin-partida select {
+  min-height: 32px;
+  font-size: 13px;
+}
+/* El botón «Quitar» es otro componente: :deep para que sus botones de confirmar también sean pequeños */
+.controles-bye :deep(.boton) {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.controles-bye :deep(.pregunta) {
+  font-size: 12px;
+}
+
+.sin-partida {
+  margin: 0 16px 8px;
+  padding: 14px 16px;
+  border: 1px dashed var(--acento);
+  border-radius: 10px;
+  background: var(--acento-claro);
+}
+.sin-partida h3 {
+  margin: 0 0 4px;
+}
+.sin-partida p {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.sin-partida ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sin-partida li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sin-partida .nombre {
+  flex: 1;
+}
+.sin-partida .datos {
+  margin-left: 6px;
+}

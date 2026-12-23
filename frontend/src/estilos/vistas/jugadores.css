@@ -252,3 +252,27 @@ tr.inactivo .pildora {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* ---- filtros de nivel y rango de Elo (1.1.0) */
+.campo.corto {
+  flex: 0 1 100px;
+}
+.campo.rango {
+  flex: 0 1 190px;
+}
+.rango-campos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rango-campos input {
+  min-width: 0;
+  /* sin las flechitas del campo numérico: no caben y en la ventana de la app se ven mal */
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.rango-campos input::-webkit-inner-spin-button,
+.rango-campos input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

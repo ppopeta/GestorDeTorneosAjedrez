@@ -50,7 +50,7 @@ onMounted(async () => {
   <div class="encabezado">
     <div>
       <h1>Torneos</h1>
-      <p>Crea, continúa o cierra los torneos de la fundación.</p>
+      <p>Crea, continúa o cierra los torneos del club.</p>
     </div>
     <RouterLink to="/torneos/nuevo" class="boton boton-primario">+ Nuevo torneo</RouterLink>
   </div>
@@ -120,4 +120,4 @@ onMounted(async () => {
   </section>
 </template>
 
-<style scoped src="../estilos/vistas/torneos.css"></style>
+<style scoped src="../estilos/vistas/torneos.css"></style>

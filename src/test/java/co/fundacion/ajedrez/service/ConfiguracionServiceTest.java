@@ -89,4 +89,51 @@ class ConfiguracionServiceTest {
                 () -> config.guardarFundacion(new DatosFundacion("F", null, enorme)));
         assertFalse(config.fundacion().nombre().equals("F"));
     }
+
+    // ---------------------------------------------------------------- niveles y ritmos (1.1.0)
+
+    @Test
+    void losNivelesEmpiezanEnABCYAlRenombrarOQuitarSeCambianALosJugadores() {
+        JugadorRepository jugadores = new JugadorRepository(db);
+        config = new ConfiguracionService(new ConfiguracionRepository(db), jugadores);
+        assertEquals(java.util.List.of("A", "B", "C"), config.niveles());
+        long ana = jugadores.insertar(new Jugador(null, "Ana", "Paz", null, null, null, null, null, null, true, "A"),
+                new EnumMap<>(Modalidad.class)).id();
+        long beto = jugadores.insertar(new Jugador(null, "Beto", "Ríos", null, null, null, null, null, null, true, "C"),
+                new EnumMap<>(Modalidad.class)).id();
+
+        config.guardarNiveles(java.util.List.of(
+                new ConfiguracionService.CambioNivel("A", "Avanzado"),
+                new ConfiguracionService.CambioNivel("B", "B"),
+                new ConfiguracionService.CambioNivel(null, "Iniciación"))); // C se quita
+
+        assertEquals(java.util.List.of("Avanzado", "B", "Iniciación"), config.niveles());
+        assertEquals("Avanzado", jugadores.buscarPorId(ana).orElseThrow().jugador().nivel());
+        assertNull(jugadores.buscarPorId(beto).orElseThrow().jugador().nivel());
+    }
+
+    @Test
+    void losNivelesNoPuedenRepetirseNiQuedarVacios() {
+        assertThrows(ValidacionException.class, () -> config.guardarNiveles(java.util.List.of(
+                new ConfiguracionService.CambioNivel(null, "A"), new ConfiguracionService.CambioNivel(null, "a"))));
+        assertThrows(ValidacionException.class, () -> config.guardarNiveles(java.util.List.of(
+                new ConfiguracionService.CambioNivel(null, "  "))));
+        config.guardarNiveles(java.util.List.of()); // sin niveles también se puede
+        assertEquals(java.util.List.of(), config.niveles());
+    }
+
+    @Test
+    void losRitmosPorDefectoSePuedenCambiar() {
+        assertEquals("45+30", config.ritmos().get(Modalidad.CLASICO));
+        assertEquals("15+10", config.ritmos().get(Modalidad.RAPIDO));
+        assertEquals("3+2", config.ritmos().get(Modalidad.BLITZ));
+        java.util.Map<Modalidad, String> nuevos = new EnumMap<>(Modalidad.class);
+        nuevos.put(Modalidad.CLASICO, "60+30");
+        nuevos.put(Modalidad.RAPIDO, "10+5");
+        nuevos.put(Modalidad.BLITZ, "5+0");
+        config.guardarRitmos(nuevos);
+        assertEquals("10+5", config.ritmos().get(Modalidad.RAPIDO));
+        nuevos.put(Modalidad.BLITZ, " ");
+        assertThrows(ValidacionException.class, () -> config.guardarRitmos(nuevos));
+    }
 }

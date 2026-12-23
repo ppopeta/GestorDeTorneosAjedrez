@@ -155,3 +155,33 @@ input[type='checkbox'] {
   background: var(--primario-claro);
   color: var(--primario-oscuro);
 }
+/* ---- agregar a quien llegó tarde (1.1.0) */
+.tarde {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.tarde p {
+  margin: 0;
+  font-size: 13px;
+}
+.tarde label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radio-boton);
+  background: var(--acento-claro);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--titulos);
+}
+.tarde select {
+  min-width: 80px;
+}
+/* «+ Agregar» y su «¿Seguro?» no se parten en dos líneas */
+.resultados li > :last-child {
+  white-space: nowrap;
+}

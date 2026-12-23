@@ -26,11 +26,11 @@ class CategoriaTest {
 
     @Test
     void adultos() {
-        assertEquals(Categoria.MAYORES, Categoria.de(LocalDate.of(1990, 3, 1), 2026));
+        assertEquals(Categoria.LIBRE, Categoria.de(LocalDate.of(1990, 3, 1), 2026));
     }
 
     @Test
     void sinFecha() {
-        assertEquals(Categoria.SIN_DATO, Categoria.de(null, 2026));
+        assertEquals(Categoria.LIBRE, Categoria.de(null, 2026));
     }
 }

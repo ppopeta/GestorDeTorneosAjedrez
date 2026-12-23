@@ -9,7 +9,8 @@ import java.util.List;
  */
 public record JugadorDetalleDto(long id, String nombres, String apellidos, String nombre, String documento,
                                 String fechaNacimiento, Integer edad, String sexo, String club, String fideId,
-                                String telefono, boolean activo, String categoria, List<RatingDto> ratings,
+                                String telefono, boolean activo, String categoria, String nivel,
+                                List<RatingDto> ratings,
                                 List<HistorialDto> historial, boolean sePuedeEliminar) {
 
     /** @param modalidadCodigo CLASICO, RAPIDO, BLITZ; elo null = sin rating */

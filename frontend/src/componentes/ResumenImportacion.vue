@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { usarEsc } from '../composables/teclaEsc'
 import type { ResultadoImportacion } from '../tipos/Importacion'
 
 /** Lo que pasó al importar un CSV: cuántos entraron, cuáles se saltaron y por qué. */
 defineProps<{ resultado: ResultadoImportacion; archivo: string }>()
-defineEmits<{ cerrar: [] }>()
+const emit = defineEmits<{ cerrar: [] }>()
+usarEsc(() => emit('cerrar')) // Esc = Cerrar
 </script>
 
 <template>

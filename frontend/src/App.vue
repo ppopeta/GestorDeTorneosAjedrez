@@ -9,7 +9,7 @@ import { cuando } from './utilidades/formatos'
 // La ruta actual: sirve para marcar en el menú la sección en la que estamos
 const ruta = useRoute()
 
-// Nombre y logo de la fundación (se cambian en Configuración)
+// Nombre y logo del club (se cambian en Configuración)
 const { fundacion, cargarFundacion } = usarFundacion()
 onMounted(cargarFundacion)
 

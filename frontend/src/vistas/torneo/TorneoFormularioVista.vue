@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ErrorApi } from '../../api/cliente'
+import { obtenerConfiguracion } from '../../api/configuracion'
 import { actualizarTorneo, crearTorneo, obtenerOpcionesTorneo, obtenerTorneo } from '../../api/torneos'
+import CampoFecha from '../../componentes/CampoFecha.vue'
+import { usarEsc } from '../../composables/teclaEsc'
+import type { RitmosPorDefecto } from '../../tipos/Configuracion'
 import type { OpcionesTorneo, TorneoFormulario } from '../../tipos/Torneo'
 import { hoyIso } from '../../utilidades/formatos'
 
@@ -17,6 +21,8 @@ const opciones = ref<OpcionesTorneo | null>(null)
 const editable = ref(true) // false si el torneo ya empezó
 const errores = ref<string[]>([])
 const guardando = ref(false)
+
+usarEsc(() => router.push('/torneos')) // Esc = Cancelar
 
 // Valores iniciales de un torneo nuevo
 const datos = reactive<TorneoFormulario>({
@@ -35,6 +41,19 @@ const datos = reactive<TorneoFormulario>({
   bye: 1,
   desempates: [],
 })
+
+// ---- ritmo: el de la modalidad, como está en Configuración (blitz 3+2, rápido 15+10, clásico 45+30)
+const ritmos = ref<RitmosPorDefecto>({ clasico: '45+30', rapido: '15+10', blitz: '3+2' })
+let cargado = false // los cambios de modalidad al cargar un torneo no tocan su ritmo
+const ritmoDe = (modalidad: string) => ritmos.value[modalidad.toLowerCase() as keyof RitmosPorDefecto] ?? ''
+
+/** Al cambiar de modalidad se pone su ritmo, si el que había era el de la otra modalidad (o vacío) */
+watch(
+  () => datos.modalidad,
+  (nueva, anterior) => {
+    if (cargado && datos.ritmo.trim() === '' || datos.ritmo === ritmoDe(anterior)) datos.ritmo = ritmoDe(nueva)
+  },
+)
 
 // ---- sistema
 const DESCRIPCIONES: Record<string, string> = {
@@ -99,10 +118,14 @@ onMounted(async () => {
       editable.value = t.editable
     } else {
       datos.desempates = [...sistemaElegido.value!.porDefecto]
+      ritmos.value = (await obtenerConfiguracion()).ritmos
+      datos.ritmo = ritmoDe(datos.modalidad)
     }
   } catch (e) {
     errores.value = [(e as Error).message]
   }
+  await nextTick()
+  cargado = true
 })
 
 async function guardar() {
@@ -141,18 +164,18 @@ async function guardar() {
         </label>
         <label class="campo">
           Lugar
-          <input v-model="datos.lugar" placeholder="Sede Fundación" />
+          <input v-model="datos.lugar" placeholder="Sede del club" />
         </label>
       </div>
       <div class="fila">
-        <label class="campo">
-          Fecha de inicio *
-          <input v-model="datos.fechaInicio" type="date" required />
-        </label>
-        <label class="campo">
-          Fecha de fin
-          <input v-model="datos.fechaFin" type="date" :min="datos.fechaInicio" />
-        </label>
+        <div class="campo">
+          <label for="fecha-inicio">Fecha de inicio *</label>
+          <CampoFecha id="fecha-inicio" v-model="datos.fechaInicio" requerido :anio-desde="2020" />
+        </div>
+        <div class="campo">
+          <label for="fecha-fin">Fecha de fin</label>
+          <CampoFecha id="fecha-fin" v-model="datos.fechaFin" :min="datos.fechaInicio" :anio-desde="2020" />
+        </div>
       </div>
     </section>
 
@@ -198,15 +221,15 @@ async function guardar() {
           </label>
           <label class="campo">
             Ritmo de juego
-            <input v-model="datos.ritmo" placeholder="15+10" />
-            <small>Minutos + segundos por jugada</small>
+            <input v-model="datos.ritmo" :placeholder="ritmoDe(datos.modalidad)" />
+            <small>Minutos + segundos por jugada (por defecto en Configuración)</small>
           </label>
         </div>
 
         <label class="casilla">
           <input v-model="datos.valederoElo" type="checkbox" :disabled="!editable" />
           <span>
-            <strong>Valedero para el Elo de la fundación</strong>
+            <strong>Valedero para el Elo del club</strong>
             <small>Al cerrar el torneo se calcula y guarda el cambio de Elo de cada jugador.</small>
           </span>
         </label>
@@ -229,7 +252,7 @@ async function guardar() {
             <label class="campo">Victoria <input v-model.number="datos.victoria" type="number" step="0.5" min="0" /></label>
             <label class="campo">Tablas <input v-model.number="datos.tablas" type="number" step="0.5" min="0" /></label>
             <label class="campo">Derrota <input v-model.number="datos.derrota" type="number" step="0.5" min="0" /></label>
-            <label class="campo">Bye <input v-model.number="datos.bye" type="number" step="0.5" min="0" /></label>
+            <label class="campo">Bye automático <input v-model.number="datos.bye" type="number" step="0.5" min="0" /></label>
           </div>
         </fieldset>
       </section>

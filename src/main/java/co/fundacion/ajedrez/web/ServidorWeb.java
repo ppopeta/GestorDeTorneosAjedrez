@@ -13,6 +13,7 @@ import co.fundacion.ajedrez.web.api.ResumenApi;
 import co.fundacion.ajedrez.web.api.RondasApi;
 import co.fundacion.ajedrez.web.api.TorneosApi;
 import co.fundacion.ajedrez.web.dto.ActivoDto;
+import co.fundacion.ajedrez.web.dto.ByeDto;
 import co.fundacion.ajedrez.web.dto.ConfiguracionDto;
 import co.fundacion.ajedrez.web.dto.IniciarDto;
 import co.fundacion.ajedrez.web.dto.InscribirDto;
@@ -25,6 +26,7 @@ import co.fundacion.ajedrez.web.dto.TorneoFormDto;
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -77,6 +79,10 @@ public final class ServidorWeb {
         app.put("/api/torneos/{id}/inscritos/{jugadorId}/presente", c -> c.json(inscritos.marcarPresente(
                 id(c), jugadorId(c), c.bodyAsClass(PresenteDto.class).presente())));
         app.delete("/api/torneos/{id}/inscritos/{jugadorId}", c -> c.json(inscritos.quitar(id(c), jugadorId(c))));
+        app.post("/api/torneos/{id}/inscritos/tarde", c -> {
+            ByeDto b = c.bodyAsClass(ByeDto.class);
+            c.json(rondas.entrarTarde(id(c), b.jugadorId(), b.puntos()));
+        });
         app.post("/api/torneos/{id}/inscritos/{jugadorId}/retirar", c -> c.json(rondas.retirar(id(c), jugadorId(c))));
         app.post("/api/torneos/{id}/inscritos/{jugadorId}/reincorporar",
                 c -> c.json(rondas.reincorporar(id(c), jugadorId(c))));
@@ -91,6 +97,14 @@ public final class ServidorWeb {
         app.post("/api/torneos/{id}/partidas/{partidaId}/corregir", c -> c.json(rondas.corregir(
                 id(c), c.pathParamAsClass("partidaId", Long.class).get(),
                 c.bodyAsClass(ResultadoDto.class).resultado())));
+        app.post("/api/torneos/{id}/rondas/{numero}/bye", c -> {
+            ByeDto b = c.bodyAsClass(ByeDto.class);
+            c.json(rondas.darBye(id(c), numero(c), b.jugadorId(), b.puntos()));
+        });
+        app.put("/api/torneos/{id}/partidas/{partidaId}/bye", c -> c.json(rondas.cambiarBye(
+                id(c), c.pathParamAsClass("partidaId", Long.class).get(), c.bodyAsClass(ByeDto.class).puntos())));
+        app.delete("/api/torneos/{id}/partidas/{partidaId}/bye", c -> c.json(rondas.quitarBye(
+                id(c), c.pathParamAsClass("partidaId", Long.class).get())));
         app.post("/api/torneos/{id}/rondas/emparejar", c -> c.json(rondas.emparejarSiguiente(id(c))));
         app.post("/api/torneos/{id}/rondas/{numero}/cerrar", c -> c.json(rondas.cerrar(id(c), numero(c))));
         app.post("/api/torneos/{id}/rondas/{numero}/revisar-intercambio", c -> {
@@ -114,6 +128,10 @@ public final class ServidorWeb {
         app.get("/api/configuracion", c -> c.json(configuracion.leer()));
         app.put("/api/configuracion/elo",
                 c -> c.json(configuracion.guardarElo(c.bodyAsClass(ConfiguracionDto.EloDto.class))));
+        app.put("/api/configuracion/niveles", c -> c.json(configuracion.guardarNiveles(
+                List.of(c.bodyAsClass(ConfiguracionDto.NivelDto[].class)))));
+        app.put("/api/configuracion/ritmos",
+                c -> c.json(configuracion.guardarRitmos(c.bodyAsClass(ConfiguracionDto.RitmosDto.class))));
         app.put("/api/configuracion/fundacion",
                 c -> c.json(configuracion.guardarFundacion(c.bodyAsClass(ConfiguracionDto.FundacionDto.class))));
 
@@ -126,6 +144,7 @@ public final class ServidorWeb {
         // ---- jugadores
         app.get("/api/jugadores", c -> c.json(jugadores.listar("true".equals(c.queryParam("inactivos")))));
         // Plantilla e importación: antes de /{id} para que "plantilla" no se tome como un id
+        app.get("/api/jugadores/clubes", c -> c.json(jugadores.clubes())); // antes que {id}
         app.get("/api/jugadores/plantilla", c -> c.contentType("text/csv; charset=utf-8")
                 .header("Content-Disposition", "attachment; filename=\"plantilla-jugadores.csv\"")
                 .result(ImportacionJugadoresService.plantilla()));

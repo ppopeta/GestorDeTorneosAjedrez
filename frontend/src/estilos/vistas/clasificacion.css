@@ -9,5 +9,11 @@
 /* Fila de arriba con el botón Imprimir, a la derecha */
 .barra {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 12px;
+}
+.barra .tras {
+  margin: 0 auto 0 0;
+  font-size: 13px;
 }

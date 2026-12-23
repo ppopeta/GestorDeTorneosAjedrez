@@ -40,9 +40,9 @@ public final class AppContext {
         this.database.migrar();
         this.respaldoService = new RespaldoService(database, paths.respaldos());
         // Las reglas del Elo se leen de Configuración cada vez que se usan (configuracion::eloConfig)
-        this.configuracionService = new ConfiguracionService(new ConfiguracionRepository(database));
-        ConfiguracionService configuracion = this.configuracionService;
         JugadorRepository jugadorRepo = new JugadorRepository(database);
+        this.configuracionService = new ConfiguracionService(new ConfiguracionRepository(database), jugadorRepo);
+        ConfiguracionService configuracion = this.configuracionService;
         TorneoRepository torneoRepo = new TorneoRepository(database);
         this.jugadorService = new JugadorService(jugadorRepo, configuracion::eloConfig);
         this.importacionService = new ImportacionJugadoresService(jugadorService);

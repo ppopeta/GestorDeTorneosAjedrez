@@ -31,8 +31,16 @@ watch(() => props.id, cargar, { immediate: true })
   <p v-if="error" class="error">{{ error }}</p>
 
   <template v-if="datos">
-    <EncabezadoImpresion :titulo="torneo?.nombre ?? 'Clasificación'" subtitulo="Clasificación" />
+    <EncabezadoImpresion
+      :titulo="torneo?.nombre ?? 'Clasificación'"
+      :subtitulo="datos.rondasCerradas > 0 ? `Clasificación tras la ronda ${datos.rondasCerradas}` : 'Clasificación'"
+    />
     <div class="barra no-imprimir">
+      <!-- La ronda en juego no cuenta hasta cerrarse: así un bye o un resultado a medias no mueve la tabla -->
+      <p v-if="datos.estado !== 'Borrador'" class="suave tras">
+        {{ datos.rondasCerradas > 0 ? `Tras la ronda ${datos.rondasCerradas}` : 'Todavía no hay rondas cerradas' }}
+        · la ronda en juego cuenta al cerrarla
+      </p>
       <BotonImprimir v-if="datos.filas.length > 0" />
     </div>
 

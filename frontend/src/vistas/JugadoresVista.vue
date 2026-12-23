@@ -23,6 +23,9 @@ const cargando = ref(true)
 // ---- filtros
 const busqueda = ref('')
 const categoria = ref('') // '' = todas
+const nivel = ref('') // '' = todos; '-' = sin nivel
+const eloDesde = ref<number | ''>('') // '' = sin límite
+const eloHasta = ref<number | ''>('')
 const modalidad = ref<ModalidadCodigo>('RAPIDO')
 const verInactivos = ref(false) // los desactivados no salen, salvo que se pida (para reactivarlos)
 
@@ -43,15 +46,33 @@ function elo(j: JugadorResumen): number | null {
 }
 
 // Las categorías que existen entre los jugadores, en el orden en que aparecen las edades
-const ORDEN_CATEGORIAS = ['Sub-8', 'Sub-10', 'Sub-12', 'Sub-14', 'Sub-16', 'Sub-18', 'Mayores', '—']
+const ORDEN_CATEGORIAS = ['Sub-8', 'Sub-10', 'Sub-12', 'Sub-14', 'Sub-16', 'Sub-18', 'Libre']
 const categorias = computed(() =>
   ORDEN_CATEGORIAS.filter((c) => jugadores.value.some((j) => j.categoria === c)),
 )
+
+// Los niveles que tienen los jugadores (A, B, C… los define el árbitro en Configuración)
+const niveles = computed(() =>
+  [...new Set(jugadores.value.map((j) => j.nivel).filter((n): n is string => !!n))].sort((a, b) =>
+    a.localeCompare(b, 'es', { numeric: true }),
+  ),
+)
+const hayNiveles = computed(() => niveles.value.length > 0)
+
+/** Elo entre «desde» y «hasta» (en la modalidad elegida). Con un límite puesto, los sin rating no salen. */
+function enRangoElo(j: JugadorResumen): boolean {
+  if (eloDesde.value === '' && eloHasta.value === '') return true
+  const e = elo(j)
+  if (e === null) return false
+  return (eloDesde.value === '' || e >= eloDesde.value) && (eloHasta.value === '' || e <= eloHasta.value)
+}
 
 const visibles = computed(() => {
   const texto = normalizar(busqueda.value)
   return jugadores.value
     .filter((j) => categoria.value === '' || j.categoria === categoria.value)
+    .filter((j) => nivel.value === '' || (nivel.value === '-' ? !j.nivel : j.nivel === nivel.value))
+    .filter(enRangoElo)
     .filter(
       (j) =>
         texto === '' ||
@@ -224,12 +245,28 @@ onMounted(async () => {
             <option v-for="c in categorias" :key="c" :value="c">{{ c }}</option>
           </select>
         </label>
+        <label v-if="hayNiveles" class="campo corto">
+          Nivel
+          <select v-model="nivel">
+            <option value="">Todos</option>
+            <option v-for="n in niveles" :key="n" :value="n">{{ n }}</option>
+            <option value="-">Sin nivel</option>
+          </select>
+        </label>
         <label class="campo">
           Elo de
           <select v-model="modalidad">
             <option v-for="m in MODALIDADES" :key="m.codigo" :value="m.codigo">{{ m.texto }}</option>
           </select>
         </label>
+        <div class="campo rango">
+          <span id="rango-elo">Elo entre</span>
+          <div class="rango-campos" role="group" aria-labelledby="rango-elo">
+            <input v-model.number="eloDesde" type="number" min="0" max="3000" step="50" placeholder="mín." aria-label="Elo desde" />
+            <span>–</span>
+            <input v-model.number="eloHasta" type="number" min="0" max="3000" step="50" placeholder="máx." aria-label="Elo hasta" />
+          </div>
+        </div>
         <label class="casilla">
           <input v-model="verInactivos" type="checkbox" />
           Ver inactivos
@@ -250,6 +287,7 @@ onMounted(async () => {
               <th>Nombre</th>
               <th>Club</th>
               <th>Cat.</th>
+              <th v-if="hayNiveles">Nivel</th>
               <th class="num">Elo</th>
             </tr>
           </thead>
@@ -266,6 +304,7 @@ onMounted(async () => {
               </td>
               <td class="suave">{{ j.club ?? '—' }}</td>
               <td>{{ j.categoria }}</td>
+              <td v-if="hayNiveles">{{ j.nivel ?? '—' }}</td>
               <td class="num elo" :class="{ suave: elo(j) === null }">{{ elo(j) ?? 'Sin rating' }}</td>
             </tr>
           </tbody>
@@ -292,7 +331,7 @@ onMounted(async () => {
           <div>
             <h2>{{ seleccionado.nombre }}</h2>
             <p class="suave">
-              {{ seleccionado.club ?? 'Sin club' }} · {{ seleccionado.categoria }}
+              {{ seleccionado.club ?? 'Sin club' }} · {{ seleccionado.categoria }}<template v-if="seleccionado.nivel"> · Nivel {{ seleccionado.nivel }}</template>
               <template v-if="seleccionado.edad !== null"> · {{ seleccionado.edad }} años</template>
             </p>
           </div>

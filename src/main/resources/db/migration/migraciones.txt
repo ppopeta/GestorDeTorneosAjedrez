@@ -1,3 +1,4 @@
 # Migraciones en orden. Agregar al final; nunca editar una ya publicada.
 V1__esquema_inicial.sql
 V2__partidas_dobles.sql
+V3__niveles_y_byes.sql

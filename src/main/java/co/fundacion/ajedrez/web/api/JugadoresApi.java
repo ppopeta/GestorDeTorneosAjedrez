@@ -63,8 +63,13 @@ public class JugadoresApi {
 
         return new JugadorDetalleDto(j.id(), j.nombres(), j.apellidos(), j.nombreCompleto(), j.documento(),
                 texto(j.fechaNacimiento()), j.edad(), j.sexo() == null ? null : j.sexo().name(), j.club(),
-                j.fideId(), j.telefono(), j.activo(), j.categoria().toString(), ratings, historial,
+                j.fideId(), j.telefono(), j.activo(), j.categoria().toString(), j.nivel(), ratings, historial,
                 jugadores.sePuedeEliminar(id));
+    }
+
+    /** GET /api/jugadores/clubes — los clubes ya escritos, para autocompletar el formulario */
+    public List<String> clubes() {
+        return jugadores.clubes();
     }
 
     /** PUT /api/jugadores/{id}/activo — reactivar (o desactivar) desde la ficha */
@@ -105,7 +110,8 @@ public class JugadoresApi {
     /** Formulario → modelo. Los textos vacíos se guardan como null. */
     private static Jugador jugador(Long id, JugadorFormDto f) {
         return new Jugador(id, f.nombres(), f.apellidos(), vacioANull(f.documento()), fecha(f.fechaNacimiento()),
-                sexo(f.sexo()), vacioANull(f.club()), vacioANull(f.fideId()), vacioANull(f.telefono()), f.activo());
+                sexo(f.sexo()), vacioANull(f.club()), vacioANull(f.fideId()), vacioANull(f.telefono()), f.activo(),
+                vacioANull(f.nivel()));
     }
 
     private static Map<Modalidad, Integer> elos(JugadorFormDto f) {
@@ -144,7 +150,7 @@ public class JugadoresApi {
     /** También lo usa {@link InscripcionesApi} para la lista de disponibles. */
     static JugadorResumenDto resumen(JugadorConRatings jr) {
         Jugador j = jr.jugador();
-        return new JugadorResumenDto(j.id(), j.nombreCompleto(), j.documento(), j.club(), j.categoria().toString(),
+        return new JugadorResumenDto(j.id(), j.nombreCompleto(), j.documento(), j.club(), j.categoria().toString(), j.nivel(),
                 jr.elo(Modalidad.CLASICO), jr.elo(Modalidad.RAPIDO), jr.elo(Modalidad.BLITZ), j.activo());
     }
 

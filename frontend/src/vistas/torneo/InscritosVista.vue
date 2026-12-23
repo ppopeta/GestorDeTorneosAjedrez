@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ErrorApi } from '../../api/cliente'
 import {
+  entrarTarde,
   inscribir,
   listarDisponibles,
   listarInscritos,
@@ -12,16 +13,18 @@ import {
   reincorporarJugador,
   retirarJugador,
 } from '../../api/inscripciones'
-import { iniciarTorneo } from '../../api/rondas'
+import { iniciarTorneo, obtenerRondas } from '../../api/rondas'
 import BotonConfirmar from '../../componentes/BotonConfirmar.vue'
 import { usarTorneoActual } from '../../composables/torneoActual'
 import type { JugadorResumen } from '../../tipos/Jugador'
 import type { Inscrito } from '../../tipos/Torneo'
+import { puntos } from '../../utilidades/formatos'
 import { normalizar } from '../../utilidades/texto'
 
 /**
  * Pestaña "Inscritos": quién juega, quién llegó (asistencia), inscribir a más jugadores e iniciar
- * el torneo. Con el torneo en curso: retirar y reincorporar jugadores.
+ * el torneo. Con el torneo en curso: retirar y reincorporar jugadores (también sirve para «pausar» a
+ * alguien) y, en el suizo, agregar a quien llegó tarde.
  */
 const props = defineProps<{ id: string }>()
 const { torneo, recargar } = usarTorneoActual()
@@ -39,9 +42,26 @@ const presentes = computed(() => inscritos.value.filter((i) => i.presente).lengt
 const ausentes = computed(() => inscritos.value.length - presentes.value)
 const aviso = ref('') // mensaje verde tras una acción (p. ej. al retirar)
 
+// En un suizo en curso se puede agregar a quien llegó tarde (en round robin el calendario ya está hecho)
+const esRoundRobin = computed(() => normalizar(torneo.value?.sistema).includes('round'))
+const agregaTarde = computed(() => enCurso.value && !esRoundRobin.value)
+const rondasCerradas = ref(0)
+const maximoPorRonda = ref(1) // lo que da ganar una ronda (en los dobles, dos partidas)
+const puntosTarde = ref(0) // los que se le dan por las rondas cerradas que se perdió
+const valoresTarde = computed(() => {
+  const lista: number[] = []
+  for (let v = 0; v <= rondasCerradas.value * maximoPorRonda.value + 1e-9; v += 0.5) lista.push(v)
+  return lista
+})
+
 async function cargar() {
   inscritos.value = await listarInscritos(props.id)
-  disponibles.value = enBorrador.value ? await listarDisponibles(props.id) : []
+  disponibles.value = enBorrador.value || agregaTarde.value ? await listarDisponibles(props.id) : []
+  if (agregaTarde.value) {
+    const r = await obtenerRondas(props.id)
+    rondasCerradas.value = r.rondas.filter((x) => x.cerrada).length
+    maximoPorRonda.value = r.maximoBye
+  }
 }
 
 /**
@@ -107,6 +127,27 @@ async function reincorporar(jugadorId: number, nombre: string) {
   try {
     inscritos.value = (await reincorporarJugador(props.id, jugadorId)).inscritos
     aviso.value = `${nombre} vuelve al torneo. Si tenía partidas dadas por perdidas en la ronda en juego, corrígelas en Rondas.`
+  } catch (e) {
+    errores.value = e instanceof ErrorApi ? e.errores : [(e as Error).message]
+  } finally {
+    ocupado.value = false
+  }
+}
+
+// ---- agregar a quien llegó tarde (suizo en curso)
+async function agregarTarde(j: JugadorResumen) {
+  errores.value = []
+  aviso.value = ''
+  ocupado.value = true
+  try {
+    inscritos.value = await entrarTarde(props.id, j.id, puntosTarde.value)
+    disponibles.value = await listarDisponibles(props.id)
+    await recargar()
+    const conPuntos = puntosTarde.value > 0 ? ` con ${puntos(puntosTarde.value)} por las rondas que se perdió` : ''
+    aviso.value =
+      `${j.nombre} entró al torneo${conPuntos}. Se empareja desde la próxima ronda; ` +
+      'si alcanza a jugar la ronda en juego, dale un bye en Rondas.'
+    puntosTarde.value = 0
   } catch (e) {
     errores.value = e instanceof ErrorApi ? e.errores : [(e as Error).message]
   } finally {
@@ -198,7 +239,9 @@ onMounted(async () => {
         Marca la asistencia el día del torneo: al iniciar, los que no estén presentes salen del torneo.
       </p>
       <p v-if="enCurso" class="ayuda">
-        Retirar da por perdidas sus partidas pendientes; en el suizo ya no se le empareja.
+        Retirar da por perdidas sus partidas pendientes y ya no se le empareja. Para <strong>pausar</strong> a
+        alguien (falta a una ronda y vuelve), retíralo y después dale «Reincorporar»: se le empareja desde la
+        siguiente ronda.
       </p>
 
       <p v-if="inscritos.length === 0" class="suave">Todavía no hay jugadores inscritos.</p>
@@ -260,7 +303,7 @@ onMounted(async () => {
                 </button>
                 <BotonConfirmar
                   v-else
-                  texto="Retirar"
+                  texto="Retirar o pausar"
                   :pregunta="`¿Retirar a ${i.nombre}?`"
                   confirmar="Retirar"
                   clase="boton-neutro pequeno"
@@ -274,9 +317,21 @@ onMounted(async () => {
       </div>
     </section>
 
-    <!-- ======== inscribir ======== -->
-    <aside v-if="enBorrador" class="tarjeta agregar" aria-labelledby="titulo-inscribir">
-      <h2 id="titulo-inscribir" class="titulo-seccion">Inscribir jugadores</h2>
+    <!-- ======== inscribir (borrador) o agregar a quien llegó tarde (suizo en curso) ======== -->
+    <aside v-if="enBorrador || agregaTarde" class="tarjeta agregar" aria-labelledby="titulo-inscribir">
+      <h2 id="titulo-inscribir" class="titulo-seccion">{{ enBorrador ? 'Inscribir jugadores' : 'Agregar a quien llegó tarde' }}</h2>
+      <div v-if="agregaTarde" class="tarde">
+        <p class="suave">
+          Entra con el siguiente número de salida y se empareja desde la próxima ronda. También sirve para quien
+          se marcó ausente al iniciar.
+        </p>
+        <label v-if="rondasCerradas > 0">
+          Puntos por {{ rondasCerradas === 1 ? 'la ronda que se perdió' : `las ${rondasCerradas} rondas que se perdió` }}
+          <select v-model.number="puntosTarde">
+            <option v-for="v in valoresTarde" :key="v" :value="v">{{ puntos(v) }}</option>
+          </select>
+        </label>
+      </div>
       <input v-model="busqueda" type="search" placeholder="Nombre, documento o club" aria-label="Buscar jugador" />
       <p v-if="disponibles.length === 0" class="suave">Todos los jugadores activos ya están inscritos.</p>
       <p v-else-if="resultados.length === 0" class="suave">Nadie coincide con la búsqueda.</p>
@@ -288,16 +343,26 @@ onMounted(async () => {
           </div>
           <span class="elo">{{ eloEnModalidad(j) ?? 'Sin rating' }}</span>
           <button
+            v-if="enBorrador"
             class="boton boton-secundario pequeno"
             :disabled="ocupado"
             @click="hacer(() => inscribir(id, j.id), true)"
           >
             + Inscribir
           </button>
+          <BotonConfirmar
+            v-else
+            texto="+ Agregar"
+            :pregunta="`¿Agregar con ${puntos(puntosTarde)} ${puntosTarde === 1 ? 'punto' : 'puntos'}?`"
+            confirmar="Sí, agregar"
+            clase="boton-secundario pequeno"
+            :deshabilitado="ocupado"
+            @confirmado="agregarTarde(j)"
+          />
         </li>
       </ul>
     </aside>
   </div>
 </template>
 
-<style scoped src="../../estilos/vistas/inscritos.css"></style>
+<style scoped src="../../estilos/vistas/inscritos.css"></style>

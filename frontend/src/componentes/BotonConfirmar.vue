@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { usarEscMientras } from '../composables/teclaEsc'
 
 /**
  * Botón de dos pasos para acciones que no se deshacen fácil (iniciar, cerrar, aplicar Elo, retirar).
@@ -21,6 +22,7 @@ const props = withDefaults(
 const emit = defineEmits<{ confirmado: [] }>()
 
 const preguntando = ref(false)
+usarEscMientras(preguntando, () => (preguntando.value = false)) // Esc = «No»
 
 function si() {
   preguntando.value = false

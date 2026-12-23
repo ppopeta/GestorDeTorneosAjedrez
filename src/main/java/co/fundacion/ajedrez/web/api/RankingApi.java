@@ -26,7 +26,7 @@ public class RankingApi {
 
     /**
      * @param modalidad       CLASICO, RAPIDO o BLITZ
-     * @param categoria       SUB_10, MAYORES... o null/vacío = todas
+     * @param categoria       SUB_10, LIBRE... o null/vacío = todas
      * @param sexo            M, F o null/vacío = todos
      * @param soloConPartidas true = solo quienes ya jugaron partidas valederas en esa modalidad
      */
@@ -48,7 +48,7 @@ public class RankingApi {
             if (ultimo.isPresent() && (masReciente == null || ultimo.get().fecha().isAfter(masReciente.fecha()))) {
                 masReciente = ultimo.get();
             }
-            dto.add(new FilaDto(f.posicion(), j.id(), j.nombreCompleto(), j.club(), j.categoria().toString(),
+            dto.add(new FilaDto(f.posicion(), j.id(), j.nombreCompleto(), j.club(), j.categoria().toString(), j.nivel(),
                     j.sexo() == null ? null : j.sexo().name(), f.elo(), f.partidas(), f.eloMaximo(),
                     ultimo.map(RegistroElo::variacion).orElse(null),
                     ultimo.map(RegistroElo::torneo).orElse(null)));

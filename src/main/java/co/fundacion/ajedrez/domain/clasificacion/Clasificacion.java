@@ -40,7 +40,7 @@ public final class Clasificacion {
                                                    Puntuacion puntuacion, List<Desempate> orden) {
         // Puntos (del torneo y clásicos): HistorialJugador ya sabe sumarlos, incluidos byes e incomparecencias
         Map<Long, HistorialJugador> conPuntuacion = HistorialJugador.calcular(ordenSalida, partidas, puntuacion);
-        Map<Long, HistorialJugador> clasicos = HistorialJugador.calcular(ordenSalida, partidas, Puntuacion.CLASICA);
+        Map<Long, HistorialJugador> clasicos = HistorialJugador.calcular(ordenSalida, partidas, Puntuacion.CLASICA, puntuacion);
         Map<Long, Double> pts = new HashMap<>();
         clasicos.forEach((id, h) -> pts.put(id, h.puntos()));
 
@@ -69,7 +69,7 @@ public final class Clasificacion {
             v.put(Desempate.BUCHHOLZ, buchholz);
             v.put(Desempate.BUCHHOLZ_C1, buchholz - corte);
             v.put(Desempate.SONNEBORN_BERGER, sb);
-            v.put(Desempate.PROGRESIVO, progresivo(id, jugadas));
+            v.put(Desempate.PROGRESIVO, progresivo(id, jugadas, puntuacion));
             v.put(Desempate.VICTORIAS, (double) victorias);
             v.put(Desempate.ENCUENTRO_DIRECTO, encuentroDirecto(id, jugadas, pts));
             valores.put(id, v);
@@ -103,19 +103,23 @@ public final class Clasificacion {
     }
 
     /** Puntos clásicos de UNA partida para el jugador (bye e incomparecencias incluidos). */
-    private static double puntosEn(Partida p, long id) {
+    private static double puntosEn(Partida p, long id, Puntuacion delTorneo) {
         if (p.esBye()) {
-            return p.blancasId() == id ? 1.0 : 0.0;
+            if (p.blancasId() != id) {
+                return 0.0;
+            }
+            // un bye manual guarda su valor en puntos del torneo: se pasa a clásicos
+            return p.puntosBye() == null ? 1.0 : p.puntosBye() / delTorneo.victoria();
         }
         return p.blancasId() == id ? p.resultado().puntosBlancas() : p.resultado().puntosNegras();
     }
 
     /** Suma de los puntos acumulados después de cada ronda: 1, 1½, 2½ → 5. */
-    private static double progresivo(long id, List<Partida> jugadas) {
+    private static double progresivo(long id, List<Partida> jugadas, Puntuacion delTorneo) {
         Map<Integer, Double> porRonda = new TreeMap<>(); // ordenado por número de ronda
         for (Partida p : jugadas) {
             if (juega(p, id)) {
-                porRonda.merge(p.numeroRonda(), puntosEn(p, id), Double::sum);
+                porRonda.merge(p.numeroRonda(), puntosEn(p, id, delTorneo), Double::sum);
             }
         }
         double acumulado = 0;
@@ -136,7 +140,7 @@ public final class Clasificacion {
             }
             long rival = p.blancasId() == id ? p.negrasId() : p.blancasId();
             if (pts.get(rival).equals(pts.get(id))) {
-                suma += puntosEn(p, id);
+                suma += puntosEn(p, id, Puntuacion.CLASICA); // nunca es bye: la puntuación no importa
             }
         }
         return suma;

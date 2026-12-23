@@ -65,6 +65,26 @@ public class InscripcionService {
         renumerar(torneoId);
     }
 
+    /**
+     * Inscribe a alguien que llega con el torneo (suizo) ya en curso. NO se renumera a nadie: el
+     * emparejador usa los números de salida, así que el nuevo recibe el siguiente número libre.
+     * Los puntos por las rondas que se perdió los pone {@link RondaService#entrarTarde}.
+     */
+    void inscribirEnCurso(Torneo t, long jugadorId) {
+        JugadorConRatings jr = jugadores.buscarPorId(jugadorId)
+                .orElseThrow(() -> new ValidacionException(List.of("El jugador no existe.")));
+        if (!jr.jugador().activo()) {
+            throw new ValidacionException(List.of(jr.jugador().nombreCompleto() + " está inactivo."));
+        }
+        if (inscripciones.estaInscrito(t.id(), jugadorId)) {
+            throw new ValidacionException(List.of(jr.jugador().nombreCompleto() + " ya está en el torneo."));
+        }
+        int siguiente = inscripciones.listar(t.id()).stream()
+                .map(Inscrito::numeroSalida).filter(n -> n != null).mapToInt(Integer::intValue).max().orElse(0) + 1;
+        inscripciones.inscribir(t.id(), jugadorId, jr.elo(t.modalidad()));
+        inscripciones.guardarNumeros(t.id(), Map.of(jugadorId, siguiente));
+    }
+
     /** Quita a un jugador del torneo (solo antes de iniciar; después se usará "retirar"). */
     public void quitar(long torneoId, long jugadorId) {
         Torneo t = torneo(torneoId);

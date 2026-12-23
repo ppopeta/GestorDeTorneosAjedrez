@@ -144,6 +144,11 @@ public class JugadorService {
         }
     }
 
+    /** Los clubes ya escritos, para autocompletar. */
+    public List<String> clubes() {
+        return repo.clubes();
+    }
+
     /** Un jugador sin torneos se puede borrar; con torneos solo se desactiva (su historial se conserva). */
     public boolean sePuedeEliminar(long id) {
         return !repo.tieneTorneos(id);
@@ -168,7 +173,7 @@ public class JugadorService {
         Jugador j = repo.buscarPorId(id)
                 .orElseThrow(() -> new ValidacionException(List.of("El jugador ya no existe."))).jugador();
         repo.actualizar(new Jugador(j.id(), j.nombres(), j.apellidos(), j.documento(), j.fechaNacimiento(), j.sexo(),
-                j.club(), j.fideId(), j.telefono(), activo));
+                j.club(), j.fideId(), j.telefono(), activo, j.nivel()));
     }
 
     private void verificarDuplicados(Jugador j, boolean confirmado) {
@@ -215,7 +220,8 @@ public class JugadorService {
     private static Jugador limpiar(Jugador j) {
         return new Jugador(j.id(), capitalizar(j.nombres()), capitalizar(j.apellidos()),
                 j.documento() == null ? null : j.documento().trim(), j.fechaNacimiento(), j.sexo(),
-                j.club() == null ? null : j.club().trim(), j.fideId(), j.telefono(), j.activo());
+                j.club() == null ? null : j.club().trim(), j.fideId(), j.telefono(), j.activo(),
+                j.nivel() == null || j.nivel().isBlank() ? null : j.nivel().trim());
     }
 
     /** "  maría  JOSÉ " -> "María José" */

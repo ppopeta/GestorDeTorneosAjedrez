@@ -1,0 +1,39 @@
+/* Campo con sugerencias (componentes/CampoSugerencias.vue) */
+.campo-sugerencias {
+  position: relative;
+  width: 100%;
+}
+.campo-sugerencias input {
+  width: 100%;
+  min-height: 40px;
+  font-size: 14px;
+  color: var(--texto);
+}
+
+.sugerencias {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-boton);
+  background: var(--tarjeta);
+  box-shadow: 0 10px 28px rgba(10, 43, 80, 0.16);
+  max-height: 260px;
+  overflow-y: auto;
+}
+.sugerencias li {
+  padding: 8px 10px;
+  border-radius: var(--radio-campo);
+  font-size: 14px;
+  color: var(--texto);
+  cursor: pointer;
+}
+.sugerencias li.marcada {
+  background: var(--primario-claro);
+  color: var(--primario);
+}

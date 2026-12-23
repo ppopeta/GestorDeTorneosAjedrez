@@ -6,7 +6,7 @@ import type { TorneoEnCurso } from '../tipos/Resumen'
 /** La tarjeta "En curso" de la pantalla Torneos: qué torneo se está jugando y cómo va la ronda. */
 const props = defineProps<{ torneo: TorneoEnCurso }>()
 
-// "Suizo · 7 rondas · Rápido 15+10 · 24 jugadores · Sede Fundación" (sin los datos que falten)
+// "Suizo · 7 rondas · Rápido 15+10 · 24 jugadores · Sede del club" (sin los datos que falten)
 const detalle = computed(() => {
   const t = props.torneo
   return [
@@ -58,4 +58,4 @@ const porcentaje = computed(() =>
   </section>
 </template>
 
-<style scoped src="../estilos/componentes/torneo-en-curso.css"></style>
+<style scoped src="../estilos/componentes/torneo-en-curso.css"></style>

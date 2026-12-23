@@ -72,7 +72,8 @@ public class TorneosApi {
         List<FilaDto> filas = rondas.clasificacion(torneoId).stream()
                 .map(f -> fila(f, inscritos.get(f.jugadorId()), t.desempates()))
                 .toList();
-        return new ClasificacionDto(t.id(), t.nombre(), t.estado().toString(), columnas, filas);
+        int cerradas = (int) rondas.listarRondas(torneoId).stream().filter(r -> r.cerrada()).count();
+        return new ClasificacionDto(t.id(), t.nombre(), t.estado().toString(), cerradas, columnas, filas);
     }
     /** GET /api/torneos/opciones — lo que se puede elegir en el formulario. */
     public OpcionesTorneoDto opciones() {

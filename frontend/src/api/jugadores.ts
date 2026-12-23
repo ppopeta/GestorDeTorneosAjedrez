@@ -33,3 +33,6 @@ export const cambiarActivo = (id: number, activo: boolean) =>
 
 /** Solo si nunca ha estado en un torneo (si no, el servidor responde con el motivo) */
 export const eliminarJugador = (id: number) => pedir<null>(`api/jugadores/${id}`, { method: 'DELETE' })
+
+/** Los clubes que ya tienen los jugadores, para autocompletar el formulario */
+export const listarClubes = () => pedir<string[]>('api/jugadores/clubes')

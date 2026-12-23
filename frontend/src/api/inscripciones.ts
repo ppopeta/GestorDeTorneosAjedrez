@@ -33,3 +33,10 @@ export const retirarJugador = (torneoId: number | string, jugadorId: number) =>
 
 export const reincorporarJugador = (torneoId: number | string, jugadorId: number) =>
   enviar<Retiro>(`${base(torneoId)}/${jugadorId}/reincorporar`, 'POST', {})
+
+/**
+ * Mete en un suizo ya iniciado a alguien que llegó tarde (o se marcó ausente al iniciar).
+ * puntos = los que se le dan por las rondas cerradas que se perdió (0 = ninguno).
+ */
+export const entrarTarde = (torneoId: number | string, jugadorId: number, puntos: number) =>
+  enviar<Inscrito[]>(`${base(torneoId)}/tarde`, 'POST', { jugadorId, puntos })

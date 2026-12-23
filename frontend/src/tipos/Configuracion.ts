@@ -17,7 +17,22 @@ export interface ReglasElo {
   reglaDe400: boolean
 }
 
+/** El ritmo que se propone al crear un torneo de cada modalidad ("45+30"…) */
+export interface RitmosPorDefecto {
+  clasico: string
+  rapido: string
+  blitz: string
+}
+
+/** Un nivel en la lista que se guarda: antes = su nombre anterior (null si es nuevo) */
+export interface NivelEditado {
+  antes: string | null
+  nombre: string
+}
+
 export interface Configuracion {
   fundacion: Fundacion
   elo: ReglasElo
+  niveles: string[] // los niveles del club (A, B, C…), en el orden del árbitro
+  ritmos: RitmosPorDefecto
 }

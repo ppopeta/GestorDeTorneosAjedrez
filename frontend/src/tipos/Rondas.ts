@@ -27,6 +27,8 @@ export interface PartidaMesa {
   negras: JugadorMesa | null // null = bye
   resultado: CodigoResultado | null // null = pendiente
   resultadoTexto: string | null
+  valorBye: number | null // solo en byes: lo que vale, en puntos del torneo
+  byeDelArbitro: boolean // solo en byes: lo puso el árbitro, no el emparejador
 }
 
 export interface RondaTorneo {
@@ -36,6 +38,7 @@ export interface RondaTorneo {
   pendientes: number
   partidasConRival: number
   partidas: PartidaMesa[]
+  sinPartida: JugadorMesa[] // ronda abierta: inscritos activos sin partida ni bye (llegaron tarde)
 }
 
 export interface RondasTorneo {
@@ -44,6 +47,8 @@ export interface RondasTorneo {
   doble: boolean
   totalRondas: number
   faltaEmparejar: boolean
+  victoria: number // lo que vale ganar una partida
+  maximoBye: number // lo más que puede valer un bye (ganar la ronda)
   rondas: RondaTorneo[]
 }
 

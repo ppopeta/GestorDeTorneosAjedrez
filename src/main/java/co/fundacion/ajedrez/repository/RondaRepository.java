@@ -150,12 +150,65 @@ public class RondaRepository {
                             rs.getInt("juego"),
                             rs.getLong("blancas_id"),
                             negrasId,
-                            Resultado.desdeCodigo(rs.getString("resultado"))));
+                            Resultado.desdeCodigo(rs.getString("resultado")),
+                            puntosBye(rs),
+                            rs.getInt("bye_arbitro") == 1));
                 }
                 return lista;
             }
         } catch (SQLException e) {
             throw new DatosException("No se pudo listar las partidas", e);
+        }
+    }
+
+    private static Double puntosBye(ResultSet rs) throws SQLException {
+        double puntos = rs.getDouble("puntos_bye");
+        return rs.wasNull() ? null : puntos;
+    }
+
+    /** Agrega un bye con el valor que puso el árbitro, en la mesa indicada de una ronda. */
+    public void insertarBye(long rondaId, int mesa, long jugadorId, double puntos) {
+        String sql = """
+                INSERT INTO partida (ronda_id, mesa, juego, blancas_id, negras_id, resultado, puntos_bye, bye_arbitro)
+                VALUES (?, ?, 1, ?, NULL, ?, ?, 1)""";
+        try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setLong(1, rondaId);
+            ps.setInt(2, mesa);
+            ps.setLong(3, jugadorId);
+            ps.setString(4, Resultado.BYE.codigo());
+            ps.setDouble(5, puntos);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo guardar el bye", e);
+        }
+    }
+
+    /** Cambia lo que vale un bye (null = el valor normal del torneo). */
+    public void cambiarPuntosBye(long partidaId, Double puntos) {
+        try (Connection con = db.abrir();
+             PreparedStatement ps = con.prepareStatement("UPDATE partida SET puntos_bye = ? WHERE id = ?")) {
+            if (puntos == null) {
+                ps.setNull(1, Types.REAL);
+            } else {
+                ps.setDouble(1, puntos);
+            }
+            ps.setLong(2, partidaId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo cambiar el bye", e);
+        }
+    }
+
+    /** Borra partidas (para quitar un bye). */
+    public void eliminarPartidas(List<Long> ids) {
+        try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement("DELETE FROM partida WHERE id = ?")) {
+            for (long id : ids) {
+                ps.setLong(1, id);
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo quitar el bye", e);
         }
     }
 

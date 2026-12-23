@@ -1,0 +1,176 @@
+/* Campo de fecha con calendario propio (componentes/CampoFecha.vue) */
+.campo-fecha {
+  position: relative;
+  width: 100%;
+}
+
+.entrada {
+  position: relative;
+  display: flex;
+}
+.entrada input {
+  width: 100%;
+  min-height: 40px;
+  padding-right: 42px;
+  font-size: 14px;
+  color: var(--texto);
+}
+.entrada.invalido input {
+  border-color: var(--rojo);
+}
+.abrir {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radio-campo);
+  background: none;
+  color: var(--primario);
+  cursor: pointer;
+}
+.abrir:hover,
+.abrir[aria-expanded='true'] {
+  background: var(--primario-claro);
+}
+.error-fecha {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--rojo);
+}
+
+/* ---- el calendario (flota debajo del campo) */
+.calendario {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 284px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-top: 3px solid var(--acento);
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+  box-shadow: 0 12px 32px rgba(10, 43, 80, 0.18);
+  color: var(--texto);
+  font-size: 13px;
+}
+
+.calendario.hacia-izquierda {
+  left: auto;
+  right: 0;
+}
+.calendario.hacia-arriba {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cabecera select {
+  min-height: 32px;
+  padding-left: 8px;
+  padding-right: 26px;
+  background-position: right 8px center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--titulos);
+}
+.cabecera select:first-of-type {
+  flex: 1;
+}
+.flecha {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--primario);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.flecha:hover {
+  background: var(--primario-claro);
+}
+
+.dias-semana,
+.dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.dias-semana span {
+  padding: 4px 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--suave);
+  text-transform: uppercase;
+}
+.dia {
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+.dia:hover:not(:disabled) {
+  background: var(--primario-claro);
+  color: var(--primario);
+}
+.dia.hoy {
+  box-shadow: inset 0 0 0 1.5px var(--acento);
+  font-weight: 600;
+}
+.dia.elegido {
+  background: var(--primario);
+  color: #fff;
+  font-weight: 600;
+}
+.dia:disabled {
+  color: var(--borde-campo);
+  cursor: default;
+}
+.dia:focus-visible,
+.flecha:focus-visible,
+.abrir:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+
+.pie {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borde-fila);
+}
+.enlace {
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--radio-campo);
+  background: none;
+  color: var(--primario);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.enlace:hover:not(:disabled) {
+  background: var(--primario-claro);
+}
+.enlace:disabled {
+  color: var(--suave);
+  cursor: default;
+}

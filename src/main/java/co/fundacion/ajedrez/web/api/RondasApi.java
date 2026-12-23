@@ -14,6 +14,7 @@ import co.fundacion.ajedrez.service.Respaldador;
 import co.fundacion.ajedrez.service.RondaService;
 import co.fundacion.ajedrez.service.TorneoService;
 import co.fundacion.ajedrez.service.ValidacionException;
+import co.fundacion.ajedrez.web.dto.InscritoDto;
 import co.fundacion.ajedrez.web.dto.RetiroDto;
 import co.fundacion.ajedrez.web.dto.RondasDto;
 import co.fundacion.ajedrez.web.dto.RondasDto.JugadorMesaDto;
@@ -67,8 +68,9 @@ public class RondasApi {
                 .map(r -> ronda(t, r, todas, ids, porId))
                 .toList();
         boolean doble = t.sistema() == SistemaJuego.DOBLE_SUIZO || t.sistema() == SistemaJuego.DOBLE_ROUND_ROBIN;
+        double victoria = t.puntuacion().victoria();
         return new RondasDto(t.estado().name(), t.sistema().esRoundRobin(), doble, t.rondas(),
-                rondas.faltaEmparejar(torneoId), lista);
+                rondas.faltaEmparejar(torneoId), victoria, victoria * t.sistema().partidasPorRonda(), lista);
     }
 
     /** POST /api/torneos/{id}/iniciar */
@@ -129,6 +131,30 @@ public class RondasApi {
         return rondas(torneoId);
     }
 
+    /** POST /api/torneos/{id}/inscritos/tarde — mete a alguien en un suizo ya iniciado */
+    public List<InscritoDto> entrarTarde(long torneoId, long jugadorId, double puntos) {
+        rondas.entrarTarde(torneoId, jugadorId, puntos);
+        return new InscripcionesApi(inscripciones).listar(torneoId);
+    }
+
+    /** POST /api/torneos/{id}/rondas/{numero}/bye — bye a criterio del árbitro en la ronda abierta */
+    public RondasDto darBye(long torneoId, int numero, long jugadorId, double puntos) {
+        rondas.darBye(torneoId, numero, jugadorId, puntos);
+        return rondas(torneoId);
+    }
+
+    /** PUT /api/torneos/{id}/partidas/{partidaId}/bye — cambia lo que vale un bye de la ronda abierta */
+    public RondasDto cambiarBye(long torneoId, long partidaId, double puntos) {
+        rondas.cambiarBye(torneoId, partidaId, puntos);
+        return rondas(torneoId);
+    }
+
+    /** DELETE /api/torneos/{id}/partidas/{partidaId}/bye */
+    public RondasDto quitarBye(long torneoId, long partidaId) {
+        rondas.quitarBye(torneoId, partidaId);
+        return rondas(torneoId);
+    }
+
     /** POST /api/torneos/{id}/inscritos/{jugadorId}/retirar */
     public RetiroDto retirar(long torneoId, long jugadorId) {
         int perdidas = rondas.retirar(torneoId, jugadorId);
@@ -155,12 +181,26 @@ public class RondasApi {
                         jugador(p.blancasId(), porId, historial),
                         p.negrasId() == null ? null : jugador(p.negrasId(), porId, historial),
                         p.resultado() == null ? null : p.resultado().name(),
-                        p.resultado() == null ? null : p.resultado().toString()))
+                        p.resultado() == null ? null : p.resultado().toString(),
+                        p.esBye() ? p.valorBye(t.puntuacion()) : null,
+                        p.esBye() && p.byeDelArbitro()))
                 .toList();
         int conRival = (int) deLaRonda.stream().filter(p -> !p.esBye()).count();
         int pendientes = (int) deLaRonda.stream().filter(p -> !p.esBye() && p.pendiente()).count();
         boolean editable = !r.cerrada() && rondas.sePuedeEditar(t.id(), r.numero());
-        return new RondaDto(r.numero(), r.cerrada(), editable, pendientes, conRival, partidas);
+        List<JugadorMesaDto> sinPartida = new java.util.ArrayList<>();
+        if (!r.cerrada() && !t.sistema().esRoundRobin()) {
+            for (Inscrito i : porId.values()) {
+                long id = i.jugadorId();
+                boolean juega = deLaRonda.stream()
+                        .anyMatch(p -> p.blancasId() == id || (p.negrasId() != null && p.negrasId() == id));
+                if (!juega && !i.retirado()) {
+                    sinPartida.add(jugador(id, porId, historial));
+                }
+            }
+            sinPartida.sort(Comparator.comparing(JugadorMesaDto::numero, Comparator.nullsLast(Comparator.naturalOrder())));
+        }
+        return new RondaDto(r.numero(), r.cerrada(), editable, pendientes, conRival, partidas, sinPartida);
     }
 
     private static JugadorMesaDto jugador(long id, Map<Long, Inscrito> porId, Map<Long, HistorialJugador> historial) {

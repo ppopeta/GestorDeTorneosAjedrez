@@ -125,7 +125,17 @@ class ImportacionJugadoresServiceTest {
     void laPlantillaTraeElEncabezadoQueSeEspera() {
         String plantilla = LectorCsv.decodificar(ImportacionJugadoresService.plantilla());
 
-        assertEquals(ENCABEZADO.trim(), plantilla.trim());
+        assertEquals(ENCABEZADO.trim().replace(";club;", ";club;nivel;"), plantilla.trim()); // 1.1.0: + nivel
         assertEquals(0, importacion.importar(ImportacionJugadoresService.plantilla()).importados());
+    }
+
+    @Test
+    void laColumnaNivelEsOpcionalYSeGuarda() {
+        importar("nombres;apellidos;nivel\nAna;Paz;B\nBeto;Ríos;\n");
+
+        assertEquals("B", jugadores.listarTodos().stream().filter(j -> "Ana".equals(j.jugador().nombres()))
+                .findFirst().orElseThrow().jugador().nivel());
+        assertEquals(null, jugadores.listarTodos().stream().filter(j -> "Beto".equals(j.jugador().nombres()))
+                .findFirst().orElseThrow().jugador().nivel());
     }
 }

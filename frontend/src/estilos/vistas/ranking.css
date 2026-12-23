@@ -111,3 +111,22 @@ th.fuerte {
 .baja {
   color: var(--rojo);
 }
+
+/* ---- rango de Elo (1.1.0) */
+.rango-campos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rango-campos input {
+  width: 76px;
+  min-height: 40px;
+  font-size: 14px;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.rango-campos input::-webkit-inner-spin-button,
+.rango-campos input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

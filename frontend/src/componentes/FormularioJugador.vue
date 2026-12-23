@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { actualizarJugador, buscarDuplicados, crearJugador } from '../api/jugadores'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { actualizarJugador, buscarDuplicados, crearJugador, listarClubes } from '../api/jugadores'
+import { obtenerConfiguracion } from '../api/configuracion'
 import { ErrorApi } from '../api/cliente'
+import { usarFundacion } from '../composables/fundacion'
 import type { Duplicado, JugadorDetalle, JugadorFormulario, ModalidadCodigo } from '../tipos/Jugador'
+import { usarEsc } from '../composables/teclaEsc'
+import CampoFecha from './CampoFecha.vue'
+import CampoSugerencias from './CampoSugerencias.vue'
 
 /**
  * Formulario para crear (jugador = null) o editar un jugador.
@@ -15,6 +20,7 @@ const emit = defineEmits<{
 }>()
 
 const editando = computed(() => props.jugador !== null)
+usarEsc(() => emit('cancelar')) // Esc = Cancelar
 
 /** Elo actual de una modalidad en la ficha (o null si es nuevo / sin rating) */
 function eloDe(m: ModalidadCodigo): number | null {
@@ -28,13 +34,15 @@ function eloBloqueado(m: ModalidadCodigo): boolean {
 // reactive: un objeto cuyos campos Vue vigila (como ref, pero sin .value).
 // Arranca con los datos del jugador si se está editando, o vacío si es nuevo.
 const j = props.jugador
+const { fundacion } = usarFundacion()
 const datos = reactive<JugadorFormulario>({
   nombres: j?.nombres ?? '',
   apellidos: j?.apellidos ?? '',
   documento: j?.documento ?? '',
   fechaNacimiento: j?.fechaNacimiento ?? '',
   sexo: j?.sexo ?? '',
-  club: j?.club ?? '',
+  club: j ? (j.club ?? '') : fundacion.value.nombre, // nuevo: casi todos son del club
+  nivel: j?.nivel ?? '',
   fideId: j?.fideId ?? '',
   telefono: j?.telefono ?? '',
   activo: j?.activo ?? true,
@@ -55,6 +63,21 @@ function paraEnviar(): JugadorFormulario {
   const elo = (v: number | null) => (typeof v === 'number' ? v : null)
   return { ...datos, clasico: elo(datos.clasico), rapido: elo(datos.rapido), blitz: elo(datos.blitz) }
 }
+
+// Sugerencias para el club y la lista de niveles (los define el árbitro en Configuración)
+const clubes = ref<string[]>([])
+const niveles = ref<string[]>([])
+const hoy = new Date().toISOString().slice(0, 10)
+onMounted(async () => {
+  try {
+    const [lista, config] = await Promise.all([listarClubes(), obtenerConfiguracion()])
+    clubes.value = [...new Set([fundacion.value.nombre, ...lista])]
+    // un nivel que ya no existe en la lista se sigue mostrando para no perderlo al guardar
+    niveles.value = datos.nivel && !config.niveles.includes(datos.nivel) ? [...config.niveles, datos.nivel] : config.niveles
+  } catch {
+    // sin sugerencias se puede escribir igual
+  }
+})
 
 const errores = ref<string[]>([])
 const duplicados = ref<Duplicado[]>([]) // advertencias que el usuario debe confirmar
@@ -120,10 +143,10 @@ function revisarDatos() {
         Documento
         <input v-model="datos.documento" inputmode="numeric" />
       </label>
-      <label class="campo">
-        Fecha de nacimiento
-        <input v-model="datos.fechaNacimiento" type="date" />
-      </label>
+      <div class="campo">
+        <label for="fecha-nacimiento">Fecha de nacimiento</label>
+        <CampoFecha id="fecha-nacimiento" v-model="datos.fechaNacimiento" :max="hoy" :anio-desde="1920" />
+      </div>
       <label class="campo corto">
         Sexo
         <select v-model="datos.sexo">
@@ -135,9 +158,16 @@ function revisarDatos() {
     </div>
 
     <div class="fila">
-      <label class="campo">
-        Club
-        <input v-model="datos.club" />
+      <div class="campo">
+        <label for="club">Club</label>
+        <CampoSugerencias id="club" v-model="datos.club" :opciones="clubes" />
+      </div>
+      <label class="campo corto">
+        Nivel
+        <select v-model="datos.nivel">
+          <option value="">—</option>
+          <option v-for="n in niveles" :key="n" :value="n">{{ n }}</option>
+        </select>
       </label>
       <label class="campo">
         Teléfono
@@ -151,7 +181,7 @@ function revisarDatos() {
 
     <fieldset class="elos">
       <legend>Elo inicial</legend>
-      <p class="ayuda">Vacío = el Elo inicial de la fundación. Si tiene Elo FIDE, escríbelo.</p>
+      <p class="ayuda">Vacío = el Elo inicial del club. Si tiene Elo FIDE, escríbelo.</p>
       <div class="fila">
         <label v-for="e in ELOS" :key="e.codigo" class="campo">
           {{ e.texto }}

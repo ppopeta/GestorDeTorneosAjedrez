@@ -50,6 +50,7 @@ export interface Clasificacion {
   torneoId: number
   torneo: string
   estado: string
+  rondasCerradas: number // las que cuentan en la tabla (la ronda en juego no, hasta cerrarse)
   desempates: Desempate[]
   filas: FilaClasificacion[]
 }

@@ -3,7 +3,7 @@ import { obtenerConfiguracion } from '../api/configuracion'
 import type { Fundacion } from '../tipos/Configuracion'
 
 /**
- * Nombre y logo de la fundación, compartidos por toda la app (el menú los muestra y
+ * Nombre y logo del club, compartidos por toda la app (el menú los muestra y
  * Configuración los cambia).
  *
  * El ref está FUERA de la función: así existe una sola copia para todos los componentes que

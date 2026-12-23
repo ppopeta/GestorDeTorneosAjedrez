@@ -178,7 +178,8 @@ public class InscripcionRepository {
                 rs.getString("club"),
                 rs.getString("fide_id"),
                 rs.getString("telefono"),
-                rs.getInt("activo") == 1);
+                rs.getInt("activo") == 1,
+                rs.getString("nivel"));
         int numero = rs.getInt("numero_salida");
         Integer numeroSalida = rs.wasNull() ? null : numero;
         int elo = rs.getInt("elo_al_inscribir");

@@ -108,6 +108,8 @@ class TorneosApiTest {
         rondas.iniciar(t);
         Partida unica = rondas.listarPartidas(t).get(0);
         rondas.registrarResultado(t, unica.id(), Resultado.GANAN_BLANCAS);
+        assertEquals(0.0, api.clasificacion(t).filas().get(0).puntos()); // la ronda abierta no cuenta
+        rondas.cerrarRonda(t, 1);
 
         ClasificacionDto c = api.clasificacion(t);
 

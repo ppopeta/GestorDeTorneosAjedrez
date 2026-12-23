@@ -43,6 +43,7 @@ public class ImportacionJugadoresService {
         COLUMNAS.put("fecha", List.of("fecha_nacimiento", "fecha_de_nacimiento", "nacimiento"));
         COLUMNAS.put("sexo", List.of("sexo", "genero"));
         COLUMNAS.put("club", List.of("club"));
+        COLUMNAS.put("nivel", List.of("nivel"));
         COLUMNAS.put("fide", List.of("fide_id", "id_fide", "fide"));
         COLUMNAS.put("telefono", List.of("telefono", "celular"));
         COLUMNAS.put("CLASICO", List.of("elo_fide_clasico", "elo_clasico"));
@@ -129,7 +130,8 @@ public class ImportacionJugadoresService {
                 f.valor(COLUMNAS.get("club")),
                 f.valor(COLUMNAS.get("fide")),
                 f.valor(COLUMNAS.get("telefono")),
-                true);
+                true,
+                f.valor(COLUMNAS.get("nivel")));
     }
 
     private static Map<Modalidad, Integer> elos(LectorCsv.Fila f, List<String> errores) {

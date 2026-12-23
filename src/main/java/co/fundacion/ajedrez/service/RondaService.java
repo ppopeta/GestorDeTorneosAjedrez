@@ -394,6 +394,132 @@ public class RondaService {
     }
     
     
+    // ------------------------------------------------------------- entrada tarde y byes del árbitro
+
+    /**
+     * Mete en un suizo ya iniciado a alguien que llegó tarde (o a quien se marcó ausente al iniciar).
+     * Recibe el siguiente número de salida y, si el árbitro quiere, puntos por las rondas cerradas que
+     * se perdió: se reparten como byes, como mucho lo que da ganar una ronda (1,5 en partidas a 1 punto
+     * = 1 en la ronda 1 y 0,5 en la ronda 2). En la ronda abierta no juega: si llegó a tiempo, el
+     * árbitro le puede dar un bye con {@link #darBye}; desde la siguiente ronda ya se le empareja.
+     *
+     * @param puntos total a repartir, en puntos del torneo (0 = sin puntos por lo perdido)
+     */
+    public void entrarTarde(long torneoId, long jugadorId, double puntos) {
+        Torneo t = torneoEnCurso(torneoId);
+        if (t.sistema().esRoundRobin()) {
+            throw new ValidacionException(List.of("En round robin el calendario se arma al iniciar: "
+                    + "no se puede agregar a nadie después."));
+        }
+        List<Ronda> cerradas = rondas.listarRondas(torneoId).stream().filter(Ronda::cerrada).toList();
+        double maximo = cerradas.size() * maximoBye(t);
+        if (puntos < 0 || puntos > maximo + 1e-9) {
+            throw new ValidacionException(List.of(cerradas.isEmpty()
+                    ? "Todavía no hay rondas cerradas: no hay puntos que darle por rondas perdidas."
+                    : "Por " + cerradas.size() + (cerradas.size() == 1 ? " ronda perdida" : " rondas perdidas")
+                    + " se le pueden dar entre 0 y " + numero(maximo) + " puntos."));
+        }
+        inscripcionService.inscribirEnCurso(t, jugadorId);
+        double quedan = puntos;
+        for (Ronda r : cerradas) {
+            if (quedan <= 1e-9) {
+                break;
+            }
+            double estaRonda = Math.min(quedan, maximoBye(t));
+            rondas.insertarBye(r.id(), siguienteMesa(torneoId, r.numero()), jugadorId, estaRonda);
+            quedan -= estaRonda;
+        }
+    }
+
+    /**
+     * Bye a criterio del árbitro en la ronda abierta (alguien que llegó tarde y ya estaban emparejados,
+     * por ejemplo), con el valor que él quiera. Solo a quien no tenga partida en esa ronda.
+     */
+    public void darBye(long torneoId, int numero, long jugadorId, double puntos) {
+        Torneo t = torneoEnCurso(torneoId);
+        Ronda r = rondaAbierta(torneoId, numero);
+        validarValorBye(t, puntos);
+        Inscrito i = inscrito(torneoId, jugadorId);
+        if (i.retirado()) {
+            throw new ValidacionException(List.of(i.jugador().nombreCompleto() + " está retirado: primero "
+                    + "reincorpóralo."));
+        }
+        boolean tienePartida = rondas.listarPartidas(torneoId).stream()
+                .anyMatch(p -> p.numeroRonda() == numero && juega(p, jugadorId));
+        if (tienePartida) {
+            throw new ValidacionException(List.of(i.jugador().nombreCompleto() + " ya tiene partida o bye en la "
+                    + "ronda " + numero + "."));
+        }
+        rondas.insertarBye(r.id(), siguienteMesa(torneoId, numero), jugadorId, puntos);
+    }
+
+    /**
+     * Cambia lo que vale un bye de la ronda abierta (el del emparejador o uno del árbitro). En los
+     * sistemas dobles el bye ocupa dos partidas: el valor se pone en la primera y la otra queda en 0.
+     */
+    public void cambiarBye(long torneoId, long partidaId, double puntos) {
+        Torneo t = torneoEnCurso(torneoId);
+        validarValorBye(t, puntos);
+        List<Partida> delBye = partidasDelBye(torneoId, partidaId);
+        for (int k = 0; k < delBye.size(); k++) {
+            rondas.cambiarPuntosBye(delBye.get(k).id(), k == 0 ? puntos : 0.0);
+        }
+    }
+
+    /** Quita un bye de la ronda abierta: ese jugador queda sin partida ni puntos en la ronda. */
+    public void quitarBye(long torneoId, long partidaId) {
+        torneoEnCurso(torneoId);
+        rondas.eliminarPartidas(partidasDelBye(torneoId, partidaId).stream().map(Partida::id).toList());
+    }
+
+    /** El bye (sus 1 o 2 partidas, por juego) de esa partida, comprobando que esté en una ronda abierta. */
+    private List<Partida> partidasDelBye(long torneoId, long partidaId) {
+        List<Partida> todas = rondas.listarPartidas(torneoId);
+        Partida p = todas.stream().filter(x -> x.id() == partidaId).findFirst()
+                .orElseThrow(() -> new ValidacionException(List.of("La partida no existe en este torneo.")));
+        if (!p.esBye()) {
+            throw new ValidacionException(List.of("Esa partida no es un bye."));
+        }
+        rondaAbierta(torneoId, p.numeroRonda());
+        return todas.stream()
+                .filter(x -> x.esBye() && x.numeroRonda() == p.numeroRonda() && x.blancasId() == p.blancasId())
+                .sorted(java.util.Comparator.comparingInt(Partida::juego).thenComparingLong(Partida::id))
+                .toList();
+    }
+
+    private Ronda rondaAbierta(long torneoId, int numero) {
+        Ronda r = ronda(torneoId, numero);
+        if (r.cerrada()) {
+            throw new ValidacionException(List.of("La ronda " + numero + " ya está cerrada."));
+        }
+        return r;
+    }
+
+    /** Lo más que puede valer un bye: ganar la ronda (en los dobles, las dos partidas). */
+    private static double maximoBye(Torneo t) {
+        return t.puntuacion().victoria() * t.sistema().partidasPorRonda();
+    }
+
+    private static void validarValorBye(Torneo t, double puntos) {
+        if (puntos < 0 || puntos > maximoBye(t) + 1e-9) {
+            throw new ValidacionException(List.of("Un bye puede valer entre 0 y " + numero(maximoBye(t))
+                    + " (lo que da ganar la ronda en este torneo)."));
+        }
+    }
+
+    private int siguienteMesa(long torneoId, int numero) {
+        return rondas.listarPartidas(torneoId).stream().filter(p -> p.numeroRonda() == numero)
+                .mapToInt(Partida::mesa).max().orElse(0) + 1;
+    }
+
+    private static boolean juega(Partida p, long id) {
+        return p.blancasId() == id || (p.negrasId() != null && p.negrasId() == id);
+    }
+
+    private static String numero(double x) {
+        return x == Math.floor(x) ? String.valueOf((long) x) : String.valueOf(x).replace('.', ',');
+    }
+
     // ------------------------------------------------------------- retiros
 
     /**
@@ -468,14 +594,23 @@ public class RondaService {
     }
     
     /**
-     * Tabla de posiciones con los resultados que haya hasta ahora (las partidas pendientes no cuentan).
-     * Incluye a los retirados: sus partidas jugadas siguen valiendo.
+     * Tabla de posiciones con las rondas CERRADAS (la ronda en juego no cuenta hasta que se cierre, así
+     * un bye o un resultado a medio registrar no mueve la tabla). Incluye a los retirados: sus partidas
+     * jugadas siguen valiendo.
      */
     public List<FilaClasificacion> clasificacion(long torneoId) {
         Torneo t = torneos.buscarPorId(torneoId)
                 .orElseThrow(() -> new ValidacionException(List.of("El torneo no existe.")));
         List<Long> ids = inscripciones.listar(torneoId).stream().map(Inscrito::jugadorId).toList();
-        return Clasificacion.calcular(ids, rondas.listarPartidas(torneoId), t.puntuacion(), t.desempates());
+        java.util.Set<Integer> cerradas = new java.util.HashSet<>();
+        for (Ronda r : rondas.listarRondas(torneoId)) {
+            if (r.cerrada()) {
+                cerradas.add(r.numero());
+            }
+        }
+        List<Partida> partidas = rondas.listarPartidas(torneoId).stream()
+                .filter(p -> cerradas.contains(p.numeroRonda())).toList();
+        return Clasificacion.calcular(ids, partidas, t.puntuacion(), t.desempates());
     }
 
 

@@ -71,8 +71,8 @@ public class JugadorRepository {
     /** Inserta el jugador y una fila de rating por modalidad. Devuelve el jugador con su id. */
     public Jugador insertar(Jugador j, Map<Modalidad, Integer> elosIniciales) {
         String sql = """
-                INSERT INTO jugador (nombres, apellidos, documento, fecha_nacimiento, sexo, club, fide_id, telefono, activo)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO jugador (nombres, apellidos, documento, fecha_nacimiento, sexo, club, fide_id, telefono, activo, nivel)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id""";
         try (Connection con = db.abrir()) {
             con.setAutoCommit(false);
@@ -101,14 +101,41 @@ public class JugadorRepository {
     public void actualizar(Jugador j) {
         String sql = """
                 UPDATE jugador SET nombres = ?, apellidos = ?, documento = ?, fecha_nacimiento = ?, sexo = ?,
-                                   club = ?, fide_id = ?, telefono = ?, activo = ?
+                                   club = ?, fide_id = ?, telefono = ?, activo = ?, nivel = ?
                 WHERE id = ?""";
         try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql)) {
             llenar(ps, j);
-            ps.setLong(10, j.id());
+            ps.setLong(11, j.id());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DatosException("No se pudo actualizar el jugador", e);
+        }
+    }
+
+    /** Los clubes ya escritos (sin repetir, ordenados), para autocompletar el campo Club. */
+    public List<String> clubes() {
+        String sql = "SELECT DISTINCT club FROM jugador WHERE club IS NOT NULL AND TRIM(club) <> '' ORDER BY club COLLATE NOCASE";
+        try (Connection con = db.abrir(); PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            List<String> clubes = new ArrayList<>();
+            while (rs.next()) {
+                clubes.add(rs.getString(1));
+            }
+            return clubes;
+        } catch (SQLException e) {
+            throw new DatosException("No se pudieron leer los clubes", e);
+        }
+    }
+
+    /** Cambia el nivel de todos los que tienen {@code antes} (null en {@code despues} = sin nivel). */
+    public void renombrarNivel(String antes, String despues) {
+        try (Connection con = db.abrir();
+             PreparedStatement ps = con.prepareStatement("UPDATE jugador SET nivel = ? WHERE nivel = ?")) {
+            ps.setString(1, despues);
+            ps.setString(2, antes);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DatosException("No se pudo cambiar el nivel", e);
         }
     }
 
@@ -187,6 +214,7 @@ public class JugadorRepository {
         ps.setString(7, vacioANull(j.fideId()));
         ps.setString(8, vacioANull(j.telefono()));
         ps.setInt(9, j.activo() ? 1 : 0);
+        ps.setString(10, vacioANull(j.nivel()));
     }
 
     private static JugadorConRatings mapearConRatings(ResultSet rs) throws SQLException {
@@ -202,7 +230,8 @@ public class JugadorRepository {
                 rs.getString("club"),
                 rs.getString("fide_id"),
                 rs.getString("telefono"),
-                rs.getInt("activo") == 1);
+                rs.getInt("activo") == 1,
+                rs.getString("nivel"));
         Map<Modalidad, Rating> ratings = new EnumMap<>(Modalidad.class);
         ratings.put(Modalidad.CLASICO, rating(rs, Modalidad.CLASICO, "c"));
         ratings.put(Modalidad.RAPIDO, rating(rs, Modalidad.RAPIDO, "r"));

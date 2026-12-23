@@ -8,7 +8,7 @@ import type { ModalidadCodigo } from '../tipos/Jugador'
 import type { Ranking } from '../tipos/Ranking'
 import { variacion } from '../utilidades/formatos'
 
-/** Ranking Elo de la fundación por modalidad, con filtros de categoría, sexo y club. */
+/** Ranking Elo del club por modalidad, con filtros de categoría, sexo, club, nivel y rango de Elo. */
 const MODALIDADES: { codigo: ModalidadCodigo; texto: string }[] = [
   { codigo: 'CLASICO', texto: 'Clásico' },
   { codigo: 'RAPIDO', texto: 'Rápido' },
@@ -22,14 +22,17 @@ const CATEGORIAS = [
   { codigo: 'SUB_14', texto: 'Sub-14' },
   { codigo: 'SUB_16', texto: 'Sub-16' },
   { codigo: 'SUB_18', texto: 'Sub-18' },
-  { codigo: 'MAYORES', texto: 'Mayores' },
+  { codigo: 'LIBRE', texto: 'Libre' },
 ]
 
 const modalidad = ref<ModalidadCodigo>('RAPIDO')
 const categoria = ref('') // '' = todas
 const sexo = ref('') // '' = todos
 const soloConPartidas = ref(true) // así no sale una lista larga de jugadores con el Elo inicial
-const club = ref('') // este filtro se hace aquí, sin volver a pedir al servidor
+const club = ref('') // club, nivel y Elo se filtran aquí, sin volver a pedir al servidor
+const nivel = ref('') // '' = todos
+const eloDesde = ref<number | ''>('')
+const eloHasta = ref<number | ''>('')
 
 const datos = ref<Ranking | null>(null)
 const error = ref('')
@@ -54,16 +57,31 @@ watch([modalidad, categoria, sexo, soloConPartidas], cargar)
 const clubes = computed(() =>
   [...new Set((datos.value?.filas ?? []).map((f) => f.club).filter((c): c is string => !!c))].sort(),
 )
+const niveles = computed(() =>
+  [...new Set((datos.value?.filas ?? []).map((f) => f.nivel).filter((n): n is string => !!n))].sort((a, b) =>
+    a.localeCompare(b, 'es', { numeric: true }),
+  ),
+)
 // Lo que sale debajo del título en la hoja impresa: "Rápido · Sub-14 · Femenino · Club X"
 const subtituloImpresion = computed(() => {
   const partes = [MODALIDADES.find((m) => m.codigo === modalidad.value)?.texto ?? '']
   if (categoria.value) partes.push(CATEGORIAS.find((c) => c.codigo === categoria.value)?.texto ?? categoria.value)
   if (sexo.value) partes.push(sexo.value === 'F' ? 'Femenino' : 'Masculino')
   if (club.value) partes.push(club.value)
+  if (nivel.value) partes.push(`Nivel ${nivel.value}`)
+  if (eloDesde.value !== '' || eloHasta.value !== '') partes.push(`Elo ${eloDesde.value || '…'}–${eloHasta.value || '…'}`)
   return partes.join(' · ')
 })
 
-const filas = computed(() => (datos.value?.filas ?? []).filter((f) => club.value === '' || f.club === club.value))
+const filas = computed(() =>
+  (datos.value?.filas ?? []).filter(
+    (f) =>
+      (club.value === '' || f.club === club.value) &&
+      (nivel.value === '' || f.nivel === nivel.value) &&
+      (eloDesde.value === '' || f.elo >= eloDesde.value) &&
+      (eloHasta.value === '' || f.elo <= eloHasta.value),
+  ),
+)
 </script>
 
 <template>
@@ -118,6 +136,21 @@ const filas = computed(() => (datos.value?.filas ?? []).filter((f) => club.value
           <option v-for="c in clubes" :key="c" :value="c">{{ c }}</option>
         </select>
       </label>
+      <label v-if="niveles.length > 0" class="campo">
+        Nivel
+        <select v-model="nivel">
+          <option value="">Todos</option>
+          <option v-for="n in niveles" :key="n" :value="n">{{ n }}</option>
+        </select>
+      </label>
+      <div class="campo rango">
+        <span id="rango-elo-ranking">Elo entre</span>
+        <div class="rango-campos" role="group" aria-labelledby="rango-elo-ranking">
+          <input v-model.number="eloDesde" type="number" min="0" max="3000" step="50" placeholder="mín." aria-label="Elo desde" />
+          <span>–</span>
+          <input v-model.number="eloHasta" type="number" min="0" max="3000" step="50" placeholder="máx." aria-label="Elo hasta" />
+        </div>
+      </div>
       <label class="casilla">
         <input v-model="soloConPartidas" type="checkbox" />
         Solo quienes ya jugaron torneos valederos

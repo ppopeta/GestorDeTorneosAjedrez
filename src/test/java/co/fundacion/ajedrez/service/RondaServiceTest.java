@@ -570,4 +570,128 @@ class RondaServiceTest {
         assertEquals(3, tabla.stream().filter(f -> f.puntos() == 1.0).count()); // 3 ganadores de la ronda 1
     }
 
+    // ---------------------------------------------------------------- entrada tarde y byes del árbitro
+
+    private long nuevoJugador(String apellido) {
+        Map<Modalidad, Integer> elos = new EnumMap<>(Modalidad.class);
+        elos.put(Modalidad.RAPIDO, 1500);
+        return jugadores.crear(new Jugador(null, "Tarde", apellido, null, null, null, null, null, null, true),
+                elos, true).id();
+    }
+
+    private double puntosDe(long t, long jugadorId) {
+        return service.clasificacion(t).stream().filter(f -> f.jugadorId() == jugadorId).findFirst()
+                .orElseThrow().puntos();
+    }
+
+    @Test
+    void quienEntraEnLaRonda3RecibeSusPuntosComoByesYJuegaDesdeLaSiguiente() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 8, 8);
+        service.iniciar(t);
+        jugarYCerrar(t, 1);
+        service.emparejarSiguiente(t);
+        jugarYCerrar(t, 2);
+        service.emparejarSiguiente(t); // la ronda 3 ya está emparejada cuando llega
+        long tarde = nuevoJugador("Llegó");
+
+        service.entrarTarde(t, tarde, 1.5);
+
+        Inscrito inscrito = inscripciones.listar(t).stream().filter(i -> i.jugadorId() == tarde).findFirst().orElseThrow();
+        assertEquals(9, inscrito.numeroSalida()); // nadie más cambia de número
+        List<Partida> suyas = service.listarPartidas(t).stream().filter(p -> p.blancasId() == tarde).toList();
+        assertEquals(2, suyas.size());
+        assertEquals(1.0, suyas.get(0).puntosBye()); // ronda 1
+        assertEquals(0.5, suyas.get(1).puntosBye()); // ronda 2
+        assertTrue(suyas.stream().allMatch(Partida::byeDelArbitro));
+        assertEquals(1.5, puntosDe(t, tarde));
+
+        // Llegó a tiempo para la ronda 3: el árbitro le da medio punto, que cuenta al cerrar la ronda
+        service.darBye(t, 3, tarde, 0.5);
+        assertEquals(1.5, puntosDe(t, tarde));
+        jugarYCerrar(t, 3);
+        assertEquals(2.0, puntosDe(t, tarde));
+
+        service.emparejarSiguiente(t);
+        assertTrue(service.listarPartidas(t).stream()
+                .anyMatch(p -> p.numeroRonda() == 4 && (p.blancasId() == tarde || Long.valueOf(tarde).equals(p.negrasId()))));
+    }
+
+    @Test
+    void elAusenteQueSeQuitoAlIniciarPuedeEntrarDespues() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 8, 7);
+        service.iniciar(t);
+        long ausente = ids.get(7);
+        assertFalse(inscripciones.listar(t).stream().anyMatch(i -> i.jugadorId() == ausente));
+
+        service.entrarTarde(t, ausente, 0);
+
+        assertTrue(inscripciones.listar(t).stream().anyMatch(i -> i.jugadorId() == ausente));
+        assertEquals(0.0, puntosDe(t, ausente));
+        assertThrows(ValidacionException.class, () -> service.entrarTarde(t, ausente, 0)); // ya está
+    }
+
+    @Test
+    void entrarTardeTieneLimitesYNoAplicaEnRoundRobin() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 8, 8);
+        service.iniciar(t);
+        jugarYCerrar(t, 1);
+        long tarde = nuevoJugador("Llegó");
+        assertThrows(ValidacionException.class, () -> service.entrarTarde(t, tarde, 1.5)); // 1 ronda: máx. 1
+        assertThrows(ValidacionException.class, () -> service.entrarTarde(t, tarde, -1));
+        assertFalse(inscripciones.listar(t).stream().anyMatch(i -> i.jugadorId() == tarde)); // no quedó a medias
+
+        long rr = torneo(SistemaJuego.ROUND_ROBIN);
+        inscribir(rr, 4, 4);
+        service.iniciar(rr);
+        assertThrows(ValidacionException.class, () -> service.entrarTarde(rr, tarde, 0));
+    }
+
+    @Test
+    void elArbitroPuedeCambiarOQuitarElByeDeLaRondaAbierta() {
+        long t = torneo(SistemaJuego.SUIZO);
+        inscribir(t, 7, 7);
+        service.iniciar(t);
+        Partida bye = service.listarPartidas(t).stream().filter(Partida::esBye).findFirst().orElseThrow();
+
+        service.cambiarBye(t, bye.id(), 0.5);
+        assertThrows(ValidacionException.class, () -> service.cambiarBye(t, bye.id(), 2)); // más que una victoria
+        Partida cambiado = service.listarPartidas(t).stream().filter(Partida::esBye).findFirst().orElseThrow();
+        assertEquals(0.5, cambiado.puntosBye());
+        assertFalse(cambiado.byeDelArbitro()); // sigue siendo el bye del emparejador: ya "tuvo bye"
+        jugarYCerrar(t, 1);
+        assertEquals(0.5, puntosDe(t, bye.blancasId()));
+        assertThrows(ValidacionException.class, () -> service.quitarBye(t, bye.id())); // ronda cerrada
+
+        service.emparejarSiguiente(t);
+        Partida bye2 = service.listarPartidas(t).stream()
+                .filter(p -> p.numeroRonda() == 2 && p.esBye()).findFirst().orElseThrow();
+        assertTrue(bye2.blancasId() != bye.blancasId());
+        service.quitarBye(t, bye2.id());
+        assertFalse(service.listarPartidas(t).stream().anyMatch(p -> p.numeroRonda() == 2 && p.esBye()));
+    }
+
+    @Test
+    void noSeDaByeAQuienYaTienePartidaEnLaRonda() {
+        long t = torneo(SistemaJuego.SUIZO);
+        List<Long> ids = inscribir(t, 8, 8);
+        service.iniciar(t);
+        assertThrows(ValidacionException.class, () -> service.darBye(t, 1, ids.get(0), 1));
+    }
+
+    @Test
+    void enElDobleSuizoElValorDelByeVaEnLaPrimeraPartida() {
+        long t = torneo(SistemaJuego.DOBLE_SUIZO);
+        inscribir(t, 7, 7);
+        service.iniciar(t);
+        Partida bye = service.listarPartidas(t).stream().filter(Partida::esBye).findFirst().orElseThrow();
+
+        service.cambiarBye(t, bye.id(), 1.5); // en el doble una ronda da hasta 2 puntos
+        assertThrows(ValidacionException.class, () -> service.cambiarBye(t, bye.id(), 2.5));
+        jugarYCerrar(t, 1);
+
+        assertEquals(1.5, puntosDe(t, bye.blancasId()));
+    }
 }

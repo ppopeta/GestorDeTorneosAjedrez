@@ -1,15 +1,20 @@
 package co.fundacion.ajedrez.service;
 
 import co.fundacion.ajedrez.domain.elo.EloConfig;
+import co.fundacion.ajedrez.domain.model.Modalidad;
 import co.fundacion.ajedrez.repository.ConfiguracionRepository;
+import co.fundacion.ajedrez.repository.JugadorRepository;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
- * Configuración de la app: reglas del Elo y datos de la fundación. Lo que nunca se ha guardado
- * toma el valor por defecto ({@link EloConfig#porDefecto()}, "Ajedrez Para Todos").
+ * Configuración de la app: reglas del Elo, datos del club, niveles y ritmos por defecto. Lo que nunca
+ * se ha guardado toma el valor por defecto ({@link EloConfig#porDefecto()}, "Ajedrez Para Todos",
+ * niveles A, B y C, ritmos 45+30 / 15+10 / 3+2).
  */
 public class ConfiguracionService {
 
@@ -17,10 +22,25 @@ public class ConfiguracionService {
     /** Un logo más grande que esto (en caracteres de la data URL, ~500 KB de imagen) se rechaza. */
     static final int MAX_LOGO = 700_000;
 
+    public static final List<String> NIVELES_POR_DEFECTO = List.of("A", "B", "C");
+    public static final Map<Modalidad, String> RITMOS_POR_DEFECTO = Map.of(
+            Modalidad.CLASICO, "45+30", Modalidad.RAPIDO, "15+10", Modalidad.BLITZ, "3+2");
+    static final int MAX_NIVELES = 20;
+
+    /** Un nivel que se renombra ({@code antes} → {@code nombre}) o se crea ({@code antes} null). */
+    public record CambioNivel(String antes, String nombre) {
+    }
+
     private final ConfiguracionRepository repo;
+    private final JugadorRepository jugadores; // para renombrar o quitar un nivel a quienes lo tienen
 
     public ConfiguracionService(ConfiguracionRepository repo) {
+        this(repo, null);
+    }
+
+    public ConfiguracionService(ConfiguracionRepository repo, JugadorRepository jugadores) {
         this.repo = repo;
+        this.jugadores = jugadores;
     }
 
     // ------------------------------------------------------------- Elo
@@ -88,9 +108,9 @@ public class ConfiguracionService {
         String logo = d.logo() == null || d.logo().isBlank() ? null : d.logo();
         List<String> errores = new ArrayList<>();
         if (nombre.isEmpty()) {
-            errores.add("Escribe el nombre de la fundación.");
+            errores.add("Escribe el nombre del club.");
         } else if (nombre.length() > 80) {
-            errores.add("El nombre de la fundación puede tener hasta 80 caracteres.");
+            errores.add("El nombre del club puede tener hasta 80 caracteres.");
         }
         if (logo != null && !logo.startsWith("data:image/")) {
             errores.add("El logo debe ser una imagen (PNG, JPG o SVG).");
@@ -104,6 +124,84 @@ public class ConfiguracionService {
         v.put("fundacion.nombre", nombre);
         v.put("fundacion.ciudad", ciudad);
         v.put("fundacion.logo", logo);
+        repo.guardar(v);
+    }
+
+    // ------------------------------------------------------------- niveles del club
+
+    /** Los niveles del club (A, B, C…), en el orden en que el árbitro los puso. */
+    public List<String> niveles() {
+        String guardado = repo.leer().get("niveles");
+        if (guardado == null) {
+            return NIVELES_POR_DEFECTO;
+        }
+        return guardado.isEmpty() ? List.of() : List.of(guardado.split("\n"));
+    }
+
+    /**
+     * Guarda la lista completa de niveles. Los que cambian de nombre se cambian también a los jugadores
+     * que lo tenían; a los de un nivel que desaparece de la lista se les quita (quedan sin nivel).
+     */
+    public void guardarNiveles(List<CambioNivel> lista) {
+        List<String> errores = new ArrayList<>();
+        List<String> nombres = new ArrayList<>();
+        for (CambioNivel c : lista) {
+            String nombre = c.nombre() == null ? "" : c.nombre().trim();
+            if (nombre.isEmpty()) {
+                errores.add("Hay un nivel sin nombre.");
+            } else if (nombre.length() > 20) {
+                errores.add("El nivel «" + nombre + "» es muy largo (hasta 20 caracteres).");
+            } else if (nombres.stream().anyMatch(n -> n.equalsIgnoreCase(nombre))) {
+                errores.add("El nivel «" + nombre + "» está repetido.");
+            }
+            nombres.add(nombre);
+        }
+        if (lista.size() > MAX_NIVELES) {
+            errores.add("Puede haber hasta " + MAX_NIVELES + " niveles.");
+        }
+        if (!errores.isEmpty()) {
+            throw new ValidacionException(errores.stream().distinct().toList());
+        }
+        List<String> anteriores = niveles();
+        if (jugadores != null) {
+            for (String viejo : anteriores) {
+                Optional<CambioNivel> sigue = lista.stream().filter(c -> viejo.equals(c.antes())).findFirst();
+                String nuevo = sigue.map(c -> c.nombre().trim()).orElse(null);
+                if (!viejo.equals(nuevo)) {
+                    jugadores.renombrarNivel(viejo, nuevo);
+                }
+            }
+        }
+        repo.guardar(Map.of("niveles", String.join("\n", nombres)));
+    }
+
+    // ------------------------------------------------------------- ritmos por defecto
+
+    /** El ritmo que se propone al crear un torneo de cada modalidad. */
+    public Map<Modalidad, String> ritmos() {
+        Map<String, String> v = repo.leer();
+        Map<Modalidad, String> ritmos = new EnumMap<>(Modalidad.class);
+        for (Modalidad m : Modalidad.values()) {
+            ritmos.put(m, v.getOrDefault("ritmo." + m.name().toLowerCase(), RITMOS_POR_DEFECTO.get(m)));
+        }
+        return ritmos;
+    }
+
+    public void guardarRitmos(Map<Modalidad, String> ritmos) {
+        List<String> errores = new ArrayList<>();
+        Map<String, String> v = new HashMap<>();
+        for (Modalidad m : Modalidad.values()) {
+            String r = ritmos.get(m) == null ? "" : ritmos.get(m).trim();
+            if (r.isEmpty()) {
+                errores.add("Escribe el ritmo de " + m.toString().toLowerCase() + ".");
+            } else if (r.length() > 30) {
+                errores.add("El ritmo de " + m.toString().toLowerCase() + " es muy largo (hasta 30 caracteres).");
+            }
+            v.put("ritmo." + m.name().toLowerCase(), r);
+        }
+        if (!errores.isEmpty()) {
+            throw new ValidacionException(errores);
+        }
         repo.guardar(v);
     }
 

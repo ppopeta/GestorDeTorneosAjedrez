@@ -5,7 +5,8 @@ import java.time.Period;
 
 /**
  * Categoría por edad. Se usa el criterio FIDE: un jugador es "Sub-X" si NO ha cumplido X años
- * el 1 de enero del año de referencia (normalmente, el año del torneo).
+ * el 1 de enero del año de referencia (normalmente, el año del torneo). Quien ya pasó de Sub-18,
+ * o no tiene fecha de nacimiento, juega en "Libre".
  */
 public enum Categoria {
     SUB_8("Sub-8", 8),
@@ -14,8 +15,7 @@ public enum Categoria {
     SUB_14("Sub-14", 14),
     SUB_16("Sub-16", 16),
     SUB_18("Sub-18", 18),
-    MAYORES("Mayores", Integer.MAX_VALUE),
-    SIN_DATO("—", 0);
+    LIBRE("Libre", Integer.MAX_VALUE);
 
     private final String etiqueta;
     private final int limite;
@@ -27,15 +27,15 @@ public enum Categoria {
 
     public static Categoria de(LocalDate fechaNacimiento, int anioReferencia) {
         if (fechaNacimiento == null) {
-            return SIN_DATO;
+            return LIBRE; // sin fecha no se sabe la edad: puede jugar en la categoría abierta
         }
         int edadAlUnoDeEnero = Period.between(fechaNacimiento, LocalDate.of(anioReferencia, 1, 1)).getYears();
         for (Categoria c : values()) {
-            if (c != SIN_DATO && edadAlUnoDeEnero < c.limite) {
+            if (edadAlUnoDeEnero < c.limite) {
                 return c;
             }
         }
-        return MAYORES;
+        return LIBRE;
     }
 
     public static Categoria de(LocalDate fechaNacimiento) {

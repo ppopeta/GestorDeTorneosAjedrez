@@ -46,6 +46,18 @@ public final class HistorialJugador {
      */
     public static Map<Long, HistorialJugador> calcular(List<Long> jugadores, List<Partida> partidas,
                                                        Puntuacion puntuacion) {
+        return calcular(jugadores, partidas, puntuacion, puntuacion);
+    }
+
+    /**
+     * Igual, pero sumando con otra puntuación que la del torneo (la clásica, para los desempates).
+     * Los byes manuales guardan su valor en puntos del torneo: se pasan a la otra escala en proporción
+     * a la victoria (en un torneo infantil, un bye manual de 3 vale 1 clásico).
+     *
+     * @param delTorneo la puntuación en que están escritos los byes manuales
+     */
+    public static Map<Long, HistorialJugador> calcular(List<Long> jugadores, List<Partida> partidas,
+                                                       Puntuacion puntuacion, Puntuacion delTorneo) {
         Map<Long, HistorialJugador> mapa = new LinkedHashMap<>();
         for (long id : jugadores) {
             mapa.put(id, new HistorialJugador(id));
@@ -61,8 +73,14 @@ public final class HistorialJugador {
             }
             HistorialJugador blancas = mapa.get(p.blancasId());
             if (p.esBye()) {
-                blancas.tuvoBye = true;
-                blancas.puntos += puntuacion.bye();
+                // Los byes del árbitro no cuentan como "ya tuvo bye": el emparejador le puede dar el suyo.
+                blancas.tuvoBye |= !p.byeDelArbitro();
+                if (p.puntosBye() == null) {
+                    blancas.puntos += puntuacion.bye();
+                } else {
+                    // el valor está en puntos del torneo: se pasa a esta escala en proporción a la victoria
+                    blancas.puntos += p.puntosBye() * puntuacion.victoria() / delTorneo.victoria();
+                }
                 continue;
             }
             HistorialJugador negras = mapa.get(p.negrasId());

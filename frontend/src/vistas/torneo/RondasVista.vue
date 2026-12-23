@@ -3,17 +3,21 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ErrorApi } from '../../api/cliente'
 import {
+  cambiarBye,
   cerrarRonda,
   corregirResultado,
+  darBye,
   emparejarSiguiente,
   intercambiar,
   obtenerRondas,
+  quitarBye,
   registrarResultado,
   revisarIntercambio,
 } from '../../api/rondas'
 import BotonConfirmar from '../../componentes/BotonConfirmar.vue'
 import BotonImprimir from '../../componentes/BotonImprimir.vue'
 import EncabezadoImpresion from '../../componentes/EncabezadoImpresion.vue'
+import { usarEscMientras } from '../../composables/teclaEsc'
 import { usarTorneoActual } from '../../composables/torneoActual'
 import type { CodigoResultado, JugadorMesa, PartidaMesa, RondasTorneo } from '../../tipos/Rondas'
 import { puntos } from '../../utilidades/formatos'
@@ -247,6 +251,43 @@ async function confirmarCambio() {
   cancelarCambio()
 }
 
+// Esc termina de editar emparejamientos o de corregir
+usarEscMientras(editando, alternarEditor)
+usarEscMientras(corrigiendo, alternarCorreccion)
+
+// ---- byes del árbitro: cambiar lo que vale un bye, quitarlo o dar uno a quien llegó tarde
+const sePuedenTocarByes = computed(() => sePuedeMarcar.value && !editando.value && !datos.value?.roundRobin)
+
+/** Lo que vale el bye de una mesa (en los dobles, la suma de sus dos partidas) */
+function valorBye(m: Mesa): number {
+  return (ronda.value?.partidas ?? [])
+    .filter((p) => p.mesa === m.mesa && p.negras === null)
+    .reduce((suma, p) => suma + (p.valorBye ?? 0), 0)
+}
+const byeDelArbitro = (m: Mesa) => m.juegos[0]?.partida.byeDelArbitro ?? false
+
+/** Valores para elegir: de 0 a lo que da ganar la ronda, de medio en medio */
+const valoresBye = computed(() => {
+  const lista: number[] = []
+  for (let v = 0; v <= (datos.value?.maximoBye ?? 1) + 1e-9; v += 0.5) lista.push(v)
+  return lista
+})
+
+function cambiarValorBye(m: Mesa, valor: string) {
+  hacer(() => cambiarBye(props.id, m.juegos[0].partida.id, Number(valor)))
+}
+
+function quitarElBye(m: Mesa) {
+  hacer(() => quitarBye(props.id, m.juegos[0].partida.id))
+}
+
+/** El valor elegido para dar bye a cada jugador sin partida (por defecto, una victoria) */
+const valorParaDar = ref<Record<number, number>>({})
+function darleBye(j: JugadorMesa) {
+  const valor = valorParaDar.value[j.id] ?? datos.value!.victoria
+  hacer(() => darBye(props.id, numero.value, j.id, valor))
+}
+
 const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === j.id || segundo.value?.id === j.id)
 </script>
 
@@ -393,7 +434,31 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
               </td>
 
               <td class="centro">
-                <span v-if="!m.b" class="bye">Descansa (bye)</span>
+                <div v-if="!m.b" class="celda-bye">
+                  <span class="bye">
+                    {{ byeDelArbitro(m) ? 'Bye del árbitro' : 'Descansa (bye)' }} ·
+                    <strong>{{ puntos(valorBye(m)) }}</strong>
+                  </span>
+                  <span v-if="sePuedenTocarByes" class="controles-bye no-imprimir">
+                    <select
+                      :value="valorBye(m)"
+                      :disabled="ocupado"
+                      aria-label="Cuánto vale el bye"
+                      title="Cuánto vale el bye"
+                      @change="cambiarValorBye(m, ($event.target as HTMLSelectElement).value)"
+                    >
+                      <option v-for="v in valoresBye" :key="v" :value="v">vale {{ puntos(v) }}</option>
+                    </select>
+                    <BotonConfirmar
+                      texto="Quitar"
+                      pregunta="¿Quitar el bye?"
+                      confirmar="Sí, quitar"
+                      clase="boton-neutro pequeno"
+                      :deshabilitado="ocupado"
+                      @confirmado="quitarElBye(m)"
+                    />
+                  </span>
+                </div>
                 <div v-else class="juegos">
                   <div v-for="j in m.juegos" :key="j.partida.id" class="juego">
                     <small v-if="datos.doble" class="etiqueta-juego">{{ j.etiqueta }}</small>
@@ -452,6 +517,34 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- ======== quienes no tienen partida en la ronda abierta (llegaron tarde) ======== -->
+      <div v-if="sePuedenTocarByes && ronda.sinPartida.length > 0" class="sin-partida no-imprimir">
+        <h3 class="titulo-seccion">Sin partida en la ronda {{ numero }}</h3>
+        <p class="suave">
+          Llegaron después del emparejamiento (o se les quitó el bye). Puedes darles un bye con el valor que
+          quieras; desde la próxima ronda se emparejan normalmente.
+        </p>
+        <ul>
+          <li v-for="j in ronda.sinPartida" :key="j.id">
+            <span class="nombre">
+              <strong>{{ j.nombre }}</strong>
+              <span class="suave datos">({{ puntos(j.puntos) }}) {{ j.elo ?? 'SR' }}</span>
+            </span>
+            <select
+              :value="valorParaDar[j.id] ?? datos.victoria"
+              :disabled="ocupado"
+              aria-label="Valor del bye"
+              @change="valorParaDar[j.id] = Number(($event.target as HTMLSelectElement).value)"
+            >
+              <option v-for="v in valoresBye" :key="v" :value="v">vale {{ puntos(v) }}</option>
+            </select>
+            <button type="button" class="boton boton-neutro pequeno" :disabled="ocupado" @click="darleBye(j)">
+              Dar bye
+            </button>
+          </li>
+        </ul>
       </div>
 
       <!-- ======== pie: progreso y cerrar ======== -->

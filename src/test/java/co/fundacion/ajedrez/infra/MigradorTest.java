@@ -44,7 +44,7 @@ class MigradorTest {
         // 2) Arranca la versión nueva del programa
         db.migrar();
 
-        // 3) La partida sigue ahí, ahora con juego = 1, y la base quedó en la versión 2
+        // 3) La partida sigue ahí, ahora con juego = 1, y la base quedó en la última versión (3)
         try (Connection con = db.abrir(); Statement st = con.createStatement()) {
             try (ResultSet rs = st.executeQuery("SELECT resultado, juego FROM partida")) {
                 rs.next();
@@ -53,7 +53,7 @@ class MigradorTest {
             }
             try (ResultSet rs = st.executeQuery("SELECT MAX(version) FROM schema_version")) {
                 rs.next();
-                assertEquals(2, rs.getInt(1));
+                assertEquals(3, rs.getInt(1));
             }
         }
     }
@@ -66,7 +66,7 @@ class MigradorTest {
         try (Connection con = db.abrir(); Statement st = con.createStatement();
              ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM schema_version")) {
             rs.next();
-            assertEquals(2, rs.getInt(1));
+            assertEquals(3, rs.getInt(1));
         }
     }
 
