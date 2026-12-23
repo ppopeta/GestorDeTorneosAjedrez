@@ -15,8 +15,9 @@ import {
 } from '../../api/inscripciones'
 import { iniciarTorneo, obtenerRondas } from '../../api/rondas'
 import BotonConfirmar from '../../componentes/BotonConfirmar.vue'
+import FormularioJugador from '../../componentes/FormularioJugador.vue'
 import { usarTorneoActual } from '../../composables/torneoActual'
-import type { JugadorResumen } from '../../tipos/Jugador'
+import type { JugadorDetalle, JugadorResumen } from '../../tipos/Jugador'
 import type { Inscrito } from '../../tipos/Torneo'
 import { puntos } from '../../utilidades/formatos'
 import { normalizar } from '../../utilidades/texto'
@@ -135,7 +136,7 @@ async function reincorporar(jugadorId: number, nombre: string) {
 }
 
 // ---- agregar a quien llegó tarde (suizo en curso)
-async function agregarTarde(j: JugadorResumen) {
+async function agregarTarde(j: { id: number; nombre: string }) {
   errores.value = []
   aviso.value = ''
   ocupado.value = true
@@ -152,6 +153,20 @@ async function agregarTarde(j: JugadorResumen) {
     errores.value = e instanceof ErrorApi ? e.errores : [(e as Error).message]
   } finally {
     ocupado.value = false
+  }
+}
+
+// ---- jugador que todavía no existe: se crea aquí mismo y queda inscrito (o agregado, si ya empezó)
+const creando = ref(false)
+
+async function alCrearJugador(ficha: JugadorDetalle) {
+  creando.value = false
+  busqueda.value = ''
+  if (enBorrador.value) {
+    await hacer(() => inscribir(props.id, ficha.id), true)
+    if (errores.value.length === 0) aviso.value = `${ficha.nombre} quedó creado e inscrito.`
+  } else {
+    await agregarTarde(ficha)
   }
 }
 
@@ -319,7 +334,8 @@ onMounted(async () => {
 
     <!-- ======== inscribir (borrador) o agregar a quien llegó tarde (suizo en curso) ======== -->
     <aside v-if="enBorrador || agregaTarde" class="tarjeta agregar" aria-labelledby="titulo-inscribir">
-      <h2 id="titulo-inscribir" class="titulo-seccion">{{ enBorrador ? 'Inscribir jugadores' : 'Agregar a quien llegó tarde' }}</h2>
+      <h2 v-show="!creando" id="titulo-inscribir" class="titulo-seccion">{{ enBorrador ? 'Inscribir jugadores' : 'Agregar bye' }}</h2>
+
       <div v-if="agregaTarde" class="tarde">
         <p class="suave">
           Entra con el siguiente número de salida y se empareja desde la próxima ronda. También sirve para quien
@@ -332,35 +348,44 @@ onMounted(async () => {
           </select>
         </label>
       </div>
-      <input v-model="busqueda" type="search" placeholder="Nombre, documento o club" aria-label="Buscar jugador" />
-      <p v-if="disponibles.length === 0" class="suave">Todos los jugadores activos ya están inscritos.</p>
-      <p v-else-if="resultados.length === 0" class="suave">Nadie coincide con la búsqueda.</p>
-      <ul v-else class="resultados">
-        <li v-for="j in resultados" :key="j.id">
-          <div>
-            <strong>{{ j.nombre }}</strong>
-            <span class="suave">{{ j.club ?? 'Sin club' }} · {{ j.categoria }}</span>
-          </div>
-          <span class="elo">{{ eloEnModalidad(j) ?? 'Sin rating' }}</span>
-          <button
-            v-if="enBorrador"
-            class="boton boton-secundario pequeno"
-            :disabled="ocupado"
-            @click="hacer(() => inscribir(id, j.id), true)"
-          >
-            + Inscribir
+      <!-- Jugador nuevo (no está en la lista de jugadores): se crea aquí sin ir a la pantalla Jugadores -->
+      <FormularioJugador v-if="creando" :jugador="null" @guardado="alCrearJugador" @cancelar="creando = false" />
+      <template v-else>
+        <div class="buscar-o-crear">
+          <input v-model="busqueda" type="search" placeholder="Buscar jugador" title="Por nombre, documento o club" aria-label="Buscar jugador" />
+          <button type="button" class="boton boton-neutro pequeno" :disabled="ocupado" @click="creando = true">
+            + Jugador nuevo
           </button>
-          <BotonConfirmar
-            v-else
-            texto="+ Agregar"
-            :pregunta="`¿Agregar con ${puntos(puntosTarde)} ${puntosTarde === 1 ? 'punto' : 'puntos'}?`"
-            confirmar="Sí, agregar"
-            clase="boton-secundario pequeno"
-            :deshabilitado="ocupado"
-            @confirmado="agregarTarde(j)"
-          />
-        </li>
-      </ul>
+        </div>
+        <p v-if="disponibles.length === 0" class="suave">Todos los jugadores activos ya están inscritos.</p>
+        <p v-else-if="resultados.length === 0" class="suave">Nadie coincide con la búsqueda.</p>
+        <ul v-else class="resultados">
+          <li v-for="j in resultados" :key="j.id">
+            <div>
+              <strong>{{ j.nombre }}</strong>
+              <span class="suave">{{ j.club ?? 'Sin club' }} · {{ j.categoria }}</span>
+            </div>
+            <span class="elo">{{ eloEnModalidad(j) ?? 'Sin rating' }}</span>
+            <button
+              v-if="enBorrador"
+              class="boton boton-secundario pequeno"
+              :disabled="ocupado"
+              @click="hacer(() => inscribir(id, j.id), true)"
+            >
+              + Inscribir
+            </button>
+            <BotonConfirmar
+              v-else
+              texto="+ Agregar"
+              :pregunta="`¿Agregar con ${puntos(puntosTarde)} ${puntosTarde === 1 ? 'punto' : 'puntos'}?`"
+              confirmar="Sí, agregar"
+              clase="boton-secundario pequeno"
+              :deshabilitado="ocupado"
+              @confirmado="agregarTarde(j)"
+            />
+          </li>
+        </ul>
+      </template>
     </aside>
   </div>
 </template>

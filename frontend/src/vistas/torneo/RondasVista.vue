@@ -521,10 +521,10 @@ const elegido = (j: JugadorMesa | null) => j !== null && (primero.value?.id === 
 
       <!-- ======== quienes no tienen partida en la ronda abierta (llegaron tarde) ======== -->
       <div v-if="sePuedenTocarByes && ronda.sinPartida.length > 0" class="sin-partida no-imprimir">
-        <h3 class="titulo-seccion">Sin partida en la ronda {{ numero }}</h3>
+        <h3 class="titulo-seccion">Puntos por bye de esta ronda</h3>
         <p class="suave">
-          Llegaron después del emparejamiento (o se les quitó el bye). Puedes darles un bye con el valor que
-          quieras; desde la próxima ronda se emparejan normalmente.
+          No tienen partida en la ronda {{ numero }}: llegaron después del emparejamiento (o se les quitó el bye).
+          Puedes darles un bye con el valor que quieras; desde la próxima ronda se emparejan normalmente.
         </p>
         <ul>
           <li v-for="j in ronda.sinPartida" :key="j.id">

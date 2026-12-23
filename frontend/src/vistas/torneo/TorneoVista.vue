@@ -73,7 +73,8 @@ const pestanas = computed(() => [
   </nav>
 
   <!-- Aquí se dibuja la pestaña elegida -->
-  <RouterView v-if="torneo" />
+  <!-- :key = al pasar de un torneo a otro, la pestaña se crea de nuevo y carga los datos del nuevo -->
+  <RouterView v-if="torneo" :key="id" />
 </template>
 
 <style scoped src="../../estilos/vistas/torneo.css"></style>

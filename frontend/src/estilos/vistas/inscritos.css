@@ -185,3 +185,16 @@ input[type='checkbox'] {
 .resultados li > :last-child {
   white-space: nowrap;
 }
+
+/* ---- buscar o crear un jugador nuevo desde el torneo (1.1.0) */
+.buscar-o-crear {
+  display: flex;
+  gap: 8px;
+}
+.buscar-o-crear input {
+  flex: 1;
+  min-width: 0;
+}
+.buscar-o-crear .boton {
+  white-space: nowrap;
+}

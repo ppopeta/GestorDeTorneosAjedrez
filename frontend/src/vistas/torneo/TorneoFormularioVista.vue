@@ -133,7 +133,12 @@ async function guardar() {
   guardando.value = true
   try {
     if (props.id) await actualizarTorneo(props.id, datos)
-    else await crearTorneo(datos)
+    else {
+      // recién creado: lo siguiente es inscribir a los jugadores
+      const nuevo = await crearTorneo(datos)
+      router.push(`/torneos/${nuevo.id}/inscritos`)
+      return
+    }
     router.push('/torneos')
   } catch (e) {
     errores.value = e instanceof ErrorApi ? e.errores : [(e as Error).message]
